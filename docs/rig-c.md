@@ -10,6 +10,11 @@ that must walk, turn, gesture or talk consistently across shots.
 - Runtime: Bun 1.4+
 - Output: `skeleton.json`, `skeleton.atlas`, `skeleton.model.json`
 
+![Rigby frames composited into an anime-cel street shot](assets/rig-c-scene.jpg)
+
+*Two instances of the same rig-c walk, composited by `RIG.draw` over ReelMimic's
+anime-cel street set. This is an actual rendered still, not a mockup.*
+
 ## Why it is here
 
 ReelMimic's anime-cel engine draws characters in code. That is excellent for a
