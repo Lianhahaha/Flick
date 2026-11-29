@@ -4,6 +4,24 @@ All notable changes to Flick are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project uses
 [Semantic Versioning](https://semver.org/).
 
+## [0.5.0] - 2026-11-29
+
+### Added
+
+- Three locked art directions: cinematic anime cel, painterly storybook, graphic novel/poster
+- Art-direction picker in the composer; the choice is stored on the project
+- `style/STYLE_BIBLE.md` and `layout/shotcards.json` as required pre-production gates
+- Reviewers enforce preset proportions and detail rules
+- Finish passes: cinematic split-tone/grain, painterly paper, graphic-novel halftone
+- `art/manifest.json` provenance gate for GPU-generated plates
+- `scripts/art_check.py` and `docs/ART-PIPELINE.md` for the ComfyUI/Krita/See-through pipeline
+- Split ReelMimic patches: `reelmimic-rig-c` + `reelmimic-art-direction`
+
+### Changed
+
+- The reference video drives motion, camera, cutting and pacing; it no longer chooses the drawing language when a preset is selected
+- `-WithRig` bootstrap applies the combined rig + art-direction patch
+
 ## [0.4.0] - 2026-11-29
 
 ### Added
