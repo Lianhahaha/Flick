@@ -1127,7 +1127,7 @@ index eb44714..b3df68a 100644
      </>
    );
 diff --git a/app/web/src/Project.tsx b/app/web/src/Project.tsx
-index 3c41d58..16408b6 100644
+index 3c41d58..ad9b112 100644
 --- a/app/web/src/Project.tsx
 +++ b/app/web/src/Project.tsx
 @@ -1,6 +1,7 @@
@@ -1147,16 +1147,17 @@ index 3c41d58..16408b6 100644
        </div>
        <div className="progress">
          {STEPS.map((x, i) => {
-@@ -96,17 +97,49 @@ function LiveBanner({ id, job }: { id: string; job: Job }) {
+@@ -96,17 +97,51 @@ function LiveBanner({ id, job }: { id: string; job: Job }) {
    // the server keeps the latest 600 log entries, so the length stops changing: key on the last entry
    const { live } = useMemo(() => buildThread(job), [job.log?.[job.log.length - 1]?.ts, job.stage]);
    const since = live.length ? Math.min(...live.map((b) => new Date(b.start).getTime())) : new Date(job.updatedAt!).getTime();
++  const turnStart = (job.log || []).reduce((m, e) => e.type === 'turn' && e.state === 'start' ? Math.max(m, new Date(e.ts).getTime()) : m, since);
 +  const last = job.log?.length ? new Date(job.log[job.log.length - 1].ts).getTime() : since;
 +  const idle = Math.max(0, now - last);
 +  const [lo, hi] = stageEta(job);
-+  const elapsedMin = (now - since) / 60000;
-+  const eta = !lo ? '' : elapsedMin < lo ? `est. ${lo}–${hi} min` : elapsedMin < hi ? `up to ~${Math.max(1, Math.ceil(hi - elapsedMin))} min left` : `over usual ${hi} min`;
-+  const capLeft = 45 * 60 * 1000 - (now - since);
++  const turnMin = (now - turnStart) / 60000;
++  const eta = !lo ? '' : turnMin < lo ? `est. ${lo}–${hi} min` : turnMin < hi ? `up to ~${Math.max(1, Math.ceil(hi - turnMin))} min left` : `over usual ${hi} min`;
++  const capLeft = 45 * 60 * 1000 - (now - turnStart);
 +  const cap = capLeft > 0 ? `hard cap in ${clock(capLeft)}` : 'turn cap reached';
 +  const capWarn = capLeft > 0 && capLeft < 5 * 60 * 1000;
    const detail = job.stage === 'producing' || job.stage === 'critiquing' || job.stage === 'revising' ? PIPE_DO[job.pipeline?.phase ?? ''] : null;
@@ -1166,8 +1167,9 @@ index 3c41d58..16408b6 100644
        <div className="grow"><b className="shimmer">{STAGE_DO[job.stage]}…</b><div className="small muted">{detail || '過程即時顯示在右側對話'}{live.length > 1 ? ` · ${live.length} 個 agent 同時工作` : ''}</div></div>
 -      <span className="elapsed">{clock(now - since)}</span>
 +      <div className="live-meta">
-+        <span className="elapsed">{clock(now - since)}</span>
++        <span className="elapsed">{clock(now - turnStart)}</span>
 +        {eta && <span className="eta">{eta}</span>}
++        <span className="stage-elapsed">stage {clock(now - since)}</span>
 +        <span className={`idle ${idle > 180000 ? 'warn' : ''}`}>{idle > 180000 ? `no output for ${clock(idle)}` : `active · ${clock(idle)} since last output`}</span>
 +        <span className={`cap ${capWarn || capLeft <= 0 ? 'warn' : ''}`}>{cap}</span>
 +      </div>
@@ -1199,10 +1201,10 @@ index 3c41d58..16408b6 100644
  function Analysis({ s, file, onZoom }: { s: SnapshotView; file: FileUrl; onZoom: Zoom }) {
    const r = s.report!, a = r.audio || {}, p = r.pacing || {};
 diff --git a/app/web/src/styles.css b/app/web/src/styles.css
-index 80ea216..d3a8c0e 100644
+index 80ea216..19664c7 100644
 --- a/app/web/src/styles.css
 +++ b/app/web/src/styles.css
-@@ -662,3 +662,25 @@ h1, h2, h3 { font-family: var(--font-display); margin: 0; letter-spacing: -.022e
+@@ -662,3 +662,26 @@ h1, h2, h3 { font-family: var(--font-display); margin: 0; letter-spacing: -.022e
  .rd-foot { display: flex; align-items: flex-end; gap: 10px; }
  .rd-foot .rd-note { flex: 1; }
  .rd-foot .btn { flex: none; }
@@ -1228,6 +1230,7 @@ index 80ea216..d3a8c0e 100644
 +@media (max-width: 640px) { .livebar .live-meta { min-width: 100px; } .livebar .eta { display: none; } }
 +.livebar .cap { font-size: 10px; color: var(--label-3); font-variant-numeric: tabular-nums; }
 +.livebar .cap.warn { color: var(--red, #FF453A); font-weight: 650; }
++.livebar .stage-elapsed { font-size: 9.5px; color: var(--label-3); font-variant-numeric: tabular-nums; }
 diff --git a/docs/ART-DIRECTION.md b/docs/ART-DIRECTION.md
 new file mode 100644
 index 0000000..a25e4ab
