@@ -4,6 +4,25 @@ All notable changes to Flick are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project uses
 [Semantic Versioning](https://semver.org/).
 
+## [0.4.0] - 2026-11-29
+
+### Added
+
+- rig-c skeletal 2D path: verified Spine 4.3 rigs → transparent frames → `RIG.draw()` compositing in an anime-cel shot
+- `rigged-2d` ReelMimic engine and style route
+- Project-scoped `/api/rig` bridge: status, build, render, extract, pipeline
+- Rhubarb mouth cues → jaw rotation track (`mouth_motion.mjs`)
+- `rig-demo/` runnable walk with rig-c's MIT gallery art and a 4-second clip
+- Vendored motion skills: rig-c, LottieFiles, iart-ai, GSAP, claude-motion
+- `scripts/rig_sheet.py`, `scripts/rig_check.py`, and bootstrap `-WithRig`
+- `docs/rig-c.md`, `docs/skills.md`, and Spine licensing notes
+
+### Fixed
+
+- Windows Bun resolution prefers `bun.exe` over npm's extensionless shim
+- Rig frame looping uses the authored duration instead of frame count / fps
+- CI `check.ps1` no longer contains a stray token
+
 ## [0.3.3] - 2026-11-27
 
 ### Fixed

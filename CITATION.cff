@@ -8,11 +8,13 @@ authors:
 repository-code: "https://github.com/Lianhahaha/Flick"
 url: "https://github.com/Lianhahaha/Flick"
 license: MIT
-version: 0.3.3
-date-released: 2026-11-27
+version: 0.4.0
+date-released: 2026-11-29
 keywords:
   - 2d-animation
   - ai-agents
   - text-to-speech
   - lip-sync
   - reelmimic
+  - skeletal-animation
+  - rigging
