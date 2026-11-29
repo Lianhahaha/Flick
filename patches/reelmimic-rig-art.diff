@@ -8615,7 +8615,7 @@ index eb44714..b3df68a 100644
      </>
    );
 diff --git a/app/web/src/Project.tsx b/app/web/src/Project.tsx
-index 3c41d58..ce54a70 100644
+index 3c41d58..16408b6 100644
 --- a/app/web/src/Project.tsx
 +++ b/app/web/src/Project.tsx
 @@ -1,6 +1,7 @@
@@ -8635,7 +8635,7 @@ index 3c41d58..ce54a70 100644
        </div>
        <div className="progress">
          {STEPS.map((x, i) => {
-@@ -96,17 +97,43 @@ function LiveBanner({ id, job }: { id: string; job: Job }) {
+@@ -96,17 +97,49 @@ function LiveBanner({ id, job }: { id: string; job: Job }) {
    // the server keeps the latest 600 log entries, so the length stops changing: key on the last entry
    const { live } = useMemo(() => buildThread(job), [job.log?.[job.log.length - 1]?.ts, job.stage]);
    const since = live.length ? Math.min(...live.map((b) => new Date(b.start).getTime())) : new Date(job.updatedAt!).getTime();
@@ -8671,6 +8671,12 @@ index 3c41d58..ce54a70 100644
 +  producing: [15, 90], critiquing: [3, 15], revising: [5, 30],
 +};
 +function stageEta(job: Job): [number, number] {
++  if (job.stage === 'producing') {
++    const phase = job.pipeline?.phase;
++    if (phase === 'setup' || phase === 'cast') return [5, 25];
++    if (phase === 'shots') return [15, 45];
++    if (phase === 'assemble' || phase === 'final') return [5, 15];
++  }
 +  const r = STAGE_ETA[job.stage];
 +  if (!r) return [0, 0];
 +  const factor = job.quality === 'fine' ? 1.5 : job.quality === 'standard' ? 1.2 : 1;
