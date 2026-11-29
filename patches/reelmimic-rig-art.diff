@@ -7544,10 +7544,10 @@ index 62c4ddb..b4e0c94 100644
  - [Troubleshooting](TROUBLESHOOTING.md): the setup problems the doctor detects, and their fixes
  
 diff --git a/THIRD_PARTY_NOTICES.md b/THIRD_PARTY_NOTICES.md
-index 0e307ca..8fd1c99 100644
+index 0e307ca..20d3ba5 100644
 --- a/THIRD_PARTY_NOTICES.md
 +++ b/THIRD_PARTY_NOTICES.md
-@@ -13,6 +13,12 @@ The following bundled skills and assets keep their original licenses.
+@@ -13,11 +13,18 @@ The following bundled skills and assets keep their original licenses.
  | `.claude/skills/painted-animation` | [tuzhechen2005/painted-animation](https://github.com/tuzhechen2005/painted-animation); `template/` from [JohnHeibel/ClaudeAnimationBase](https://github.com/JohnHeibel/ClaudeAnimationBase) | MIT (both `LICENSE` files included) | © 2026 tuzhechen2005; © 2026 John Heibel |
  | `.claude/skills/crayon-storybook` (runtime derived from painted-animation); `render.mjs` in `video-clone/assets/engine-kit/` and in the `pixel-art`, `paper-cutout`, `whiteboard`, `anime-cel` templates | painted-animation / ClaudeAnimationBase (above) | MIT (`LICENSE` / `LICENSE-render.mjs.txt` included next to them) | © 2026 tuzhechen2005; © 2026 John Heibel |
  | Fonts in `embedded-captions`, `talking-head-recut`, `hyperframes-creative` | Google Fonts / Excalidraw (Virgil) | SIL Open Font License 1.1 | respective authors |
@@ -7560,6 +7560,12 @@ index 0e307ca..8fd1c99 100644
  
  Apache-2.0 full text: [LICENSES/Apache-2.0.txt](LICENSES/Apache-2.0.txt) (also <https://www.apache.org/licenses/LICENSE-2.0>) · MIT: see each upstream repository.
  
+ ## Not bundled (install yourself)
+ 
++- **GPU art tools**: ComfyUI (GPL-3.0), Krita AI Diffusion (GPL-3.0), See-through (Apache-2.0), IP-Adapter (Apache-2.0), IC-Light (Apache-2.0), OpenToonz (BSD-3), Natron (GPL-2.0) are documented in `docs/ART-PIPELINE.md` for local install, not redistributed here. Model weights have their own licences; check commercial-use terms before a client job.
+ - **Remotion skills** (`remotion-*` except `remotion-to-hyperframes`): upstream [remotion-dev/skills](https://github.com/remotion-dev/skills) has no license file, and Remotion itself uses its own source-available license. They are not redistributed here; install them from upstream if you want the `remotion-react` style (their sources are pinned in `skills-lock.json`).
+ - **Pixabay sound effects** in `media-use/audio/assets/sfx/`: the Pixabay Content License does not allow redistributing the files as standalone files, so they are excluded. Download them yourself from the links in `media-use/audio/assets/sfx/CREDITS.md`, or let the director fetch license-safe sound effects with `fetch_assets.py`.
+ - `_vendor/` clones of upstream repositories are for local reference only and are not published.
 diff --git a/app/scripts/rig_sheet.py b/app/scripts/rig_sheet.py
 new file mode 100644
 index 0000000..d12a315
