@@ -976,7 +976,7 @@ index 100bbbd..b4a3f2e 100644
    needs: number;
    thumb: string | null;
 diff --git a/app/web/src/App.tsx b/app/web/src/App.tsx
-index eb44714..1e1faed 100644
+index eb44714..b3df68a 100644
 --- a/app/web/src/App.tsx
 +++ b/app/web/src/App.tsx
 @@ -1,6 +1,6 @@
@@ -994,7 +994,8 @@ index eb44714..1e1faed 100644
    const [quality, setQuality] = useState<Quality>(DEFAULT_QUALITY), [qualityOpen, setQualityOpen] = useState(false);
 +  const [stylePreset, setStylePreset] = useState<StylePresetId>(DEFAULT_STYLE_PRESET), [styleOpen, setStyleOpen] = useState(false);
    const [custom, setCustom] = useState<CustomApiStatus | null>(null), [customOpen, setCustomOpen] = useState(false);
-   const [customKey, setCustomKey] = useState(''), [customBase, setCustomBase] = useState('https://api.deepseek.com/v1'), [customModel, setCustomModel] = useState('deepseek-chat');
+-  const [customKey, setCustomKey] = useState(''), [customBase, setCustomBase] = useState('https://api.deepseek.com/v1'), [customModel, setCustomModel] = useState('deepseek-chat');
++  const [customKey, setCustomKey] = useState(''), [customBase, setCustomBase] = useState('https://api.deepseek.com/v1'), [customModel, setCustomModel] = useState('deepseek-flash');
    const [customBusy, setCustomBusy] = useState(false), [customErr, setCustomErr] = useState('');
    useEffect(() => { api.config().then(setConfig).catch(() => {}); }, []);
    useEffect(() => { api.customApi().then((s) => { setCustom(s); if (s.baseUrl) setCustomBase(s.baseUrl); if (s.model) setCustomModel(s.model); }).catch(() => {}); }, []);
@@ -1030,7 +1031,7 @@ index eb44714..1e1faed 100644
              <I n="key" /><span className="lbl-wide">API key</span>{custom?.configured && <span className="n">✓</span>}</button>}
            <span className="grow" />
            <Seg value={agent} onChange={setAgent} options={[
-@@ -189,6 +194,22 @@ function Composer({ agents }: { agents?: Partial<AgentStatus> }) {
+@@ -189,11 +194,27 @@ function Composer({ agents }: { agents?: Partial<AgentStatus> }) {
          {inputs.length > 0 && <div className="small faint" style={{ padding: '8px 10px 2px' }}>素材：{inputs.map((f) => f.name).join('、')}</div>}
          {qualityOpen && <div className="comp-rounds fade-in"><QualityPicker value={quality} onChange={(q) => { setQuality(q); setQualityOpen(false); }} /><div className="tiny faint" style={{ padding: '6px 2px 0' }}>時間以 30 秒的片、核准企劃後計算；做到一半或做完都可以再換（做完升級會從這支片接著修）。</div></div>}
          {roundsOpen && defaults && <div className="comp-rounds fade-in"><RoundsEditor value={rounds} defaults={defaults} onChange={setRounds} pauses={preset?.pauseAtLimit !== false} /></div>}
@@ -1053,6 +1054,12 @@ index eb44714..1e1faed 100644
          {customOpen && <div className="comp-rounds api-form fade-in">
            <div className="small muted">Use your own OpenAI-compatible API for the OpenCode director. The key is stored in <code>~/.reelmimic/secrets.json</code>, not in the project.</div>
            <input type="password" autoComplete="off" spellCheck={false} aria-label="API key" placeholder={custom?.keySet ? 'Leave blank to keep the saved key' : 'API key'} value={customKey} onChange={(e) => setCustomKey(e.target.value)} />
+           <input inputMode="url" autoComplete="off" spellCheck={false} aria-label="Base URL" placeholder="Base URL, e.g. https://api.deepseek.com/v1" value={customBase} onChange={(e) => setCustomBase(e.target.value)} />
+-          <input autoComplete="off" spellCheck={false} aria-label="Model ID" placeholder="Model ID, e.g. deepseek-chat" value={customModel} onChange={(e) => setCustomModel(e.target.value)} />
++          <input autoComplete="off" spellCheck={false} aria-label="Model ID" placeholder="Model ID, e.g. deepseek-flash" value={customModel} onChange={(e) => setCustomModel(e.target.value)} />
+           <div className="api-actions">
+             <button className="btn sm" disabled={customBusy || !customBase.trim() || !customModel.trim()} onClick={saveCustom}>{customBusy ? 'Saving…' : 'Save'}</button>
+             <button className="btn sm ghost" disabled={customBusy || !custom?.configured} onClick={clearCustom}>Remove</button>
 @@ -203,7 +224,7 @@ function Composer({ agents }: { agents?: Partial<AgentStatus> }) {
          </div>}
        </div>

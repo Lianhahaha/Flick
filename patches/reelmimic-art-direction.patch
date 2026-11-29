@@ -1,7 +1,7 @@
 From 4009167e836f7af3ea5a7ba287cdb2a58fe6ca36 Mon Sep 17 00:00:00 2001
 From: Lianhahaha <itsmecalcheese@gmail.com>
 Date: Sun, 29 Nov 2026 13:09:47 +0800
-Subject: [PATCH 01/16] feat(style): add art-direction presets and project
+Subject: [PATCH 01/17] feat(style): add art-direction presets and project
  field
 
 ---
@@ -250,7 +250,7 @@ index 100bbbd..b4a3f2e 100644
 From 3c8c0f0b9ccabb69af5e1cf5e7bc2796dfc4124f Mon Sep 17 00:00:00 2001
 From: Lianhahaha <itsmecalcheese@gmail.com>
 Date: Sun, 29 Nov 2026 13:11:29 +0800
-Subject: [PATCH 02/16] feat(web): add the art-direction picker
+Subject: [PATCH 02/17] feat(web): add the art-direction picker
 
 ---
  app/web/src/App.tsx    | 35 ++++++++++++++++++++++++++++-------
@@ -372,7 +372,7 @@ index 80ea216..40e8ace 100644
 From aa56c64637c2534ff3c0be242caa3e89cbf62660 Mon Sep 17 00:00:00 2001
 From: Lianhahaha <itsmecalcheese@gmail.com>
 Date: Sun, 29 Nov 2026 13:14:44 +0800
-Subject: [PATCH 03/16] feat(style): lock art direction and add layout cards
+Subject: [PATCH 03/17] feat(style): lock art direction and add layout cards
 
 ---
  .../video-clone/scripts/layout_check.py       | 106 ++++++++++++++++++
@@ -874,7 +874,7 @@ index 32b6dc0..3b64263 100644
 From be2b4eeef9f006b823fd8e65d33159766443c0f2 Mon Sep 17 00:00:00 2001
 From: Lianhahaha <itsmecalcheese@gmail.com>
 Date: Sun, 29 Nov 2026 13:14:44 +0800
-Subject: [PATCH 04/16] test(style): cover presets and layout schema
+Subject: [PATCH 04/17] test(style): cover presets and layout schema
 
 ---
  app/server/style.test.ts | 40 ++++++++++++++++++++++++++++++++++++++++
@@ -934,7 +934,7 @@ index 0000000..611fe42
 From 85cf252c4d0c7cf16c7542af695ac46816401930 Mon Sep 17 00:00:00 2001
 From: Lianhahaha <itsmecalcheese@gmail.com>
 Date: Sun, 29 Nov 2026 13:16:29 +0800
-Subject: [PATCH 05/16] feat(anime-cel): add cinematic, painterly, and
+Subject: [PATCH 05/17] feat(anime-cel): add cinematic, painterly, and
  graphic-novel finishes
 
 ---
@@ -1075,7 +1075,7 @@ index 84ab29b..e31695a 100644
 From 8301d9d1ac8d3a1814a6b09d797a74b2c61c42b0 Mon Sep 17 00:00:00 2001
 From: Lianhahaha <itsmecalcheese@gmail.com>
 Date: Sun, 29 Nov 2026 13:18:29 +0800
-Subject: [PATCH 06/16] feat(web): show the locked art direction on the project
+Subject: [PATCH 06/17] feat(web): show the locked art direction on the project
  page
 
 ---
@@ -1110,7 +1110,7 @@ index 3c41d58..7fe4110 100644
 From c7c7ff0da59b25d0ace5f9796f031083a2497e22 Mon Sep 17 00:00:00 2001
 From: Lianhahaha <itsmecalcheese@gmail.com>
 Date: Sun, 29 Nov 2026 13:18:29 +0800
-Subject: [PATCH 07/16] docs: document art directions and the finish pass
+Subject: [PATCH 07/17] docs: document art directions and the finish pass
 
 ---
  .claude/skills/anime-cel/SKILL.md |  8 ++++
@@ -1237,7 +1237,7 @@ index b58f3d0..3822596 100644
 From b309de73cd23fa077d2a802aed01e4f3efc9fe79 Mon Sep 17 00:00:00 2001
 From: Lianhahaha <itsmecalcheese@gmail.com>
 Date: Sun, 29 Nov 2026 13:26:53 +0800
-Subject: [PATCH 08/16] style(web): localize the art picker note
+Subject: [PATCH 08/17] style(web): localize the art picker note
 
 ---
  app/web/src/App.tsx | 4 ++--
@@ -1272,7 +1272,7 @@ index d564c61..f89037b 100644
 From 6828f209470b089868cd15e2d8331eaaf4a98d7b Mon Sep 17 00:00:00 2001
 From: Lianhahaha <itsmecalcheese@gmail.com>
 Date: Sun, 29 Nov 2026 13:31:23 +0800
-Subject: [PATCH 09/16] test(style): write the new style outputs in the fixture
+Subject: [PATCH 09/17] test(style): write the new style outputs in the fixture
 
 ---
  app/server/pipeline.test.ts | 8 +++++++-
@@ -1304,7 +1304,7 @@ index 63cee60..11373a3 100644
 From 17d847fd211c911511a197796375b67066ef64ae Mon Sep 17 00:00:00 2001
 From: Lianhahaha <itsmecalcheese@gmail.com>
 Date: Sun, 29 Nov 2026 13:32:53 +0800
-Subject: [PATCH 10/16] feat(style): enforce preset proportions in review
+Subject: [PATCH 10/17] feat(style): enforce preset proportions in review
 
 ---
  app/server/prompts.ts | 16 ++++++++++++++++
@@ -1347,7 +1347,7 @@ index 3b64263..d8cf0f6 100644
 From 4b472967db2c7e2d4858f83debb418c7ef0e166a Mon Sep 17 00:00:00 2001
 From: Lianhahaha <itsmecalcheese@gmail.com>
 Date: Sun, 29 Nov 2026 13:33:32 +0800
-Subject: [PATCH 11/16] docs: link the art-direction guide
+Subject: [PATCH 11/17] docs: link the art-direction guide
 
 ---
  README.md | 1 +
@@ -1372,7 +1372,7 @@ index 62c4ddb..b4e0c94 100644
 From add6ad61428101e923e45fa14ee09d95c9ccabbe Mon Sep 17 00:00:00 2001
 From: Lianhahaha <itsmecalcheese@gmail.com>
 Date: Sun, 29 Nov 2026 13:34:39 +0800
-Subject: [PATCH 12/16] fix(style): scale the layout card count to the film
+Subject: [PATCH 12/17] fix(style): scale the layout card count to the film
  length
 
 ---
@@ -1399,7 +1399,7 @@ index d8cf0f6..c4f8763 100644
 From 0537ebbd2322adffc542b9e16e7d0551bddeef7e Mon Sep 17 00:00:00 2001
 From: Lianhahaha <itsmecalcheese@gmail.com>
 Date: Sun, 29 Nov 2026 13:37:14 +0800
-Subject: [PATCH 13/16] feat(art): require provenance for generated plates
+Subject: [PATCH 13/17] feat(art): require provenance for generated plates
 
 ---
  app/server/contract.ts   |  6 ++++++
@@ -1500,7 +1500,7 @@ index 56cd6c6..a25e4ab 100644
 From 204b545148ee1225349f9b99d096d83da7de85b1 Mon Sep 17 00:00:00 2001
 From: Lianhahaha <itsmecalcheese@gmail.com>
 Date: Sun, 29 Nov 2026 13:45:31 +0800
-Subject: [PATCH 14/16] chore(licenses): note the GPU art tools are not bundled
+Subject: [PATCH 14/17] chore(licenses): note the GPU art tools are not bundled
 
 ---
  THIRD_PARTY_NOTICES.md | 1 +
@@ -1525,7 +1525,7 @@ index 8fd1c99..20d3ba5 100644
 From 5f2eb31047b48857d0b7fbb46bdf865571f15abf Mon Sep 17 00:00:00 2001
 From: Lianhahaha <itsmecalcheese@gmail.com>
 Date: Sun, 29 Nov 2026 13:58:11 +0800
-Subject: [PATCH 15/16] fix(web): label the art picker in English
+Subject: [PATCH 15/17] fix(web): label the art picker in English
 
 ---
  app/web/src/App.tsx | 2 +-
@@ -1551,7 +1551,7 @@ index f89037b..1e1faed 100644
 From 4c34eaa07697d03beaea79a26342b93db935501b Mon Sep 17 00:00:00 2001
 From: Lianhahaha <itsmecalcheese@gmail.com>
 Date: Sun, 29 Nov 2026 14:27:56 +0800
-Subject: [PATCH 16/16] fix(web): show the English style name on project pages
+Subject: [PATCH 16/17] fix(web): show the English style name on project pages
 
 ---
  app/web/src/Project.tsx | 2 +-
@@ -1570,6 +1570,42 @@ index 7fe4110..a966704 100644
        </div>
        <div className="progress">
          {STEPS.map((x, i) => {
+-- 
+2.54.0.windows.1
+
+
+From dfebba00e9193ef7cf43ef78b6e387091532f377 Mon Sep 17 00:00:00 2001
+From: Lianhahaha <itsmecalcheese@gmail.com>
+Date: Sun, 29 Nov 2026 14:39:27 +0800
+Subject: [PATCH 17/17] fix(web): default the custom API model to
+ deepseek-flash
+
+---
+ app/web/src/App.tsx | 4 ++--
+ 1 file changed, 2 insertions(+), 2 deletions(-)
+
+diff --git a/app/web/src/App.tsx b/app/web/src/App.tsx
+index 1e1faed..b3df68a 100644
+--- a/app/web/src/App.tsx
++++ b/app/web/src/App.tsx
+@@ -98,7 +98,7 @@ function Composer({ agents }: { agents?: Partial<AgentStatus> }) {
+   const [quality, setQuality] = useState<Quality>(DEFAULT_QUALITY), [qualityOpen, setQualityOpen] = useState(false);
+   const [stylePreset, setStylePreset] = useState<StylePresetId>(DEFAULT_STYLE_PRESET), [styleOpen, setStyleOpen] = useState(false);
+   const [custom, setCustom] = useState<CustomApiStatus | null>(null), [customOpen, setCustomOpen] = useState(false);
+-  const [customKey, setCustomKey] = useState(''), [customBase, setCustomBase] = useState('https://api.deepseek.com/v1'), [customModel, setCustomModel] = useState('deepseek-chat');
++  const [customKey, setCustomKey] = useState(''), [customBase, setCustomBase] = useState('https://api.deepseek.com/v1'), [customModel, setCustomModel] = useState('deepseek-flash');
+   const [customBusy, setCustomBusy] = useState(false), [customErr, setCustomErr] = useState('');
+   useEffect(() => { api.config().then(setConfig).catch(() => {}); }, []);
+   useEffect(() => { api.customApi().then((s) => { setCustom(s); if (s.baseUrl) setCustomBase(s.baseUrl); if (s.model) setCustomModel(s.model); }).catch(() => {}); }, []);
+@@ -214,7 +214,7 @@ function Composer({ agents }: { agents?: Partial<AgentStatus> }) {
+           <div className="small muted">Use your own OpenAI-compatible API for the OpenCode director. The key is stored in <code>~/.reelmimic/secrets.json</code>, not in the project.</div>
+           <input type="password" autoComplete="off" spellCheck={false} aria-label="API key" placeholder={custom?.keySet ? 'Leave blank to keep the saved key' : 'API key'} value={customKey} onChange={(e) => setCustomKey(e.target.value)} />
+           <input inputMode="url" autoComplete="off" spellCheck={false} aria-label="Base URL" placeholder="Base URL, e.g. https://api.deepseek.com/v1" value={customBase} onChange={(e) => setCustomBase(e.target.value)} />
+-          <input autoComplete="off" spellCheck={false} aria-label="Model ID" placeholder="Model ID, e.g. deepseek-chat" value={customModel} onChange={(e) => setCustomModel(e.target.value)} />
++          <input autoComplete="off" spellCheck={false} aria-label="Model ID" placeholder="Model ID, e.g. deepseek-flash" value={customModel} onChange={(e) => setCustomModel(e.target.value)} />
+           <div className="api-actions">
+             <button className="btn sm" disabled={customBusy || !customBase.trim() || !customModel.trim()} onClick={saveCustom}>{customBusy ? 'Saving…' : 'Save'}</button>
+             <button className="btn sm ghost" disabled={customBusy || !custom?.configured} onClick={clearCustom}>Remove</button>
 -- 
 2.54.0.windows.1
 
