@@ -32,6 +32,12 @@ Each preset has a bible in
 `.claude/skills/video-clone/styles/presets/`. The style turn copies it to
 `style/STYLE_BIBLE.md`; the plan and every builder must follow it.
 
+![Same frame with each finish pass](assets/art-looks.jpg)
+
+*The same drawing with each finish. The filter changes cohesion, not the drawing:
+the real upgrade is replacing the character and background plates. The painterly
+preset routes to the painted-animation engine, not this anime-cel grain pass.*
+
 ## What code can fix without a GPU
 
 - **Layout**: `layout/shotcards.json` forces lens, angle, subject size, headroom,
