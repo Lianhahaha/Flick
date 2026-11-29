@@ -57,4 +57,5 @@ Copy-Item -Recurse skills\* <checkout>\.claude\skills\
 ```
 
 The `rigc*` skills expect `bun` on PATH; `rigged-2d` expects the ReelMimic patch
-in `patches/reelmimic-rig-c.patch` to be applied.
+in `patches/reelmimic-rig-art.diff` to be applied (the split patch series is
+`reelmimic-rig-c.patch` + `reelmimic-art-direction.patch`).

@@ -123,8 +123,9 @@ in `~/.reelmimic/secrets.json`, then restart ReelMimic. See
 powershell -ExecutionPolicy Bypass -File scripts/bootstrap.ps1 -WithOpenCode -WithRig
 ```
 
-`-WithRig` installs Bun with npm if it is missing, then applies
-`patches/reelmimic-rig-c.patch`. It also needs Pillow:
+`-WithRig` installs Bun with npm if it is missing, then applies the rig-c and
+art-direction patches (`patches/reelmimic-rig-art.diff` on a fresh checkout).
+It also needs Pillow:
 
 ```powershell
 python -m pip install Pillow
