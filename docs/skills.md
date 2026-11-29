@@ -10,7 +10,7 @@ where needed, references and scripts.
 | Skill | Upstream | Licence | Used for |
 |---|---|---|---|
 | `skills/rigc`, `rigc-face`, `rigc-ingest`, `rigc-motion`, `rigc-rigging` | [rig-c/core](https://github.com/rig-c/core) | MIT | Authoring, validating and rendering 2D skeletons. See [rig-c.md](rig-c.md). |
-| `skills/rigged-2d` (ReelMimic patch) | this repo | MIT | The ReelMimic engine that composites rig frames in an anime-cel shot. |
+| `rigged-2d` (inside the ReelMimic patch; not in this `skills/` folder) | this repo | MIT | The ReelMimic engine that composites rig frames in an anime-cel shot. |
 
 ## Motion design and polish
 
