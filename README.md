@@ -34,7 +34,8 @@ and her mouth is driven by Rhubarb Lip Sync cues rather than a random lip flap.
 | Windows 10/11 | The bootstrap downloads Windows binaries; the core code is cross-platform |
 | Git | To clone this repo and the upstream projects |
 | Node.js 22.18+ | ReelMimic's app and the renderer |
-| Python 3.10+ | Analysis, voice, and mouth mapping |
+| Bun 1.4+ | Optional: the rig-c skeleton toolchain (`rig-demo/`) |
+| Python 3.10+ | Analysis, voice, mouth mapping, and sprite-sheet cutting |
 | FFmpeg + ffprobe | Encoding and media inspection |
 | Google Chrome | Headless frame rendering |
 | Claude Code, Codex, or OpenCode | Only for the full ReelMimic app; the demo video needs none |
@@ -49,6 +50,9 @@ and her mouth is driven by Rhubarb Lip Sync cues rather than a random lip flap.
 | 2D anime character walking | ✅ Works |
 | 2D anime character talking with voice | ✅ Works |
 | 10.1 s rendered MP4 with audio | ✅ Works |
+| Skeletal 2D rig (rig-c, Spine 4.3) | ✅ Works — [demo](rig-demo/README.md) |
+| Transparent rig frames + manifest | ✅ Works |
+| Jaw track from Rhubarb cues | ✅ Works via `rigged-2d` |
 | OpenCode director (DeepSeek V4.1 Flash) | ✅ Works via local patch |
 | Tagalog/Filipino support | ⚠️ Phonetic recognizer; needs a Filipino voice model |
 | Multi-character dialogue scene | 🔜 Next |
@@ -72,6 +76,27 @@ You can also set `OPENCODE_MODEL` directly to `deepseek/deepseek-v4-pro`
 (better) or `deepseek/deepseek-flash` (faster/cheaper).
 
 Project chat supports `/help`, `/status`, `/model`, and `/key`.
+
+## Skeletal 2D characters
+
+![Rigby walk contact sheet](rig-demo/contact.png)
+
+The `rig-demo/` folder is a runnable **rig-c** character: one painting split into
+parts, a rig spec, a motion spec, and a verified build. It renders a transparent
+walk cycle and a frame manifest:
+
+```powershell
+cd rig-demo\walk
+.\build.ps1
+```
+
+The ReelMimic patch adds a `rigged-2d` engine, a project-scoped `/api/rig` bridge,
+and a `RIG.draw()` helper so an anime-cel shot can composite the character
+instead of redrawing it. Read [docs/rig-c.md](docs/rig-c.md) for the pipeline,
+requirements, and the Spine licensing boundary.
+
+Motion-graphics skills are vendored too; [docs/skills.md](docs/skills.md) lists
+every pack, its licence, and what it is used for.
 
 ## Why this stack
 
@@ -100,6 +125,8 @@ voice/
   anime-demo/                  runnable ReelMimic anime-cel project
 docs/
   architecture.md              how the pipeline fits together
+  rig-c.md                     skeletal 2D characters with rig-c
+  skills.md                    vendored skills, licences, compatibility
   setup.md                     install and run
   roadmap.md                   what to build next
   licensing.md                 rights, licenses, and client-work notes
@@ -108,8 +135,12 @@ docs/
   faq.md                       common questions
 patches/
   reelmimic-opencode-agent.patch
+  reelmimic-rig-c.patch         rig-c bridge, engine, prompts, docs
+rig-demo/                       runnable rig-c walk (MIT art)
+skills/                         vendored agent skills with upstream licences
 scripts/
   bootstrap.ps1                clone upstreams + download voice tools/models
+  rig_sheet.py                 cut transparent PNG frames from rig-c sheets
 third_party/                   redistributable license texts
 ```
 
