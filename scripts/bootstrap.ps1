@@ -169,10 +169,10 @@ Next:
   1. Install ReelMimic:
        cd reelmimic
        install.bat
-  2. Try the voice demo:
-       voice\demo\index.html
-  3. Render the anime clip:
-       cd voice\anime-demo
-       npm install
-       npm run render
+  2. Build the skeletal rig demo:
+       cd rig-demo\walk
+       .\build.ps1
+  3. Generate a voice line:
+       cd voice
+       python tts_lipsync.py "Your line here" --out out/line1
 "@ -ForegroundColor Green

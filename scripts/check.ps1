@@ -21,8 +21,8 @@ Step "Required files" {
   $required = @(
     "README.md", "LICENSE", "NOTICE.md",
     "voice/tts_lipsync.py", "voice/mouth_map.py",
-    "voice/demo/index.html", "voice/anime-demo/src/scenes/voice.js",
-    "demo/hina-walking-talking.mp4"
+    "scripts/rig_sheet.py", "scripts/rig_check.py", "scripts/art_check.py",
+    "rig-demo/walk/rig.json", "rig-demo/walk/motion.json", "rig-demo/rig-walk.mp4"
   )
   foreach ($f in $required) {
     if (-not (Test-Path $f)) { throw "missing: $f" }
@@ -31,7 +31,7 @@ Step "Required files" {
 }
 
 Step "Python syntax" {
-  python -m py_compile voice/mouth_map.py voice/tts_lipsync.py voice/demo/build_demo.py voice/anime-demo/make_mouth.py
+  python -m py_compile voice/mouth_map.py voice/tts_lipsync.py scripts/rig_sheet.py scripts/rig_check.py scripts/art_check.py
   Write-Host "  ok"
 }
 
@@ -45,18 +45,8 @@ Step "Python tests" {
   python -m pytest -q
 }
 
-Step "JavaScript syntax" {
-  node --check voice/anime-demo/render.mjs
-  if ($LASTEXITCODE -ne 0) { throw "render.mjs failed" }
-  Get-ChildItem voice/anime-demo/src -Recurse -Filter *.js | ForEach-Object {
-    node --check $_.FullName
-    if ($LASTEXITCODE -ne 0) { throw "$($_.Name) failed" }
-  }
-  Write-Host "  ok"
-}
-
 Step "JSON files" {
-  $json = @("voice/assets/hina.json", "voice/anime-demo/package.json", "voice/anime-demo/package-lock.json")
+  $json = @("rig-demo/walk/rig.json", "rig-demo/walk/motion.json")
   python -c "import json,sys; [json.load(open(p, encoding='utf-8')) for p in sys.argv[1:]]" @json
   foreach ($f in $json) { Write-Host "  ok: $f" }
 }
