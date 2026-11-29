@@ -8464,7 +8464,7 @@ index 100bbbd..b4a3f2e 100644
    needs: number;
    thumb: string | null;
 diff --git a/app/web/src/App.tsx b/app/web/src/App.tsx
-index eb44714..f89037b 100644
+index eb44714..1e1faed 100644
 --- a/app/web/src/App.tsx
 +++ b/app/web/src/App.tsx
 @@ -1,6 +1,6 @@
@@ -8507,7 +8507,7 @@ index eb44714..f89037b 100644
            <input ref={assets} type="file" multiple hidden onChange={(e) => { setInputs([...e.target.files!]); e.target.value = ''; }} />
 -          <button className={`tool-chip ${quality !== DEFAULT_QUALITY ? 'on' : ''}`} onClick={() => { setQualityOpen(!qualityOpen); setRoundsOpen(false); setCustomOpen(false); }} aria-expanded={qualityOpen} title="品質越高，檢查越細、時間越長">
 +          <button className={`tool-chip ${stylePreset !== 'auto' ? 'on' : ''}`} onClick={() => { setStyleOpen(!styleOpen); setQualityOpen(false); setRoundsOpen(false); setCustomOpen(false); }} aria-expanded={styleOpen} title={en ? 'Art direction: lock the look; the reference still drives camera, cutting and pacing' : '美術方向：鎖定畫風；參考片仍影響運鏡、剪接與節奏'}>
-+            <I n="film" /><span className="lbl-wide">美術</span>{stylePreset !== 'auto' && <span className="n">✓</span>}</button>
++            <I n="film" /><span className="lbl-wide">{en ? 'Art' : '美術'}</span>{stylePreset !== 'auto' && <span className="n">✓</span>}</button>
 +          <button className={`tool-chip ${quality !== DEFAULT_QUALITY ? 'on' : ''}`} onClick={() => { setQualityOpen(!qualityOpen); setRoundsOpen(false); setCustomOpen(false); setStyleOpen(false); }} aria-expanded={qualityOpen} title="品質越高，檢查越細、時間越長">
              <I n="spark" />{QUALITY_INFO[quality].label}</button>
 -          {defaults && <button className={`tool-chip ${customRounds.length ? 'on' : ''}`} onClick={() => { setRoundsOpen(!roundsOpen); setQualityOpen(false); setCustomOpen(false); }} aria-expanded={roundsOpen} title="每一關最多審查、修改幾輪">
