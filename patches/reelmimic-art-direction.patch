@@ -1,7 +1,8 @@
 From 4009167e836f7af3ea5a7ba287cdb2a58fe6ca36 Mon Sep 17 00:00:00 2001
 From: Lianhahaha <itsmecalcheese@gmail.com>
 Date: Sun, 29 Nov 2026 13:09:47 +0800
-Subject: [PATCH 1/9] feat(style): add art-direction presets and project field
+Subject: [PATCH 01/13] feat(style): add art-direction presets and project
+ field
 
 ---
  app/server/index.ts         |  4 +++-
@@ -249,7 +250,7 @@ index 100bbbd..b4a3f2e 100644
 From 3c8c0f0b9ccabb69af5e1cf5e7bc2796dfc4124f Mon Sep 17 00:00:00 2001
 From: Lianhahaha <itsmecalcheese@gmail.com>
 Date: Sun, 29 Nov 2026 13:11:29 +0800
-Subject: [PATCH 2/9] feat(web): add the art-direction picker
+Subject: [PATCH 02/13] feat(web): add the art-direction picker
 
 ---
  app/web/src/App.tsx    | 35 ++++++++++++++++++++++++++++-------
@@ -371,7 +372,7 @@ index 80ea216..40e8ace 100644
 From aa56c64637c2534ff3c0be242caa3e89cbf62660 Mon Sep 17 00:00:00 2001
 From: Lianhahaha <itsmecalcheese@gmail.com>
 Date: Sun, 29 Nov 2026 13:14:44 +0800
-Subject: [PATCH 3/9] feat(style): lock art direction and add layout cards
+Subject: [PATCH 03/13] feat(style): lock art direction and add layout cards
 
 ---
  .../video-clone/scripts/layout_check.py       | 106 ++++++++++++++++++
@@ -873,7 +874,7 @@ index 32b6dc0..3b64263 100644
 From be2b4eeef9f006b823fd8e65d33159766443c0f2 Mon Sep 17 00:00:00 2001
 From: Lianhahaha <itsmecalcheese@gmail.com>
 Date: Sun, 29 Nov 2026 13:14:44 +0800
-Subject: [PATCH 4/9] test(style): cover presets and layout schema
+Subject: [PATCH 04/13] test(style): cover presets and layout schema
 
 ---
  app/server/style.test.ts | 40 ++++++++++++++++++++++++++++++++++++++++
@@ -933,7 +934,7 @@ index 0000000..611fe42
 From 85cf252c4d0c7cf16c7542af695ac46816401930 Mon Sep 17 00:00:00 2001
 From: Lianhahaha <itsmecalcheese@gmail.com>
 Date: Sun, 29 Nov 2026 13:16:29 +0800
-Subject: [PATCH 5/9] feat(anime-cel): add cinematic, painterly, and
+Subject: [PATCH 05/13] feat(anime-cel): add cinematic, painterly, and
  graphic-novel finishes
 
 ---
@@ -1074,7 +1075,7 @@ index 84ab29b..e31695a 100644
 From 8301d9d1ac8d3a1814a6b09d797a74b2c61c42b0 Mon Sep 17 00:00:00 2001
 From: Lianhahaha <itsmecalcheese@gmail.com>
 Date: Sun, 29 Nov 2026 13:18:29 +0800
-Subject: [PATCH 6/9] feat(web): show the locked art direction on the project
+Subject: [PATCH 06/13] feat(web): show the locked art direction on the project
  page
 
 ---
@@ -1109,7 +1110,7 @@ index 3c41d58..7fe4110 100644
 From c7c7ff0da59b25d0ace5f9796f031083a2497e22 Mon Sep 17 00:00:00 2001
 From: Lianhahaha <itsmecalcheese@gmail.com>
 Date: Sun, 29 Nov 2026 13:18:29 +0800
-Subject: [PATCH 7/9] docs: document art directions and the finish pass
+Subject: [PATCH 07/13] docs: document art directions and the finish pass
 
 ---
  .claude/skills/anime-cel/SKILL.md |  8 ++++
@@ -1236,7 +1237,7 @@ index b58f3d0..3822596 100644
 From b309de73cd23fa077d2a802aed01e4f3efc9fe79 Mon Sep 17 00:00:00 2001
 From: Lianhahaha <itsmecalcheese@gmail.com>
 Date: Sun, 29 Nov 2026 13:26:53 +0800
-Subject: [PATCH 8/9] style(web): localize the art picker note
+Subject: [PATCH 08/13] style(web): localize the art picker note
 
 ---
  app/web/src/App.tsx | 4 ++--
@@ -1271,7 +1272,7 @@ index d564c61..f89037b 100644
 From 6828f209470b089868cd15e2d8331eaaf4a98d7b Mon Sep 17 00:00:00 2001
 From: Lianhahaha <itsmecalcheese@gmail.com>
 Date: Sun, 29 Nov 2026 13:31:23 +0800
-Subject: [PATCH 9/9] test(style): write the new style outputs in the fixture
+Subject: [PATCH 09/13] test(style): write the new style outputs in the fixture
 
 ---
  app/server/pipeline.test.ts | 8 +++++++-
@@ -1296,6 +1297,202 @@ index 63cee60..11373a3 100644
    if (m(/## 步驟：前製企劃/)) return ['plan', { 'plan.json': { title: 'T', version: 1, characters: S.chars.map((id) => ({ id, name: id, file: `build/${id}.js` })) }, 'STORYBOARD.md': '# SB' }];
    if ((r = m(/## 步驟：做角色「[^」]+」[\s\S]*?只寫 (\S+?)：/))) return [`pre_cast`, { [r[1]]: '// character' }];
    if (m(/## 步驟：整合前製結果/)) return ['plan_frames', { 'plan.json': { title: 'T', version: 2, characters: S.chars.map((id) => ({ id, name: id, file: `build/${id}.js` })) } }];
+-- 
+2.54.0.windows.1
+
+
+From 17d847fd211c911511a197796375b67066ef64ae Mon Sep 17 00:00:00 2001
+From: Lianhahaha <itsmecalcheese@gmail.com>
+Date: Sun, 29 Nov 2026 13:32:53 +0800
+Subject: [PATCH 10/13] feat(style): enforce preset proportions in review
+
+---
+ app/server/prompts.ts | 16 ++++++++++++++++
+ 1 file changed, 16 insertions(+)
+
+diff --git a/app/server/prompts.ts b/app/server/prompts.ts
+index 3b64263..d8cf0f6 100644
+--- a/app/server/prompts.ts
++++ b/app/server/prompts.ts
+@@ -93,9 +93,25 @@ const BAR = (p: BaseVars) => ({
+ }[p.quality]);
+ 
+ // The human-eye checklist every reviewer applies to FULL-RESOLUTION CROPS, not thumbnails.
++// What a reviewer rejects depends on the locked art direction: a 5-head mascot
++// is fine in a storybook and a blocker in a cinematic anime film.
++const styleEye = (p: BaseVars): string => {
++  if (p.stylePreset === 'cinematic-anime') {
++    return '- 電影感比例：角色 6.5–7.5 頭身；眼睛佔臉高 18–22%；手指有分節；不是大頭圓點眼。背景要有三層景深與空氣霧，不是平面色塊。';
++  }
++  if (p.stylePreset === 'painterly-storybook') {
++    return '- 繪本比例：4.5–6 頭身，圓潤但有重量與關節；看得到筆觸／紙紋；背景有景深與留白，不是平塗色塊。';
++  }
++  if (p.stylePreset === 'graphic-novel') {
++    return '- 圖像小說比例：5–7 頭身，剪影清楚；墨線粗細有變化；主要顏色不超過 4 個；陰影是硬邊黑塊或網點，不是柔和漸層。';
++  }
++  return '';
++};
++
+ const EYE = (p: BaseVars) => `用人眼逐處檢查（一定要看全解析度的放大截圖，縮圖看不出來）：
+ - 角色：每個身體部位都接在一起（頭—脖子—身體、肩—上臂—前臂—手、臀—腿—腳），沒有浮空的手、沒有硬黏在邊緣的手臂、沒有少脖子；
+   關節處沒有接縫線或兩層描邊；比例、配色、髮型、服裝和角色設定圖一致；描線粗細全身一致；表情讀得懂；手拿的東西真的接觸到手。
++${styleEye(p)}
+ - 設計圖：使用者有給角色設計圖（plan.characters[].design）就把它和畫面裡的角色並排比：比例、眼睛、手腳、配色、配件位置，走樣是 blocker。
+   舉手、轉身、指人時輪廓不能出現凹口、缺角或斜切（特寫最明顯）。
+ - 穿插與遮擋：角色之間、角色和道具不互相穿透；前後關係正確。
+-- 
+2.54.0.windows.1
+
+
+From 4b472967db2c7e2d4858f83debb418c7ef0e166a Mon Sep 17 00:00:00 2001
+From: Lianhahaha <itsmecalcheese@gmail.com>
+Date: Sun, 29 Nov 2026 13:33:32 +0800
+Subject: [PATCH 11/13] docs: link the art-direction guide
+
+---
+ README.md | 1 +
+ 1 file changed, 1 insertion(+)
+
+diff --git a/README.md b/README.md
+index 62c4ddb..b4e0c94 100644
+--- a/README.md
++++ b/README.md
+@@ -195,6 +195,7 @@ unless you pass `--title`, and a rerun of the same video won't post it twice.
+ 
+ - [Architecture](docs/ARCHITECTURE.md): how the whole thing runs, where files go, how the AI plugs in
+ - [Extending](docs/EXTENDING.md): adding styles, rendering engines, or another AI
++- [Art direction](docs/ART-DIRECTION.md): the three locked looks, layout cards, and the finish pass
+ - [Contributing](CONTRIBUTING.md)
+ - [Troubleshooting](TROUBLESHOOTING.md): the setup problems the doctor detects, and their fixes
+ 
+-- 
+2.54.0.windows.1
+
+
+From add6ad61428101e923e45fa14ee09d95c9ccabbe Mon Sep 17 00:00:00 2001
+From: Lianhahaha <itsmecalcheese@gmail.com>
+Date: Sun, 29 Nov 2026 13:34:39 +0800
+Subject: [PATCH 12/13] fix(style): scale the layout card count to the film
+ length
+
+---
+ app/server/prompts.ts | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+
+diff --git a/app/server/prompts.ts b/app/server/prompts.ts
+index d8cf0f6..c4f8763 100644
+--- a/app/server/prompts.ts
++++ b/app/server/prompts.ts
+@@ -165,7 +165,7 @@ ${STYLE_DIRECTION(p)}
+    - 材質（紙紋、筆觸、網點、顆粒）與後期（bloom、vignette、grade）
+    - 鏡頭語言（焦段、機位高度、景深、前景／中景／背景比例）
+    - 角色與背景的「不准」清單（例如不准用均勻黑線、不准用純飽和色）
+-5. 寫 layout/shotcards.json：6–12 張鏡頭卡，對應參考片的鏡頭段落（不是最後的 S1/S2）。每張：
++5. 寫 layout/shotcards.json：4–12 張鏡頭卡（短片 4–5 張），對應參考片的鏡頭段落（不是最後的 S1/S2）。每張：
+    { "id": "L1", "purpose": "這一鏡要讓觀眾知道什麼", "ref_shot": "參考片鏡頭編號或 null",
+      "lens": "wide|normal|tele|macro", "angle": "eye|low|high|top|dutch", "subject_size": "wide|medium|close|extreme-close",
+      "headroom": "tight|normal|loose", "horizon": "low|center|high|none",
+-- 
+2.54.0.windows.1
+
+
+From 0537ebbd2322adffc542b9e16e7d0551bddeef7e Mon Sep 17 00:00:00 2001
+From: Lianhahaha <itsmecalcheese@gmail.com>
+Date: Sun, 29 Nov 2026 13:37:14 +0800
+Subject: [PATCH 13/13] feat(art): require provenance for generated plates
+
+---
+ app/server/contract.ts   |  6 ++++++
+ app/server/prompts.ts    |  3 +++
+ app/server/style.test.ts |  7 +++++++
+ docs/ART-DIRECTION.md    | 25 +++++++++++++++++++++++++
+ 4 files changed, 41 insertions(+)
+
+diff --git a/app/server/contract.ts b/app/server/contract.ts
+index e2cf340..b5fe768 100644
+--- a/app/server/contract.ts
++++ b/app/server/contract.ts
+@@ -42,6 +42,12 @@ const SCHEMAS: [RegExp, Check][] = [
+       foreground: str, midground: str, background: str, movement: str, notes: str,
+     }, ['id', 'purpose', 'lens', 'angle', 'subject_size', 'headroom', 'horizon', 'foreground', 'midground', 'background']), { min: 3 }),
+   }, ['cards'])],
++  [/(^|\/)art\/manifest\.json$/, obj({
++    version: either(num, str),
++    assets: arr(obj({
++      file: str, kind: str, model: str, license: str, prompt: str, seed: either(num, str), shot: str, notes: str,
++    }, ['file', 'kind', 'model', 'license'])),
++  }, ['assets'])],
+   [/(^|\/)plan\.json$/, obj({
+     title: str, version: either(num, str),
+     characters: arr(obj({ id: str, name: str, file: str }, ['id'])),
+diff --git a/app/server/prompts.ts b/app/server/prompts.ts
+index c4f8763..5e2a93a 100644
+--- a/app/server/prompts.ts
++++ b/app/server/prompts.ts
+@@ -212,6 +212,9 @@ ${WOW}
+    把 rig 複製到 build/assets/（角色檔要能在那裡跑）。**不要自己寫角色定義檔**：接下來每個角色會有一個 agent 同時做。
+ 6. 素材：plan.assets 每一項寫 purpose、kind、query（搜尋關鍵字）與 status：要從外部取得的標 to_fetch、程式畫的標 drawn_in_code、使用者提供的標 user。
+    **不要自己下載**：接下來有一個素材 agent 同時去抓。旁白片要先生成旁白草稿、用真實長度排每鏡時間（這一步你自己做）。
++   **GPU 美術板**（朋友用 ComfyUI／Krita 生成時）：角色放 art/characters/<id>.png，背景放 art/backgrounds/<shot>.png；每個檔案都要在 art/manifest.json 記錄
++   { "file", "kind": "character|background|prop", "model", "license", "prompt", "seed", "shot", "notes" }。
++   授權不明或商業使用不允許的模型不要用；沒有 manifest 的美術板不得進正式鏡頭。
+ 7. 風格定調畫面：這一輪不用做；在 plan.style_frames 先寫好要畫的畫面，**最前面是每個高潮的關鍵畫面對照圖 out/check/key_<n>_vs_ref.jpg**，
+    後面 2–3 張 out/check/style_<n>.jpg（對應哪一鏡、要表現什麼）。角色與素材好了之後你會接著畫。
+ 8. open_questions 只放真的需要使用者決定的事（最多 4 個），缺素材的事寫在 required_inputs、不要只寫在問題裡。`,
+diff --git a/app/server/style.test.ts b/app/server/style.test.ts
+index 611fe42..65097d2 100644
+--- a/app/server/style.test.ts
++++ b/app/server/style.test.ts
+@@ -25,6 +25,13 @@ test('a locked preset names the style and the engine', () => {
+   assert.match(styleLockLine('auto'), /參考片自動/);
+ });
+ 
++test('art plates require a model and a licence', () => {
++  const good = JSON.stringify({ assets: [{ file: 'art/characters/hina.png', kind: 'character', model: 'checkpoint@hash', license: 'commercial', prompt: 'turnaround', seed: 7 }] });
++  assert.deepEqual(checkFile('art/manifest.json', good), []);
++  const bad = JSON.stringify({ assets: [{ file: 'art/characters/hina.png', kind: 'character' }] });
++  assert.ok(checkFile('art/manifest.json', bad).length > 0);
++});
++
+ test('layout shot cards require the composition fields', () => {
+   const good = JSON.stringify({
+     cards: Array.from({ length: 3 }, (_, i) => ({
+diff --git a/docs/ART-DIRECTION.md b/docs/ART-DIRECTION.md
+index 56cd6c6..a25e4ab 100644
+--- a/docs/ART-DIRECTION.md
++++ b/docs/ART-DIRECTION.md
+@@ -66,6 +66,31 @@ lens/angle/size sets, duplicate ids and unmapped shots.
+ The finish is not a substitute for drawing. It cannot fix mascot proportions,
+ flat backgrounds or a centred camera.
+ 
++## Art plates
++
++Generated character sheets and background plates live under `art/` and are
++recorded in `art/manifest.json`:
++
++```json
++{
++  "assets": [
++    {
++      "file": "art/characters/hina.png",
++      "kind": "character",
++      "model": "checkpoint name + hash",
++      "license": "commercial use allowed",
++      "prompt": "the exact prompt",
++      "seed": 123456,
++      "notes": "turnaround sheet, 3 views"
++    }
++  ]
++}
++```
++
++The plan may use `art/backgrounds/<shot>.png` as a scene plate and
++`art/characters/<id>.png` as the rig source. A plate without a manifest entry is
++not allowed in a final shot.
++
+ ## What still needs a GPU
+ 
+ Character sheets, background plates and layer splitting. See
 -- 
 2.54.0.windows.1
 

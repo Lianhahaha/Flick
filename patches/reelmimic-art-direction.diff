@@ -484,11 +484,23 @@ index 0000000..ff61100
 +## 參考方向
 +
 +經典繪本插畫、歐洲動畫短片的筆觸與留白。只學媒材與構圖，不複製角色。
+diff --git a/README.md b/README.md
+index 62c4ddb..b4e0c94 100644
+--- a/README.md
++++ b/README.md
+@@ -195,6 +195,7 @@ unless you pass `--title`, and a rerun of the same video won't post it twice.
+ 
+ - [Architecture](docs/ARCHITECTURE.md): how the whole thing runs, where files go, how the AI plugs in
+ - [Extending](docs/EXTENDING.md): adding styles, rendering engines, or another AI
++- [Art direction](docs/ART-DIRECTION.md): the three locked looks, layout cards, and the finish pass
+ - [Contributing](CONTRIBUTING.md)
+ - [Troubleshooting](TROUBLESHOOTING.md): the setup problems the doctor detects, and their fixes
+ 
 diff --git a/app/server/contract.ts b/app/server/contract.ts
-index 322f0c5..e2cf340 100644
+index 322f0c5..b5fe768 100644
 --- a/app/server/contract.ts
 +++ b/app/server/contract.ts
-@@ -35,6 +35,13 @@ const fixes = either(arr(fix), obj({ fixes: arr(fix) }, ['fixes']));
+@@ -35,6 +35,19 @@ const fixes = either(arr(fix), obj({ fixes: arr(fix) }, ['fixes']));
  
  const SCHEMAS: [RegExp, Check][] = [
    [/(^|\/)analysis\/route\.json$/, obj({ engine: str, style: str })],
@@ -499,6 +511,12 @@ index 322f0c5..e2cf340 100644
 +      foreground: str, midground: str, background: str, movement: str, notes: str,
 +    }, ['id', 'purpose', 'lens', 'angle', 'subject_size', 'headroom', 'horizon', 'foreground', 'midground', 'background']), { min: 3 }),
 +  }, ['cards'])],
++  [/(^|\/)art\/manifest\.json$/, obj({
++    version: either(num, str),
++    assets: arr(obj({
++      file: str, kind: str, model: str, license: str, prompt: str, seed: either(num, str), shot: str, notes: str,
++    }, ['file', 'kind', 'model', 'license'])),
++  }, ['assets'])],
    [/(^|\/)plan\.json$/, obj({
      title: str, version: either(num, str),
      characters: arr(obj({ id: str, name: str, file: str }, ['id'])),
@@ -605,7 +623,7 @@ index b7300b2..bce1da7 100644
    if (!(await step(id, 'styling', 'style', {}, STYLE_OUT, 'styled'))) return;
    await preProduction(id);
 diff --git a/app/server/prompts.ts b/app/server/prompts.ts
-index 32b6dc0..3b64263 100644
+index 32b6dc0..5e2a93a 100644
 --- a/app/server/prompts.ts
 +++ b/app/server/prompts.ts
 @@ -2,6 +2,7 @@
@@ -647,7 +665,33 @@ index 32b6dc0..3b64263 100644
  // fine is the line that made v8z8p (every pose change checked frame by frame); fast keeps only what a viewer sees at once.
  const FRAMES: Record<Quality, string> = {
    fine: '姿勢或表情改變、角色出場／離場的那一刻前後 0.25 秒看成片的每一格',
-@@ -105,6 +123,8 @@ export const prompts: Prompts = {
+@@ -75,9 +93,25 @@ const BAR = (p: BaseVars) => ({
+ }[p.quality]);
+ 
+ // The human-eye checklist every reviewer applies to FULL-RESOLUTION CROPS, not thumbnails.
++// What a reviewer rejects depends on the locked art direction: a 5-head mascot
++// is fine in a storybook and a blocker in a cinematic anime film.
++const styleEye = (p: BaseVars): string => {
++  if (p.stylePreset === 'cinematic-anime') {
++    return '- 電影感比例：角色 6.5–7.5 頭身；眼睛佔臉高 18–22%；手指有分節；不是大頭圓點眼。背景要有三層景深與空氣霧，不是平面色塊。';
++  }
++  if (p.stylePreset === 'painterly-storybook') {
++    return '- 繪本比例：4.5–6 頭身，圓潤但有重量與關節；看得到筆觸／紙紋；背景有景深與留白，不是平塗色塊。';
++  }
++  if (p.stylePreset === 'graphic-novel') {
++    return '- 圖像小說比例：5–7 頭身，剪影清楚；墨線粗細有變化；主要顏色不超過 4 個；陰影是硬邊黑塊或網點，不是柔和漸層。';
++  }
++  return '';
++};
++
+ const EYE = (p: BaseVars) => `用人眼逐處檢查（一定要看全解析度的放大截圖，縮圖看不出來）：
+ - 角色：每個身體部位都接在一起（頭—脖子—身體、肩—上臂—前臂—手、臀—腿—腳），沒有浮空的手、沒有硬黏在邊緣的手臂、沒有少脖子；
+   關節處沒有接縫線或兩層描邊；比例、配色、髮型、服裝和角色設定圖一致；描線粗細全身一致；表情讀得懂；手拿的東西真的接觸到手。
++${styleEye(p)}
+ - 設計圖：使用者有給角色設計圖（plan.characters[].design）就把它和畫面裡的角色並排比：比例、眼睛、手腳、配色、配件位置，走樣是 blocker。
+   舉手、轉身、指人時輪廓不能出現凹口、缺角或斜切（特寫最明顯）。
+ - 穿插與遮擋：角色之間、角色和道具不互相穿透；前後關係正確。
+@@ -105,6 +139,8 @@ export const prompts: Prompts = {
  使用者需求（brief.md）：
  ${p.brief}
  
@@ -656,7 +700,7 @@ index 32b6dc0..3b64263 100644
  1. analyze.py 已跑完：讀 analysis/report.json，打開 analysis/sheet_1fps.jpg、sheet_scenes.jpg 與 fingerprint.png 實際看。
     analysis/fingerprint.json 是實測的時間序列：每鏡 shots[].move（運鏡種類、起點、時長、量、擬合出的緩動 ease.named / ease.bezier、
     overshoot、同一鏡的其他運鏡 other_moves）、cadence（一拍一／一拍二：每秒幾張新畫面）、tension 曲線的 peaks（鋪陳斜率、屏息深度、爆點幾格到位、停多久）、
-@@ -119,9 +139,24 @@ ${p.brief}
+@@ -119,9 +155,24 @@ ${p.brief}
       "after": "爆發後停多久、怎麼收", "sound": "音樂與音效在做什麼", "techniques": ["白閃引信", "布幕揭開", "群眾填滿畫面", "…"],
       "why_it_works": "一句話：為什麼這一刻打得到人" } ]。沒有音樂的參考片也要找出最強的 1 刻（笑點爆發、揭露、反轉）。
     STYLE.md 加一節「高潮」摘要 peaks.json。
@@ -672,7 +716,7 @@ index 32b6dc0..3b64263 100644
 +   - 材質（紙紋、筆觸、網點、顆粒）與後期（bloom、vignette、grade）
 +   - 鏡頭語言（焦段、機位高度、景深、前景／中景／背景比例）
 +   - 角色與背景的「不准」清單（例如不准用均勻黑線、不准用純飽和色）
-+5. 寫 layout/shotcards.json：6–12 張鏡頭卡，對應參考片的鏡頭段落（不是最後的 S1/S2）。每張：
++5. 寫 layout/shotcards.json：4–12 張鏡頭卡（短片 4–5 張），對應參考片的鏡頭段落（不是最後的 S1/S2）。每張：
 +   { "id": "L1", "purpose": "這一鏡要讓觀眾知道什麼", "ref_shot": "參考片鏡頭編號或 null",
 +     "lens": "wide|normal|tele|macro", "angle": "eye|low|high|top|dutch", "subject_size": "wide|medium|close|extreme-close",
 +     "headroom": "tight|normal|loose", "horizon": "low|center|high|none",
@@ -683,7 +727,7 @@ index 32b6dc0..3b64263 100644
  
    plan: (p) => `${HEADER(p)}
  
-@@ -130,7 +165,8 @@ ${p.brief}
+@@ -130,7 +181,8 @@ ${p.brief}
  ${p.brief}
  使用者提供的檔案（inputs/）：${p.inputs.length ? p.inputs.join('、') : '沒有'}
  
@@ -693,7 +737,7 @@ index 32b6dc0..3b64263 100644
  2. 配樂：inputs/ 有音檔 → analyze.py 分析，選段寫進 plan.music（file 指向實際音檔、section.start_s/end_s）。
  3. **必要素材（required_inputs）**：列出只有使用者能提供、少了就做不出企劃效果的東西，例如：
     - 參考片有歌詞字幕 → { "id": "lyrics", "kind": "lyrics", "label": "歌詞文字", "why": "卡拉 OK 字幕；貼上純文字即可，系統會自動對時" }
-@@ -151,6 +187,8 @@ ${WOW}
+@@ -151,6 +203,8 @@ ${WOW}
     **畫面變化至少要和參考片一樣頻繁**：參考片的換場 = 硬切＋鏡頭內的轉場換景（布幕、煙霧、光圈…，看 STYLE.md 鏡頭表括號裡的場景），
     數出它每 10 秒換幾次畫面，企劃的構圖／場景變化不能更少（使用者要更熱鬧就更多）。寫完跑 python ${SKILL}/scripts/fingerprint.py plan-check ${p.dir}：
     它比的是硬切數，「比參考慢」要加切點或鏡頭內換景；比參考快沒關係；它列出的「太短」鏡頭只是提醒運鏡會被壓縮。
@@ -702,12 +746,22 @@ index 32b6dc0..3b64263 100644
  5. 角色：plan.characters 每個角色寫清楚造型（輪廓、比例、配色、髮型、服裝、特徵）與 id；使用者有給設計圖的角色寫 "design": "inputs/<圖>"，
     並量出設計圖的比例寫進描述（例如：身體寬:高 = 1.9:1、眼睛在上 1/3、手從身體中段水平伸出、4 隻短腳）。
     ${DESIGN}
+@@ -158,6 +212,9 @@ ${WOW}
+    把 rig 複製到 build/assets/（角色檔要能在那裡跑）。**不要自己寫角色定義檔**：接下來每個角色會有一個 agent 同時做。
+ 6. 素材：plan.assets 每一項寫 purpose、kind、query（搜尋關鍵字）與 status：要從外部取得的標 to_fetch、程式畫的標 drawn_in_code、使用者提供的標 user。
+    **不要自己下載**：接下來有一個素材 agent 同時去抓。旁白片要先生成旁白草稿、用真實長度排每鏡時間（這一步你自己做）。
++   **GPU 美術板**（朋友用 ComfyUI／Krita 生成時）：角色放 art/characters/<id>.png，背景放 art/backgrounds/<shot>.png；每個檔案都要在 art/manifest.json 記錄
++   { "file", "kind": "character|background|prop", "model", "license", "prompt", "seed", "shot", "notes" }。
++   授權不明或商業使用不允許的模型不要用；沒有 manifest 的美術板不得進正式鏡頭。
+ 7. 風格定調畫面：這一輪不用做；在 plan.style_frames 先寫好要畫的畫面，**最前面是每個高潮的關鍵畫面對照圖 out/check/key_<n>_vs_ref.jpg**，
+    後面 2–3 張 out/check/style_<n>.jpg（對應哪一鏡、要表現什麼）。角色與素材好了之後你會接著畫。
+ 8. open_questions 只放真的需要使用者決定的事（最多 4 個），缺素材的事寫在 required_inputs、不要只寫在問題裡。`,
 diff --git a/app/server/style.test.ts b/app/server/style.test.ts
 new file mode 100644
-index 0000000..611fe42
+index 0000000..65097d2
 --- /dev/null
 +++ b/app/server/style.test.ts
-@@ -0,0 +1,40 @@
+@@ -0,0 +1,47 @@
 +import assert from 'node:assert/strict';
 +import { test } from 'node:test';
 +import { checkFile } from './contract.ts';
@@ -733,6 +787,13 @@ index 0000000..611fe42
 +  assert.match(styleLockLine('painterly-storybook'), /painted|繪本|painterly/i);
 +  assert.match(styleLockLine('painterly-storybook'), /硬規範/);
 +  assert.match(styleLockLine('auto'), /參考片自動/);
++});
++
++test('art plates require a model and a licence', () => {
++  const good = JSON.stringify({ assets: [{ file: 'art/characters/hina.png', kind: 'character', model: 'checkpoint@hash', license: 'commercial', prompt: 'turnaround', seed: 7 }] });
++  assert.deepEqual(checkFile('art/manifest.json', good), []);
++  const bad = JSON.stringify({ assets: [{ file: 'art/characters/hina.png', kind: 'character' }] });
++  assert.ok(checkFile('art/manifest.json', bad).length > 0);
 +});
 +
 +test('layout shot cards require the composition fields', () => {
@@ -1033,10 +1094,10 @@ index 80ea216..40e8ace 100644
 +@media (max-width: 640px) { .style-grid { grid-template-columns: 1fr; } }
 diff --git a/docs/ART-DIRECTION.md b/docs/ART-DIRECTION.md
 new file mode 100644
-index 0000000..56cd6c6
+index 0000000..a25e4ab
 --- /dev/null
 +++ b/docs/ART-DIRECTION.md
-@@ -0,0 +1,74 @@
+@@ -0,0 +1,99 @@
 +# Art direction
 +
 +Art style is chosen by the user, not inferred from a reference clip. The
@@ -1104,6 +1165,31 @@ index 0000000..56cd6c6
 +
 +The finish is not a substitute for drawing. It cannot fix mascot proportions,
 +flat backgrounds or a centred camera.
++
++## Art plates
++
++Generated character sheets and background plates live under `art/` and are
++recorded in `art/manifest.json`:
++
++```json
++{
++  "assets": [
++    {
++      "file": "art/characters/hina.png",
++      "kind": "character",
++      "model": "checkpoint name + hash",
++      "license": "commercial use allowed",
++      "prompt": "the exact prompt",
++      "seed": 123456,
++      "notes": "turnaround sheet, 3 views"
++    }
++  ]
++}
++```
++
++The plan may use `art/backgrounds/<shot>.png` as a scene plate and
++`art/characters/<id>.png` as the rig source. A plate without a manifest entry is
++not allowed in a final shot.
 +
 +## What still needs a GPU
 +
