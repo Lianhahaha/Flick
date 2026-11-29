@@ -12,6 +12,9 @@
 - [x] Windows launchers
 - [x] Bootstrap script for upstream clones and voice tools
 - [x] OpenCode director adapter (DeepSeek V4.1 Flash)
+- [x] rig-c skeleton path: rig spec → verified Spine 4.3 → transparent frames
+- [x] `RIG.draw()` compositing inside an anime-cel shot
+- [x] Rhubarb cues → jaw rotation track
 - [x] Public repo docs, CI, templates, and checks
 
 ## Next: one 30–60 second dialogue scene
@@ -21,6 +24,7 @@
 - [ ] Generate one TTS WAV per line
 - [ ] Merge per-line Rhubarb cues into one mouth timeline
 - [ ] Add a second character and a conversation
+- [ ] Use one rigged character across the scene (walk → turn → talk)
 - [ ] Add shot-level voice/character consistency checks
 - [ ] Integrate the voice track into ReelMimic's plan → production flow
 
@@ -40,6 +44,8 @@ and lip-sync, rendered from one script.
 
 ## Later: product layer
 
+- [ ] 3D character track: Blender + Rigify/Mixamo + an agent that can render and
+      review frames (none of the rig-c/motion skills cover 3D)
 - [ ] Server-side agent instead of a local Claude Code/Codex CLI
 - [ ] Project storage, queue, worker pool, render farm
 - [ ] Auth, billing, usage caps
@@ -50,7 +56,10 @@ and lip-sync, rendered from one script.
 ## Risks
 
 - **Character consistency** across shots is the hardest part. Rigs help; pure
-  image/video generation drifts.
+  image/video generation drifts. rig-c also does not draw the character: the
+  layered art is still the expensive input.
+- **Spine licensing**: rendered frames are the MIT path; the official runtime
+  and editor are a separate licence. Decide before client delivery.
 - **Lip-sync** is only as good as the voice timing and the mouth set. More mouth
   shapes and a viseme map would improve it.
 - **Cost/time**: ReelMimic's full production is heavy; a 30–60 s film can take
