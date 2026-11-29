@@ -94,6 +94,39 @@ client work:
 - do not commit weights to the repo;
 - keep the prompts and seed so a shot can be reproduced.
 
+## Prompt skeletons
+
+Use the style bible as the source of truth; these are only the skeleton.
+
+**Character sheet** (one hero character, transparent or flat backdrop):
+
+```text
+full-body character turnaround sheet, front / three-quarter / profile,
+neutral A-pose, <age and build>, <6.5–7.5 heads for cinematic>, <hair>,
+<costume>, <palette from the bible>, clean silhouette, consistent face,
+orthographic character design sheet, high resolution, no text
+```
+
+**Background plate** (no characters):
+
+```text
+empty <location> background plate, <time of day>, <weather>, <lens and height>,
+foreground <object>, midground <staging area>, background <depth layer>,
+<palette from the bible>, atmospheric perspective, <texture>, no people, no text
+```
+
+**Negative prompt**:
+
+```text
+chibi, oversized head, dot eyes, tube limbs, uniform thick outline,
+flat single shadow, oversaturated plastic colors, centered passport photo,
+text, watermark, extra fingers, fused limbs, inconsistent costume
+```
+
+Generate the character sheet at the largest resolution the GPU allows, then
+downscale the plates the rig uses. Do not generate the final shot as one image:
+the rig needs separate, clean parts.
+
 ## Smoke test
 
 On the GPU machine:
