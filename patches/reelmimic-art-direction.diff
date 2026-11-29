@@ -1,0 +1,1110 @@
+diff --git a/.claude/skills/anime-cel/SKILL.md b/.claude/skills/anime-cel/SKILL.md
+index 5edb3a8..d9e9d60 100644
+--- a/.claude/skills/anime-cel/SKILL.md
++++ b/.claude/skills/anime-cel/SKILL.md
+@@ -13,6 +13,14 @@ Read **[GUIDE.md](GUIDE.md)** in full before building anything. Model sheets in
+ `faces-ren.jpg` (19 expressions each), `turns.jpg` (front → 3/4 → profile), `bodies.jpg`, `motion.jpg` (stances, walk, run), `hands.jpg`, `sets.jpg`,
+ `fx.jpg`, and `demo-sheet.jpg` (the demo film).
+ 
++## Art-direction presets
++
++The project's `src/config.js` has `look: 'clean' | 'cinematic' | 'painterly' | 'graphic-novel'`.
++The style preset sets it; the finish pass in `src/finish.js` adds split-tone, grain,
++paper or halftone. `cinematic` expects the cinematic style bible (6.5–7.5 heads,
++painted backgrounds, real lighting), not the built-in mascot proportions. Changing
++`look` alone cannot fix weak character design or composition.
++
+ ## Workflow
+ 
+ 1. **Scaffold** `bash .claude/skills/anime-cel/scripts/new_project.sh <project-dir>` (`--keep-demo` keeps the example).
+diff --git a/.claude/skills/anime-cel/template/src/anime.js b/.claude/skills/anime-cel/template/src/anime.js
+index 3335983..82a890e 100644
+--- a/.claude/skills/anime-cel/template/src/anime.js
++++ b/.claude/skills/anime-cel/template/src/anime.js
+@@ -550,7 +550,7 @@ window.EXTRA_FONTS = [['800 58px "M PLUS Rounded 1c"', 'あア那個給你請收
+ let GRADE = {};
+ let _small = null;
+ window.ENGINE = {
+-  begin(t) { GRADE = { bloom: .22, vignette: .22 }; setTOD('day'); },
++  begin(t) { GRADE = { bloom: FINISH_LOOK.bloom, vignette: FINISH_LOOK.vignette }; setTOD('day'); },
+   end(t) {
+     const g = OUT;
+     g.setTransform(1, 0, 0, 1, 0, 0);
+@@ -559,6 +559,7 @@ window.ENGINE = {
+       s.filter = 'blur(3px) brightness(1.15)'; s.clearRect(0, 0, W / 8, H / 8); s.drawImage(OUTC, 0, 0, W / 8, H / 8); s.filter = 'none';
+       g.save(); g.globalCompositeOperation = 'screen'; g.globalAlpha = GRADE.bloom * .6; g.drawImage(_small, 0, 0, W, H); g.restore();
+     }
++    applyFinish(g, t);
+     if (GRADE.vignette) { const v = g.createRadialGradient(W / 2, H / 2, H * .45, W / 2, H / 2, H * 1.05); v.addColorStop(0, 'rgba(40,20,60,0)'); v.addColorStop(1, `rgba(40,20,60,${GRADE.vignette})`); g.fillStyle = v; g.fillRect(0, 0, W, H); }
+   },
+ };
+diff --git a/.claude/skills/anime-cel/template/src/config.js b/.claude/skills/anime-cel/template/src/config.js
+index 18aed52..2178767 100644
+--- a/.claude/skills/anime-cel/template/src/config.js
++++ b/.claude/skills/anime-cel/template/src/config.js
+@@ -1,4 +1,4 @@
+ // config.js: project settings.
+ //   duration: the video's length in seconds.  fps: 24 (anime timing: animate characters on twos with onTwos(t)).
+ //   bpm/offset: the pulse that pulse()/beatN() follow (set to the song's tempo and first downbeat if there is music).
+-const PROJECT = { duration: 10, bpm: 120, offset: 0, fps: 24 };
++const PROJECT = { duration: 10, bpm: 120, offset: 0, fps: 24, look: 'clean' };
+diff --git a/.claude/skills/anime-cel/template/src/finish.js b/.claude/skills/anime-cel/template/src/finish.js
+new file mode 100644
+index 0000000..fc5ee9e
+--- /dev/null
++++ b/.claude/skills/anime-cel/template/src/finish.js
+@@ -0,0 +1,74 @@
++// finish.js — art-direction finish pass for the anime-cel engine.
++// `PROJECT.look` selects a preset; the scene can still set GRADE.bloom/vignette
++// per shot. Everything here is deterministic: hash()/fixed tiles, never random.
++const FINISH_LOOKS = {
++  clean: { bloom: .22, vignette: .22 },
++  cinematic: {
++    bloom: .28, vignette: .28, grain: .028,
++    warm: 'rgba(255,196,128,.16)', cool: 'rgba(34,58,102,.18)',
++  },
++  painterly: { bloom: .14, vignette: .18, grain: .045, paper: .12 },
++  'graphic-novel': { bloom: .05, vignette: .22, grain: .02, halftone: .1 },
++};
++const FINISH_LOOK = FINISH_LOOKS[(typeof PROJECT !== 'undefined' && PROJECT.look) || 'clean'] || FINISH_LOOKS.clean;
++
++const _finishTiles = {};
++function finishTile(key, size, paint) {
++  if (_finishTiles[key]) return _finishTiles[key];
++  const c = document.createElement('canvas'); c.width = c.height = size;
++  paint(c.getContext('2d'), size);
++  _finishTiles[key] = c;
++  return c;
++}
++function tilePattern(ctx, key, size, paint) {
++  const c = finishTile(key, size, paint);
++  return ctx.createPattern(c, 'repeat');
++}
++
++function addGrain(g, amount) {
++  if (!amount) return;
++  const p = tilePattern(g, 'grain', 180, (c, n) => {
++    const img = c.createImageData(n, n), d = img.data;
++    for (let i = 0; i < n * n; i++) { const v = 90 + Math.floor(hash(i * 1.37) * 120); d[i * 4] = d[i * 4 + 1] = d[i * 4 + 2] = v; d[i * 4 + 3] = 255; }
++    c.putImageData(img, 0, 0);
++  });
++  g.save(); g.globalCompositeOperation = 'overlay'; g.globalAlpha = amount; g.fillStyle = p; g.fillRect(0, 0, W, H); g.restore();
++}
++
++function addPaper(g, amount) {
++  if (!amount) return;
++  const p = tilePattern(g, 'paper', 220, (c, n) => {
++    c.fillStyle = '#f3ead7'; c.fillRect(0, 0, n, n);
++    c.globalAlpha = .18; c.strokeStyle = '#b8a98e'; c.lineWidth = 1;
++    for (let i = 0; i < 70; i++) {
++      const x = hash(i * 2.1) * n, y = hash(i * 3.7 + 1) * n;
++      c.beginPath(); c.moveTo(x, y); c.lineTo(x + 8 + hash(i) * 34, y + (hash(i + 9) - .5) * 2); c.stroke();
++    }
++  });
++  g.save(); g.globalCompositeOperation = 'soft-light'; g.globalAlpha = amount; g.fillStyle = p; g.fillRect(0, 0, W, H); g.restore();
++}
++
++function addHalftone(g, amount) {
++  if (!amount) return;
++  const p = tilePattern(g, 'halftone', 7, (c, n) => {
++    c.fillStyle = 'rgba(0,0,0,0)'; c.fillRect(0, 0, n, n);
++    c.fillStyle = '#101010'; c.beginPath(); c.arc(n * .5, n * .5, n * .24, 0, Math.PI * 2); c.fill();
++  });
++  g.save(); g.globalCompositeOperation = 'multiply'; g.globalAlpha = amount; g.fillStyle = p; g.fillRect(0, 0, W, H); g.restore();
++}
++
++function addSplitTone(g, warm, cool) {
++  if (!warm && !cool) return;
++  g.save(); g.globalCompositeOperation = 'soft-light';
++  if (warm) { const w = g.createLinearGradient(0, 0, W * .7, H); w.addColorStop(0, warm); w.addColorStop(.62, 'rgba(255,255,255,0)'); g.fillStyle = w; g.fillRect(0, 0, W, H); }
++  if (cool) { const c = g.createLinearGradient(W * .3, H * .35, W, H); c.addColorStop(.4, 'rgba(255,255,255,0)'); c.addColorStop(1, cool); g.fillStyle = c; g.fillRect(0, 0, W, H); }
++  g.restore();
++}
++
++// Called by ENGINE.end after the scene and its bloom/vignette.
++function applyFinish(g, t) {
++  addSplitTone(g, FINISH_LOOK.warm, FINISH_LOOK.cool);
++  addPaper(g, FINISH_LOOK.paper);
++  addHalftone(g, FINISH_LOOK.halftone);
++  addGrain(g, FINISH_LOOK.grain);
++}
+diff --git a/.claude/skills/anime-cel/template/studio.html b/.claude/skills/anime-cel/template/studio.html
+index 84ab29b..e31695a 100644
+--- a/.claude/skills/anime-cel/template/studio.html
++++ b/.claude/skills/anime-cel/template/studio.html
+@@ -20,6 +20,7 @@
+ <!-- engine: config, shared kit, this engine's drawing library -->
+ <script src="src/config.js"></script>
+ <script src="src/kit.js"></script>
++<script src="src/finish.js"></script>
+ <script src="src/anime.js"></script>
+ <script src="src/cast.js"></script>
+ <script src="src/sheets.js"></script>
+diff --git a/.claude/skills/video-clone/scripts/layout_check.py b/.claude/skills/video-clone/scripts/layout_check.py
+new file mode 100644
+index 0000000..4d6a24a
+--- /dev/null
++++ b/.claude/skills/video-clone/scripts/layout_check.py
+@@ -0,0 +1,106 @@
++#!/usr/bin/env python3
++"""Check layout/shotcards.json before the plan is written.
++
++    python .claude/skills/video-clone/scripts/layout_check.py <project-dir>
++
++A shot card is the layout contract: lens, angle, subject size, headroom,
++horizon, foreground/midground/background and movement. The style step writes
++them; the plan maps every shot to one card. This catches "every shot is the
++same eye-level medium" before any frames are drawn.
++"""
++
++from __future__ import annotations
++
++import json
++import sys
++from pathlib import Path
++
++LENS = {"wide", "normal", "tele", "macro"}
++ANGLE = {"eye", "low", "high", "top", "dutch"}
++SIZE = {"wide", "medium", "close", "extreme-close"}
++HEADROOM = {"tight", "normal", "loose"}
++HORIZON = {"low", "center", "high", "none"}
++REQUIRED = ("id", "purpose", "lens", "angle", "subject_size", "headroom", "horizon", "foreground", "midground", "background")
++
++
++def read(path: Path) -> dict | None:
++    try:
++        return json.loads(path.read_text(encoding="utf-8-sig"))
++    except FileNotFoundError:
++        return None
++    except json.JSONDecodeError as exc:
++        print(f"FAIL {path}: {exc}", file=sys.stderr)
++        return {}
++
++
++def main() -> int:
++    if len(sys.argv) != 2:
++        print("usage: layout_check.py <project-dir>", file=sys.stderr)
++        return 2
++    project = Path(sys.argv[1])
++    data = read(project / "layout" / "shotcards.json")
++    if data is None:
++        print("FAIL layout/shotcards.json: missing (the style step must write it)", file=sys.stderr)
++        return 1
++    if data == {}:
++        return 1
++
++    cards = data.get("cards")
++    errors: list[str] = []
++    if not isinstance(cards, list) or not 3 <= len(cards) <= 12:
++        errors.append("cards: need an array of 3–12 shot cards")
++        cards = cards if isinstance(cards, list) else []
++
++    seen: set[str] = set()
++    for i, card in enumerate(cards):
++        at = f"cards[{i}]"
++        if not isinstance(card, dict):
++            errors.append(f"{at}: expected an object")
++            continue
++        for key in REQUIRED:
++            if not isinstance(card.get(key), str) or not card[key].strip():
++                errors.append(f"{at}.{key}: missing or empty")
++        cid = card.get("id")
++        if isinstance(cid, str):
++            if cid in seen:
++                errors.append(f"{at}.id: duplicate {cid!r}")
++            seen.add(cid)
++        for key, allowed in (("lens", LENS), ("angle", ANGLE), ("subject_size", SIZE), ("headroom", HEADROOM), ("horizon", HORIZON)):
++            value = card.get(key)
++            if isinstance(value, str) and value not in allowed:
++                errors.append(f"{at}.{key}: {value!r} not in {sorted(allowed)}")
++
++    if len(cards) >= 3:
++        sizes = {c.get("subject_size") for c in cards if isinstance(c, dict)}
++        lenses = {c.get("lens") for c in cards if isinstance(c, dict)}
++        angles = {c.get("angle") for c in cards if isinstance(c, dict)}
++        if len(sizes) < 2:
++            errors.append("cards: all shots use one subject size; add a wide/close contrast")
++        if len(lenses) < 2:
++            errors.append("cards: all shots use one lens; vary the lens")
++        if len(angles) < 2:
++            errors.append("cards: all shots use one camera angle; vary the angle")
++
++    plan = read(project / "plan.json")
++    if plan:
++        shots = plan.get("shots") if isinstance(plan, dict) else None
++        if isinstance(shots, list) and shots:
++            ids = {c.get("id") for c in cards if isinstance(c, dict)}
++            unmapped = [s.get("id") for s in shots if isinstance(s, dict) and s.get("layout") not in ids]
++            if unmapped:
++                errors.append(f"plan.shots: no valid layout card for {', '.join(map(str, unmapped))}")
++            if len(shots) < len(cards):
++                print(f"note: {len(cards)} cards for {len(shots)} shots; cards may cover several shots")
++
++    if errors:
++        for e in errors:
++            print(f"FAIL {e}", file=sys.stderr)
++        return 1
++
++    print(f"ok: {len(cards)} shot card(s), {len({c['subject_size'] for c in cards})} subject size(s), "
++          f"{len({c['lens'] for c in cards})} lens(es), {len({c['angle'] for c in cards})} angle(s)")
++    return 0
++
++
++if __name__ == "__main__":
++    raise SystemExit(main())
+diff --git a/.claude/skills/video-clone/styles/cinematic-anime.md b/.claude/skills/video-clone/styles/cinematic-anime.md
+new file mode 100644
+index 0000000..65b2996
+--- /dev/null
++++ b/.claude/skills/video-clone/styles/cinematic-anime.md
+@@ -0,0 +1,27 @@
++---
++name: cinematic-anime
++engine: anime-cel
++medium: 2d-cel
++priority: 92
++---
++
++# 電影感賽璐璐
++
++## 辨識特徵
++
++- 日式賽璐璐線條與硬邊陰影，但比例偏成年（6.5–7.5 頭身），不是 Q 版。
++- 打光有方向：主光、冷補光、暖 rim light；背景有厚塗與空氣透視。
++- 鏡頭有電影感：低角度、前景遮擋、長焦、淺景深、鏡頭光暈。
++- 色彩有腳本，白天／黃昏／夜晚會換色溫。
++
++## 製作預設
++
++- 完整規範見 `presets/cinematic-anime.md`；`PROJECT.look = "cinematic"`。
++- 角色、背景、線條、陰影、鏡頭、後期都照該檔；不要用內建 Q 版比例。
++- 角色關卡要量頭身、眼占比、手指分節；背景關卡要看三層景深與霧。
++
++## 已知的坑
++
++- 只加 bloom 不會變成電影感；先修比例、打光與背景。
++- 全畫面同一條粗黑線會回到兒童畫；線色要用深棕／深藍。
++- 每個鏡頭都平視中景會很平；用鏡頭卡強迫景別變化。
+diff --git a/.claude/skills/video-clone/styles/graphic-novel.md b/.claude/skills/video-clone/styles/graphic-novel.md
+new file mode 100644
+index 0000000..206f54b
+--- /dev/null
++++ b/.claude/skills/video-clone/styles/graphic-novel.md
+@@ -0,0 +1,28 @@
++---
++name: graphic-novel
++engine: anime-cel
++medium: 2d-cel
++priority: 91
++---
++
++# 圖像小說 / 海報
++
++## 辨識特徵
++
++- 粗黑墨線、大面積黑位、限色（紙色＋黑＋一個主色＋一個強調色）。
++- 網點、乾筆、刮痕等印刷質感；陰影只有 1–2 階。
++- 構圖像海報：強對角線、極端景別、大片留白、主體壓邊。
++- 角色剪影清楚，臉部用少數筆畫交代。
++
++## 製作預設
++
++- 完整規範見 `presets/graphic-novel.md`；`PROJECT.look = "graphic-novel"`。
++- 用 anime-cel 引擎，但把調色盤壓到 4 色；線加到 4–7 px，陰影用純黑塊。
++- 每 10 秒至少一個海報格；前景剪影框住主體。
++- 後期加 halftone、grain、低 bloom。
++
++## 已知的坑
++
++- 超過 4 個主要顏色就不像 graphic novel。
++- 柔和漸層與粉彩會破壞墨線風格。
++- 網點不要蓋住眼睛與嘴型。
+diff --git a/.claude/skills/video-clone/styles/painterly-storybook.md b/.claude/skills/video-clone/styles/painterly-storybook.md
+new file mode 100644
+index 0000000..71613f4
+--- /dev/null
++++ b/.claude/skills/video-clone/styles/painterly-storybook.md
+@@ -0,0 +1,28 @@
++---
++name: painterly-storybook
++engine: painted-animation
++medium: 2d-painted
++priority: 92
++---
++
++# 繪本厚塗
++
++## 辨識特徵
++
++- 看得到水彩／gouache 筆觸、紙紋與顏料沉澱；不是平滑向量。
++- 角色 4.5–6 頭身，造型圓潤但有重量與關節。
++- 背景像插畫，有筆觸方向、紋理與空氣透視；留白多。
++- 色彩柔和但明度階梯清楚，不是低對比灰。
++
++## 製作預設
++
++- 完整規範見 `presets/painterly-storybook.md`；`PROJECT.look = "painterly"`。
++- 引擎用 `painted-animation` 的 p5.brush；不要用 anime-cel 平塗假裝水彩。
++- 線條斷續、粗細變化大；陰影用透明洗色，不用硬邊賽璐璐。
++- 後期加紙紋、grain、柔和 bloom；不要用模糊濾鏡遮細節。
++
++## 已知的坑
++
++- 平塗＋均勻黑線會變成兒童著色畫。
++- 每個元素都同樣清晰會很扁；要有景深與霧。
++- 筆刷太多會髒；先做大形狀，再加細節。
+diff --git a/.claude/skills/video-clone/styles/presets/cinematic-anime.md b/.claude/skills/video-clone/styles/presets/cinematic-anime.md
+new file mode 100644
+index 0000000..b595347
+--- /dev/null
++++ b/.claude/skills/video-clone/styles/presets/cinematic-anime.md
+@@ -0,0 +1,39 @@
++---
++name: cinematic-anime
++engine: anime-cel
++medium: 2d-cel
++priority: 92
++---
++
++# 電影感賽璐璐 / cinematic anime cel
++
++## 辨識特徵
++
++- 成年或青少年比例（6.5–7.5 頭身），不是吉祥物／Q 版；臉部有明確的鼻樑、下顎與眼窩。
++- 硬邊賽璐璐陰影，但至少有 **2 階陰影 + 1 階 rim light**；不是單一平塗。
++- 背景是厚塗／水彩質感的場景，有前景、中景、背景三層與空氣透視。
++- 鏡頭有電影語言：低角度、前景遮擋、長焦壓縮、淺景深、鏡頭光暈。
++- 色彩有腳本：白天→黃昏→夜晚會換色溫，不是每個鏡頭都同一套飽和色。
++
++## 製作預設
++
++- 1920×1080，24 fps；角色動作可 on twos，運鏡 24 fps。
++- `PROJECT.look = "cinematic"`（anime-cel 的 finish pass）。
++- 角色：6.5–7.5 頭身；眼睛占臉高 18–22%；手指分節；衣服有 2–3 個大褶。
++- 線：在 1080p 下 2–3 px，起筆粗、收筆細；線色用深棕／深藍，不用純黑。
++- 陰影：主光 45° 上方、補光冷色、rim light 暖色；接觸面加環境光遮蔽。
++- 背景：三層景深；遠景降飽和 20–35%、加霧；近景加暗角與細節。
++- 鏡頭：每 10 秒至少一次景別或角度變化；同一機位不超過 40%。
++- 後期：bloom 0.22–0.3、vignette 0.22–0.3、grain 0.02–0.03、split tone（暖高光／冷暗部）。
++
++## 禁止
++
++- 大頭短身、圓點眼、管狀四肢。
++- 全畫面同一條粗黑線、同一階陰影。
++- 純飽和紅／藍／綠大面積平塗。
++- 每一鏡都置中、平視、中景。
++- 用白閃或轉場遮掉動作。
++
++## 參考方向（不是抄襲）
++
++90 年代賽璐璐 TV 動畫的構圖、劇場版動畫的打光、真人電影的鏡頭選擇。只學方法，不複製角色或畫面。
+diff --git a/.claude/skills/video-clone/styles/presets/graphic-novel.md b/.claude/skills/video-clone/styles/presets/graphic-novel.md
+new file mode 100644
+index 0000000..9825ada
+--- /dev/null
++++ b/.claude/skills/video-clone/styles/presets/graphic-novel.md
+@@ -0,0 +1,37 @@
++---
++name: graphic-novel
++engine: anime-cel
++medium: 2d-cel
++priority: 91
++---
++
++# 圖像小說 / graphic novel / poster
++
++## 辨識特徵
++
++- 粗黑墨線與大面積黑位；陰影只有 1–2 階，靠形狀與負空間說話。
++- 限色盤：紙色、黑、一個主色、一個強調色；不是全彩。
++- 網點／halftone、乾筆、刮痕等印刷質感。
++- 構圖像海報：強對角線、極端景別、大片留白、主體壓邊或出畫。
++- 角色比例 5–7 頭身，剪影清楚，臉部用少數筆畫交代。
++
++## 製作預設
++
++- 1920×1080，24 fps；角色可 on twos，但運鏡要果斷。
++- `PROJECT.look = "graphic-novel"`。
++- 調色盤：紙 `#efe3cc`、墨 `#141210`、主色 `#c8332f`、冷色 `#2f5d73`、灰 `#8a8175`。
++- 線：4–7 px 的墨線，轉折處加粗；陰影用純黑塊，不用灰階過渡。
++- 光：單一硬光，允許大面積黑；rim light 只留一線。
++- 構圖：每 10 秒至少一個「海報格」；用前景剪影框住主體。
++- 後期：halftone 0.08–0.14、grain 0.015–0.025、bloom 0.03–0.06、vignette 0.18–0.24。
++
++## 禁止
++
++- 柔和漸層、粉彩、日系萌系比例。
++- 五顏六色；超過 4 個主要顏色就會失去 graphic novel 的味道。
++- 每個鏡頭都完整構圖；要有留白與切出畫面的張力。
++- 用網點蓋住臉部關鍵表情。
++
++## 參考方向
++
++歐美圖像小說、黑白電影、海報設計。只學墨線、限色與構圖，不複製角色。
+diff --git a/.claude/skills/video-clone/styles/presets/painterly-storybook.md b/.claude/skills/video-clone/styles/presets/painterly-storybook.md
+new file mode 100644
+index 0000000..ff61100
+--- /dev/null
++++ b/.claude/skills/video-clone/styles/presets/painterly-storybook.md
+@@ -0,0 +1,37 @@
++---
++name: painterly-storybook
++engine: painted-animation
++medium: 2d-painted
++priority: 92
++---
++
++# 繪本厚塗 / painterly storybook
++
++## 辨識特徵
++
++- 看得到筆觸：水彩／ gouache 的邊緣、沉澱、紙紋；不是平滑向量。
++- 色彩柔和但不等於低對比；用暖冷交替與明度階梯製造深度。
++- 角色比例 4.5–6 頭身，造型圓潤但有關節與重量，不是塑膠玩偶。
++- 背景像插畫：樹、雲、牆面都有筆觸方向與紋理，不是幾何色塊。
++- 構圖留白多，鏡頭慢，情緒靠光線與色彩，不靠特效。
++
++## 製作預設
++
++- 1920×1080，24 fps；角色可 on twos，背景筆觸可每 2–3 格更新。
++- `PROJECT.look = "painterly"`；引擎用 `painted-animation` 的 p5.brush。
++- 調色盤：暖紙白 `#f4ead8`、赭石 `#c98b5e`、橄欖綠 `#71806a`、霧藍 `#8aa6b8`、深墨 `#3a3430`。
++- 線：鉛筆／墨線斷斷續續，粗細變化大；重要輪廓才加粗。
++- 陰影：2–3 層透明洗色，允许柔邊；不要硬邊賽璐璐。
++- 背景：先大筆鋪色，再加細節；遠景加霧與降飽和。
++- 後期：paper 0.10–0.14、grain 0.03–0.05、bloom 0.10–0.15、vignette 0.15–0.20。
++
++## 禁止
++
++- 純平塗＋均勻黑線（會變成兒童著色畫）。
++- 高飽和塑膠色。
++- 每個元素都同樣清晰；要有景深與空氣透視。
++- 用濾鏡把整張圖模糊掉，假裝是厚塗。
++
++## 參考方向
++
++經典繪本插畫、歐洲動畫短片的筆觸與留白。只學媒材與構圖，不複製角色。
+diff --git a/app/server/contract.ts b/app/server/contract.ts
+index 322f0c5..e2cf340 100644
+--- a/app/server/contract.ts
++++ b/app/server/contract.ts
+@@ -35,6 +35,13 @@ const fixes = either(arr(fix), obj({ fixes: arr(fix) }, ['fixes']));
+ 
+ const SCHEMAS: [RegExp, Check][] = [
+   [/(^|\/)analysis\/route\.json$/, obj({ engine: str, style: str })],
++  [/(^|\/)layout\/shotcards\.json$/, obj({
++    version: either(num, str),
++    cards: arr(obj({
++      id: str, purpose: str, lens: str, angle: str, subject_size: str, headroom: str, horizon: str,
++      foreground: str, midground: str, background: str, movement: str, notes: str,
++    }, ['id', 'purpose', 'lens', 'angle', 'subject_size', 'headroom', 'horizon', 'foreground', 'midground', 'background']), { min: 3 }),
++  }, ['cards'])],
+   [/(^|\/)plan\.json$/, obj({
+     title: str, version: either(num, str),
+     characters: arr(obj({ id: str, name: str, file: str }, ['id'])),
+diff --git a/app/server/index.ts b/app/server/index.ts
+index 48f695e..bf0b529 100644
+--- a/app/server/index.ts
++++ b/app/server/index.ts
+@@ -8,6 +8,7 @@ import { join, extname, resolve, sep } from 'node:path';
+ import { createAgentCache } from './agents-cache.ts';
+ import { clearCustomApi, customApiStatus, saveCustomApi, syncCustomConfig } from './custom-api.ts';
+ import { rigRun, rigStatus, type RigAction } from './rig.ts';
++import { STYLE_PRESET_IDS } from '../shared/types.ts';
+ import { L, chat } from './store.ts';
+ import * as J from './jobs.ts';
+ // Ctrl+C / kill: stop the agents first (the next start marks their turns interrupted, and Retry resumes them)
+@@ -83,8 +84,9 @@ app.post('/api/projects', upload.fields([{ name: 'reference', maxCount: 1 }, { n
+   try { settings = Object.fromEntries(Object.entries(J.cleanRounds(req.body)).filter(([, v]) => v != null)); }
+   catch (e) { for (const f of Object.values(files || {}).flat()) try { unlinkSync(f.path); } catch {} return res.status(400).json({ error: (e as Error).message }); }
+   const quality = ['fast', 'standard', 'fine'].includes(req.body.quality) ? req.body.quality : undefined;   // undefined → DEFAULT_QUALITY
++  const stylePreset = STYLE_PRESET_IDS.includes(req.body.stylePreset) ? req.body.stylePreset : undefined;   // undefined → auto
+   const id = slug();
+-  const job = J.createJob({ id, title: J.projectTitle(title, brief, lang), agent, brief, lang, settings, quality,
++  const job = J.createJob({ id, title: J.projectTitle(title, brief, lang), agent, brief, lang, settings, quality, stylePreset,
+     reference: ref ? { type: 'file', src: 'inputs/reference' + (extname(ref.originalname) || '.mp4') } : { type: 'url', src: url.trim() } });
+   if (ref) renameSync(ref.path, join(J.dirOf(id), job.reference.src));
+   for (const f of files?.inputs || []) renameSync(f.path, join(J.dirOf(id), 'inputs', fileName(f)));
+diff --git a/app/server/jobs.ts b/app/server/jobs.ts
+index 742b803..f5caf8a 100644
+--- a/app/server/jobs.ts
++++ b/app/server/jobs.ts
+@@ -21,8 +21,9 @@ import * as runner from './runner.ts';
+ import { active, run } from './runner.ts';
+ import { L, PROJECTS, ROOT, ROUND_RANGE, chat, cleanRounds, diskWarning, dirOf, jpath, listFiles, load, now, oneOf, pipe, presetRounds, qualityOf, readJSON, readText, recentLog, rounds, save, update } from './store.ts';
+ import { step } from './turn.ts';
+-import { DEFAULT_QUALITY, QUALITIES, ROUND_KEYS } from '../shared/types.ts';
+-import type { AgentKind, ChatMessage, EngineSnapshot, Job, Lang, Plan, ProjectSummary, Quality, Reference, Review, RoundKey, Rounds, Snapshot, Stage } from '../shared/types.ts';
++import { DEFAULT_QUALITY, DEFAULT_STYLE_PRESET, QUALITIES, ROUND_KEYS } from '../shared/types.ts';
++import type { AgentKind, ChatMessage, EngineSnapshot, Job, Lang, Plan, ProjectSummary, Quality, Reference, Review, RoundKey, Rounds, Snapshot, Stage, StylePresetId } from '../shared/types.ts';
++import { isStylePreset } from './style.ts';
+ import type { Production } from './types.ts';
+ 
+ export { ROUND_KEYS };
+@@ -47,7 +48,7 @@ function readableJobs(): string[] {
+   });
+ }
+ export function listJobs(): ProjectSummary[] {
+-  return readableJobs().map((d) => { const j = load(d); return { id: j.id, title: readJSON<Plan>(join(dirOf(d), 'plan.json'))?.title || j.title, stage: j.stage, agent: j.agent, updatedAt: j.updatedAt, needs: (j.needs || []).length, thumb: existsSync(join(dirOf(d), 'out', 'check', 'style_1.jpg')) ? 'out/check/style_1.jpg' : existsSync(join(dirOf(d), 'analysis', 'sheet_1fps.jpg')) ? 'analysis/sheet_1fps.jpg' : null }; })
++  return readableJobs().map((d) => { const j = load(d); return { id: j.id, title: readJSON<Plan>(join(dirOf(d), 'plan.json'))?.title || j.title, stage: j.stage, agent: j.agent, stylePreset: j.stylePreset, updatedAt: j.updatedAt, needs: (j.needs || []).length, thumb: existsSync(join(dirOf(d), 'out', 'check', 'style_1.jpg')) ? 'out/check/style_1.jpg' : existsSync(join(dirOf(d), 'analysis', 'sheet_1fps.jpg')) ? 'analysis/sheet_1fps.jpg' : null }; })
+     .sort((a, b) => (b.updatedAt || '').localeCompare(a.updatedAt || ''));
+ }
+ 
+@@ -80,10 +81,10 @@ export function projectTitle(title: string | undefined, brief: string, lang: Lan
+   return Array.from(name).slice(0, 40).join('');
+ }
+ 
+-export function createJob({ id, title, agent, brief, reference, lang = 'zh-TW', settings = {}, quality = DEFAULT_QUALITY }: { id: string; title: string; agent: AgentKind; brief: string; reference: Reference; lang?: Lang; settings?: Partial<Rounds>; quality?: Quality }) {
++export function createJob({ id, title, agent, brief, reference, lang = 'zh-TW', settings = {}, quality = DEFAULT_QUALITY, stylePreset = DEFAULT_STYLE_PRESET }: { id: string; title: string; agent: AgentKind; brief: string; reference: Reference; lang?: Lang; settings?: Partial<Rounds>; quality?: Quality; stylePreset?: StylePresetId }) {
+   const d = dirOf(id); mkdirSync(join(d, 'inputs'), { recursive: true }); mkdirSync(join(d, 'analysis'), { recursive: true });
+   writeFileSync(join(d, 'brief.md'), brief || '');
+-  const job: Job = { id, title, agent, lang, reference, settings, quality, stage: 'new', sessionId: null, sessions: {}, createdAt: now(), chat: [], log: [], needs: [], waived: [], pipeline: {} };
++  const job: Job = { id, title, agent, lang, reference, settings, quality, stylePreset: isStylePreset(stylePreset) ? stylePreset : DEFAULT_STYLE_PRESET, stage: 'new', sessionId: null, sessions: {}, createdAt: now(), chat: [], log: [], needs: [], waived: [], pipeline: {} };
+   save(job);
+   return job;
+ }
+diff --git a/app/server/pipeline.test.ts b/app/server/pipeline.test.ts
+index 271bc64..63cee60 100644
+--- a/app/server/pipeline.test.ts
++++ b/app/server/pipeline.test.ts
+@@ -439,7 +439,7 @@ describe('quality modes', () => {
+ 
+   test('the prompts follow the mode: fast blocks only what a viewer sees at once', async () => {
+     const { prompts } = await import('./prompts.ts');
+-    const v = { dir: 'projects/x', brief: 'b', inputs: [], config: J.CONFIG, lang: 'zh-TW' as const, chunk: { id: 'C1', shots: ['S1'] }, shots: ['S1'], round: 1, out: 'o.json' };
++    const v = { dir: 'projects/x', brief: 'b', inputs: [], config: J.CONFIG, lang: 'zh-TW' as const, stylePreset: 'auto' as const, chunk: { id: 'C1', shots: ['S1'] }, shots: ['S1'], round: 1, out: 'o.json' };
+     const fast = prompts.shot_qa({ ...v, quality: 'fast' }), fine = prompts.shot_qa({ ...v, quality: 'fine' });
+     assert.match(fast, /品質模式：\*\*快速/);
+     assert.match(fine, /都是 blocker/);
+diff --git a/app/server/preprod.ts b/app/server/preprod.ts
+index b7300b2..bce1da7 100644
+--- a/app/server/preprod.ts
++++ b/app/server/preprod.ts
+@@ -33,7 +33,7 @@ export async function fromAnalysis(id: string) {
+   if (!(await analyze(id))) return;
+   await fromStyle(id);
+ }
+-const STYLE_OUT = ['analysis/STYLE.md', 'analysis/route.json', 'analysis/peaks.json'];   // peaks: the reference's goosebump moments
++const STYLE_OUT = ['analysis/STYLE.md', 'analysis/route.json', 'analysis/peaks.json', 'style/STYLE_BIBLE.md', 'layout/shotcards.json'];   // peaks: the reference's goosebump moments
+ export async function fromStyle(id: string) {
+   if (!(await step(id, 'styling', 'style', {}, STYLE_OUT, 'styled'))) return;
+   await preProduction(id);
+diff --git a/app/server/prompts.ts b/app/server/prompts.ts
+index 32b6dc0..3b64263 100644
+--- a/app/server/prompts.ts
++++ b/app/server/prompts.ts
+@@ -2,6 +2,7 @@
+ // when those files exist. Same prompts for Claude Code and Codex (skills are referenced by path, no Skill tool needed).
+ import type { Lang, Quality } from '../shared/types.ts';
+ import type { BaseVars, Prompts } from './types.ts';
++import { styleLockLine, stylePresetInfo, stylePresetSource } from './style.ts';
+ 
+ const SKILL = '.claude/skills/video-clone';
+ 
+@@ -55,12 +56,29 @@ ${process.env.PYTHON && process.env.PYTHON !== 'python' ? `這台電腦的 Pytho
+ ` : ''}這一輪只做下面指定的步驟，做完就停，最後用 3–6 行${LANG_NAME[p.lang] || '繁體中文'}回報重點（不要貼整份檔案）。${p.lang && p.lang !== 'zh-TW' ? `
+ 使用者的介面語言是 ${LANG_NAME[p.lang]}：回報與企劃裡給人看的文字（plan.json、STORYBOARD.md）都用${LANG_NAME[p.lang]}寫；影片裡的字幕與旁白語言照使用者的需求。` : ''}
+ ${RULES}
++${styleLockLine(p.stylePreset)}
++美術規範：先讀 style/STYLE_BIBLE.md（若存在）；它是硬規範，配色、線條、陰影、材質、鏡頭語言都照它，不能每個鏡頭自己改。
+ ${SPEED}
+ ${process.env.RIGC !== '0' ? `骨架 2D（可選）：需要同一角色走路／轉身／說話一致時，用 rig-c 路線；先讀 repo 根目錄的 .claude/skills/rigged-2d/SKILL.md。
+ rig 專案固定在 ${p.dir}/build/rig/（rig.json、motion.json、parts/），建置用 node .claude/skills/rigged-2d/scripts/rig.mjs pipeline "${p.dir}" --fps 24 --hide <背景 slot>；
+ 場景用 RIG.draw(ctx, '<動畫>', t, x, 地面 y, 縮放) 合成透明影格，不要在鏡頭裡重畫身體。` : ''}`;
+ 
+-// Quality mode (job.quality, chosen by the user): where every frame is checked, and what blocks.
++// Art direction is locked before the plan. The reference still supplies timing,
++// camera and cutting; it does not get to overrule the chosen drawing language.
++const STYLE_DIRECTION = (p: BaseVars) => {
++  if (p.stylePreset === 'auto') {
++    return `美術方向：參考片自動。從 ${SKILL}/styles/*.md 選最接近的風格，但一定要把結果寫成 style/STYLE_BIBLE.md（配色、線條、陰影、材質、鏡頭語言），後面的鏡頭照這份走，不能每鏡自己發明。`;
++  }
++  const info = stylePresetInfo(p.stylePreset);
++  return `使用者已鎖定美術方向：**${info.label} / ${info.labelEn}**（${info.id}）。
++- 先讀 ${stylePresetSource(p.stylePreset)}，這是這個方向的完整 style bible。
++- 把它的內容整理成 style/STYLE_BIBLE.md（可以補上本片的角色與場景，但不能改畫風）。
++- analysis/route.json 固定寫 { "style": "${info.id}", "engine": "${info.engine}", "medium": "${info.id === 'painterly-storybook' ? '2d-painted' : '2d-cel'}" }。
++- 參考片只影響運鏡、剪接、節奏、構圖與色彩比例；**不要**重新選風格或換 engine。
++- 這一輪也要寫 layout/shotcards.json（見下），讓企劃有鏡頭語言可依。`;
++};
++
++
+ // fine is the line that made v8z8p (every pose change checked frame by frame); fast keeps only what a viewer sees at once.
+ const FRAMES: Record<Quality, string> = {
+   fine: '姿勢或表情改變、角色出場／離場的那一刻前後 0.25 秒看成片的每一格',
+@@ -105,6 +123,8 @@ export const prompts: Prompts = {
+ 使用者需求（brief.md）：
+ ${p.brief}
+ 
++${STYLE_DIRECTION(p)}
++
+ 1. analyze.py 已跑完：讀 analysis/report.json，打開 analysis/sheet_1fps.jpg、sheet_scenes.jpg 與 fingerprint.png 實際看。
+    analysis/fingerprint.json 是實測的時間序列：每鏡 shots[].move（運鏡種類、起點、時長、量、擬合出的緩動 ease.named / ease.bezier、
+    overshoot、同一鏡的其他運鏡 other_moves）、cadence（一拍一／一拍二：每秒幾張新畫面）、tension 曲線的 peaks（鋪陳斜率、屏息深度、爆點幾格到位、停多久）、
+@@ -119,9 +139,24 @@ ${p.brief}
+      "after": "爆發後停多久、怎麼收", "sound": "音樂與音效在做什麼", "techniques": ["白閃引信", "布幕揭開", "群眾填滿畫面", "…"],
+      "why_it_works": "一句話：為什麼這一刻打得到人" } ]。沒有音樂的參考片也要找出最強的 1 刻（笑點爆發、揭露、反轉）。
+    STYLE.md 加一節「高潮」摘要 peaks.json。
+-3. 讀 ${SKILL}/styles/*.md（跳過 _TEMPLATE.md 與 _disabled/；目前只做 2D）。參考片是 3D 時選最接近的 2D 風格並在 why 明說。
++3. 風格：${p.stylePreset === 'auto' ? `讀 ${SKILL}/styles/*.md（跳過 _TEMPLATE.md 與 _disabled/；目前只做 2D）。參考片是 3D 時選最接近的 2D 風格並在 why 明說。
+    依辨識特徵打分選風格與 engine，寫 analysis/route.json（含 medium）。都不符合時選最接近的 engine，new_style_proposed: true，
+-   並把建議的風格檔寫在 analysis/proposed_style_<name>.md（skills 目錄唯讀）。使用者指定風格或工具時以使用者為準。`,
++   並把建議的風格檔寫在 analysis/proposed_style_<name>.md（skills 目錄唯讀）。使用者指定風格或工具時以使用者為準。` : `照上面鎖定的方向寫 analysis/route.json；不要重新選風格。`}
++4. 寫 style/STYLE_BIBLE.md：把所選方向落成這一支片可執行的規範，至少包含：
++   - 配色（hex，主色／輔色／陰影色／高光色）與色彩弧線
++   - 線條（粗細、粗細變化、線色、是否用色線）
++   - 陰影（幾階、硬邊或柔邊、環境光、反射光、rim light）
++   - 材質（紙紋、筆觸、網點、顆粒）與後期（bloom、vignette、grade）
++   - 鏡頭語言（焦段、機位高度、景深、前景／中景／背景比例）
++   - 角色與背景的「不准」清單（例如不准用均勻黑線、不准用純飽和色）
++5. 寫 layout/shotcards.json：6–12 張鏡頭卡，對應參考片的鏡頭段落（不是最後的 S1/S2）。每張：
++   { "id": "L1", "purpose": "這一鏡要讓觀眾知道什麼", "ref_shot": "參考片鏡頭編號或 null",
++     "lens": "wide|normal|tele|macro", "angle": "eye|low|high|top|dutch", "subject_size": "wide|medium|close|extreme-close",
++     "headroom": "tight|normal|loose", "horizon": "low|center|high|none",
++     "foreground": "前景是什麼、佔多少", "midground": "主體與動作", "background": "背景與深度",
++     "movement": "固定|推|拉|搖|跟|手持", "notes": "構圖／負空間／引導線" }
++   寫完跑 python ${SKILL}/scripts/layout_check.py ${p.dir}，有錯就修到過。`,
++
+ 
+   plan: (p) => `${HEADER(p)}
+ 
+@@ -130,7 +165,8 @@ ${p.brief}
+ ${p.brief}
+ 使用者提供的檔案（inputs/）：${p.inputs.length ? p.inputs.join('、') : '沒有'}
+ 
+-1. 讀 STYLE.md、route.json、engine 的 SKILL.md、風格檔的「製作預設」「已知的坑」。
++1. 讀 STYLE.md、style/STYLE_BIBLE.md、layout/shotcards.json、route.json、engine 的 SKILL.md、風格檔的「製作預設」「已知的坑」。
++   美術方向已鎖定時（stylePreset 不是 auto），STYLE_BIBLE.md 是硬規範：配色、線條、陰影、材質、鏡頭語言都照它，不要改畫風。
+ 2. 配樂：inputs/ 有音檔 → analyze.py 分析，選段寫進 plan.music（file 指向實際音檔、section.start_s/end_s）。
+ 3. **必要素材（required_inputs）**：列出只有使用者能提供、少了就做不出企劃效果的東西，例如：
+    - 參考片有歌詞字幕 → { "id": "lyrics", "kind": "lyrics", "label": "歌詞文字", "why": "卡拉 OK 字幕；貼上純文字即可，系統會自動對時" }
+@@ -151,6 +187,8 @@ ${WOW}
+    **畫面變化至少要和參考片一樣頻繁**：參考片的換場 = 硬切＋鏡頭內的轉場換景（布幕、煙霧、光圈…，看 STYLE.md 鏡頭表括號裡的場景），
+    數出它每 10 秒換幾次畫面，企劃的構圖／場景變化不能更少（使用者要更熱鬧就更多）。寫完跑 python ${SKILL}/scripts/fingerprint.py plan-check ${p.dir}：
+    它比的是硬切數，「比參考慢」要加切點或鏡頭內換景；比參考快沒關係；它列出的「太短」鏡頭只是提醒運鏡會被壓縮。
++   **鏡頭卡**：plan.shots 每鏡要對應 layout/shotcards.json 的一張卡（寫 "layout": "L3"），並在 plan 寫下 lens／angle／subject_size／headroom／foreground／midground／background／horizon；
++   卡片的構圖與景別要跟 reference 的 shot_details 一致，不能全部用同一個機位。
+ 5. 角色：plan.characters 每個角色寫清楚造型（輪廓、比例、配色、髮型、服裝、特徵）與 id；使用者有給設計圖的角色寫 "design": "inputs/<圖>"，
+    並量出設計圖的比例寫進描述（例如：身體寬:高 = 1.9:1、眼睛在上 1/3、手從身體中段水平伸出、4 隻短腳）。
+    ${DESIGN}
+diff --git a/app/server/style.test.ts b/app/server/style.test.ts
+new file mode 100644
+index 0000000..611fe42
+--- /dev/null
++++ b/app/server/style.test.ts
+@@ -0,0 +1,40 @@
++import assert from 'node:assert/strict';
++import { test } from 'node:test';
++import { checkFile } from './contract.ts';
++import { isStylePreset, styleLockLine, stylePresetInfo, stylePresetOf } from './style.ts';
++
++test('the four art directions are recognised', () => {
++  assert.equal(isStylePreset('auto'), true);
++  assert.equal(isStylePreset('cinematic-anime'), true);
++  assert.equal(isStylePreset('painterly-storybook'), true);
++  assert.equal(isStylePreset('graphic-novel'), true);
++  assert.equal(isStylePreset('anime-cel'), false);
++});
++
++test('old projects fall back to auto', () => {
++  assert.equal(stylePresetOf({}), 'auto');
++  assert.equal(stylePresetOf({ stylePreset: 'nope' as never }), 'auto');
++  assert.equal(stylePresetOf({ stylePreset: 'graphic-novel' }), 'graphic-novel');
++});
++
++test('a locked preset names the style and the engine', () => {
++  const info = stylePresetInfo('painterly-storybook');
++  assert.equal(info.engine, 'painted-animation');
++  assert.match(styleLockLine('painterly-storybook'), /painted|繪本|painterly/i);
++  assert.match(styleLockLine('painterly-storybook'), /硬規範/);
++  assert.match(styleLockLine('auto'), /參考片自動/);
++});
++
++test('layout shot cards require the composition fields', () => {
++  const good = JSON.stringify({
++    cards: Array.from({ length: 3 }, (_, i) => ({
++      id: `L${i + 1}`, purpose: 'beat', lens: ['wide', 'normal', 'tele'][i], angle: ['eye', 'low', 'high'][i],
++      subject_size: ['wide', 'medium', 'close'][i], headroom: 'normal', horizon: ['low', 'center', 'high'][i],
++      foreground: 'fg', midground: 'mg', background: 'bg', movement: 'push', notes: '',
++    })),
++  });
++  assert.deepEqual(checkFile('layout/shotcards.json', good), []);
++
++  const bad = JSON.stringify({ cards: [{ id: 'L1', purpose: 'beat' }] });
++  assert.ok(checkFile('layout/shotcards.json', bad).length > 0);
++});
+diff --git a/app/server/style.ts b/app/server/style.ts
+new file mode 100644
+index 0000000..eafd4b2
+--- /dev/null
++++ b/app/server/style.ts
+@@ -0,0 +1,34 @@
++// Art-direction presets. A preset is a hard constraint on the drawing language;
++// the reference clip still guides pacing, camera and cutting. `auto` keeps the
++// old behaviour for projects that do not choose one.
++import { DEFAULT_STYLE_PRESET, STYLE_PRESETS, STYLE_PRESET_IDS, type Job, type StylePresetId } from '../shared/types.ts';
++
++export function isStylePreset(v: unknown): v is StylePresetId {
++  return typeof v === 'string' && (STYLE_PRESET_IDS as string[]).includes(v);
++}
++
++export function stylePresetOf(job: Pick<Job, 'stylePreset'> | null | undefined): StylePresetId {
++  return isStylePreset(job?.stylePreset) ? job.stylePreset : DEFAULT_STYLE_PRESET;
++}
++
++export function stylePresetInfo(id: StylePresetId) {
++  return STYLE_PRESETS.find((p) => p.id === id) || STYLE_PRESETS[0];
++}
++
++/** The one-line art lock every agent turn sees. */
++export function styleLockLine(id: StylePresetId): string {
++  if (id === 'auto') {
++    return '美術方向：參考片自動。風格仍要在 style/STYLE_BIBLE.md 鎖定配色、線條、陰影、材質與鏡頭語言，不能每個鏡頭自己發明。';
++  }
++  const p = stylePresetInfo(id);
++  return `美術方向已由使用者鎖定：${p.label}（${p.labelEn} / ${p.id}）。style/STYLE_BIBLE.md 是硬規範；不得換成別種畫風。參考片只影響運鏡、剪接、節奏與構圖。`;
++}
++
++/** Where the agent copies the shipped preset bible from. */
++export function stylePresetSource(id: StylePresetId): string | null {
++  return id === 'auto' ? null : `.claude/skills/video-clone/styles/presets/${id}.md`;
++}
++
++export function stylePresetSummary() {
++  return STYLE_PRESETS.map((p) => `${p.id}: ${p.label} (${p.labelEn})`).join('; ');
++}
+diff --git a/app/server/turn.ts b/app/server/turn.ts
+index f4b5d86..0208968 100644
+--- a/app/server/turn.ts
++++ b/app/server/turn.ts
+@@ -6,6 +6,7 @@ import { runAgent, type AgentResult } from './agents/index.ts';
+ import { checkFile } from './contract.ts';
+ import { prompts as bootPrompts } from './prompts.ts';
+ import { signalOf } from './runner.ts';
++import { stylePresetOf } from './style.ts';
+ import { CANCELLED, CONFIG, L, ROOT, chat, dirOf, listFiles, load, log, mtime, qualityOf, readText, setStage, update } from './store.ts';
+ import type { Stage } from '../shared/types.ts';
+ import type { Phase, Prompts, StepVars } from './types.ts';
+@@ -52,7 +53,7 @@ export async function turn<P extends Phase>(id: string, phase: P, vars: StepVars
+   const timeoutSignal = TURN_TIMEOUT_MS > 0 ? AbortSignal.timeout(TURN_TIMEOUT_MS) : new AbortController().signal;
+   const signal = AbortSignal.any([userSignal, timeoutSignal]);
+   const timedOut = () => timeoutSignal.aborted && !userSignal.aborted;
+-  const p = { dir: relative(ROOT, d).replace(/\\/g, '/'), brief: readText(join(d, 'brief.md')) || '', inputs: listFiles(id, 'inputs', /./), config: CONFIG, lang: j.lang || 'zh-TW', quality: qualityOf(j), ...vars };
++  const p = { dir: relative(ROOT, d).replace(/\\/g, '/'), brief: readText(join(d, 'brief.md')) || '', inputs: listFiles(id, 'inputs', /./), config: CONFIG, lang: j.lang || 'zh-TW', quality: qualityOf(j), stylePreset: stylePresetOf(j), ...vars };
+   const before = must.map((f) => mtime(join(d, f)));
+   const sid = session === 'fresh' ? undefined : session === 'director' ? j.sessionId : (j.sessions || {})[session];
+   const label = who || (session === 'fresh' ? 'reviewer' : session);
+diff --git a/app/server/types.ts b/app/server/types.ts
+index 9098dfc..53b8358 100644
+--- a/app/server/types.ts
++++ b/app/server/types.ts
+@@ -1,5 +1,5 @@
+ // Server-only shapes: build/production.json (written by the director at setup) and the variables each agent step gets.
+-import type { Config, Issue, Lang, Quality, NeedRequest, PlanCharacter } from '../shared/types.ts';
++import type { Config, Issue, Lang, Quality, NeedRequest, PlanCharacter, StylePresetId } from '../shared/types.ts';
+ 
+ export interface Chunk { id: string; shots: string[] }
+ export interface CastMember { id: string; name?: string; file: string; sheet: string }
+@@ -21,7 +21,7 @@ export interface Critique { must_fix?: { shot?: string; time?: number; issue: st
+ type NoVars = Record<never, never>;
+ 
+ // Every prompt gets these…
+-export interface BaseVars { dir: string; brief: string; inputs: string[]; config: Config; lang: Lang; quality: Quality }
++export interface BaseVars { dir: string; brief: string; inputs: string[]; config: Config; lang: Lang; quality: Quality; stylePreset: StylePresetId }
+ // …plus the variables of its own step.
+ export interface StepVars {
+   style: NoVars;
+diff --git a/app/shared/types.ts b/app/shared/types.ts
+index 100bbbd..b4a3f2e 100644
+--- a/app/shared/types.ts
++++ b/app/shared/types.ts
+@@ -10,6 +10,52 @@ export interface CustomApiStatus {
+ }
+ export type Lang = 'zh-TW' | 'en' | 'zh-CN';
+ 
++// Art direction is a product decision, not something an agent should invent from
++// a reference clip. The reference still drives pacing, camera and cutting; these
++// presets lock the drawing language. `auto` keeps the old reference-routed path.
++export const STYLE_PRESETS = [
++  {
++    id: 'auto',
++    label: '參考片自動',
++    labelEn: 'Auto from reference',
++    blurb: '拆解參考片的風格，自動選最接近的製作方式',
++    blurbEn: 'Analyse the reference and route to the closest look',
++    engine: 'auto',
++    swatch: 'linear-gradient(135deg,#3b3b52,#8d8aa8 55%,#d8d3c6)',
++  },
++  {
++    id: 'cinematic-anime',
++    label: '電影感賽璐璐',
++    labelEn: 'Cinematic anime cel',
++    blurb: '戲劇性打光、厚塗背景、電影鏡頭與色彩腳本',
++    blurbEn: 'Dramatic lighting, painted backgrounds, cinematic lenses and colour scripts',
++    engine: 'anime-cel',
++    swatch: 'linear-gradient(135deg,#1b2340,#4f6fa8 45%,#f0a35e 76%,#ffe3b0)',
++  },
++  {
++    id: 'painterly-storybook',
++    label: '繪本厚塗',
++    labelEn: 'Painterly storybook',
++    blurb: '筆觸紋理、柔和色彩、紙張質感與深度霧',
++    blurbEn: 'Brush texture, soft colour, paper grain and atmospheric depth',
++    engine: 'painted-animation',
++    swatch: 'linear-gradient(135deg,#7b8f7a,#c9b48a 48%,#e8d9c0 72%,#8aa6b8)',
++  },
++  {
++    id: 'graphic-novel',
++    label: '圖像小說',
++    labelEn: 'Graphic novel / poster',
++    blurb: '粗黑線、限色、半調網點、強烈構圖與負空間',
++    blurbEn: 'Bold ink, limited palette, halftone, strong layout and negative space',
++    engine: 'anime-cel',
++    swatch: 'linear-gradient(135deg,#111111,#c8332f 46%,#f2e6cf 72%,#1d1d1d)',
++  },
++] as const;
++export type StylePresetId = (typeof STYLE_PRESETS)[number]['id'];
++export const STYLE_PRESET_IDS: StylePresetId[] = STYLE_PRESETS.map((p) => p.id);
++export const DEFAULT_STYLE_PRESET: StylePresetId = 'auto';
++
++
+ export type Stage =
+   | 'new' | 'analyzing' | 'styling' | 'styled' | 'planning' | 'replanning' | 'plan_review'
+   | 'producing' | 'critiquing' | 'revising' | 'needs_input' | 'done' | 'error';
+@@ -119,6 +165,7 @@ export interface Job {
+   reference: Reference;
+   settings: Partial<Rounds>;
+   quality?: Quality;   // missing on projects made before modes existed: they ran the 'fine' line
++  stylePreset?: StylePresetId;   // missing on old projects: 'auto' (reference-routed) is the fallback
+   stage: Stage;
+   failed?: Stage | null;
+   error?: string | null;
+@@ -185,6 +232,7 @@ export interface ProjectSummary {
+   title: string;
+   stage: Stage;
+   agent: AgentKind;
++  stylePreset?: StylePresetId;
+   updatedAt?: string;
+   needs: number;
+   thumb: string | null;
+diff --git a/app/web/src/App.tsx b/app/web/src/App.tsx
+index eb44714..f89037b 100644
+--- a/app/web/src/App.tsx
++++ b/app/web/src/App.tsx
+@@ -1,6 +1,6 @@
+ import React, { useEffect, useMemo, useRef, useState } from 'react';
+-import { DEFAULT_QUALITY } from '../../shared/types.ts';
+-import type { AgentKind, AgentStatus, Config, CustomApiStatus, ProjectSummary, Quality } from '../../shared/types.ts';
++import { DEFAULT_QUALITY, DEFAULT_STYLE_PRESET, STYLE_PRESETS } from '../../shared/types.ts';
++import type { AgentKind, AgentStatus, Config, CustomApiStatus, ProjectSummary, Quality, StylePresetId } from '../../shared/types.ts';
+ import { api } from './api.ts';
+ import { I, BrandMark, Orb, Seg, AutoText, ago, RoundsEditor, QualityPicker, QUALITY_INFO, estimate } from './ui.tsx';
+ import type { IconName, RoundValues } from './ui.tsx';
+@@ -96,12 +96,15 @@ function Composer({ agents }: { agents?: Partial<AgentStatus> }) {
+   const [drag, setDrag] = useState(false), [busy, setBusy] = useState(false), [err, setErr] = useState('');
+   const [rounds, setRounds] = useState<RoundValues>({}), [roundsOpen, setRoundsOpen] = useState(false), [config, setConfig] = useState<Config | null>(null);
+   const [quality, setQuality] = useState<Quality>(DEFAULT_QUALITY), [qualityOpen, setQualityOpen] = useState(false);
++  const [stylePreset, setStylePreset] = useState<StylePresetId>(DEFAULT_STYLE_PRESET), [styleOpen, setStyleOpen] = useState(false);
+   const [custom, setCustom] = useState<CustomApiStatus | null>(null), [customOpen, setCustomOpen] = useState(false);
+   const [customKey, setCustomKey] = useState(''), [customBase, setCustomBase] = useState('https://api.deepseek.com/v1'), [customModel, setCustomModel] = useState('deepseek-chat');
+   const [customBusy, setCustomBusy] = useState(false), [customErr, setCustomErr] = useState('');
+   useEffect(() => { api.config().then(setConfig).catch(() => {}); }, []);
+   useEffect(() => { api.customApi().then((s) => { setCustom(s); if (s.baseUrl) setCustomBase(s.baseUrl); if (s.model) setCustomModel(s.model); }).catch(() => {}); }, []);
+   const preset = config?.presets?.[quality], defaults = preset ? { castRounds: preset.castRounds, chunkRounds: preset.chunkRounds, finalRounds: preset.finalRounds } : null;
++  const styleInfo = STYLE_PRESETS.find((p) => p.id === stylePreset) || STYLE_PRESETS[0];
++  const en = (document.documentElement.lang || '').toLowerCase().startsWith('en');
+   const customRounds = Object.entries(rounds).filter(([, v]) => v != null);
+   const pick = useRef<HTMLInputElement>(null), assets = useRef<HTMLInputElement>(null);
+   const preview = useMemo(() => (file ? URL.createObjectURL(file) : null), [file]);
+@@ -119,7 +122,7 @@ function Composer({ agents }: { agents?: Partial<AgentStatus> }) {
+     if (!ok) return; setBusy(true); setErr('');
+     const f = new FormData();
+     if (file) f.append('reference', file); else f.append('url', url.trim());
+-    f.append('brief', brief); f.append('agent', agent); f.append('quality', quality); f.append('lang', document.documentElement.lang || 'zh-TW');
++    f.append('brief', brief); f.append('agent', agent); f.append('quality', quality); f.append('stylePreset', stylePreset); f.append('lang', document.documentElement.lang || 'zh-TW');
+     inputs.forEach((x) => f.append('inputs', x));
+     customRounds.forEach(([k, v]) => f.append(k, String(v)));
+     try { const { id } = await api.create(f); location.hash = `#/p/${id}`; } catch (e) { setErr((e as Error).message); setBusy(false); }
+@@ -173,11 +176,13 @@ function Composer({ agents }: { agents?: Partial<AgentStatus> }) {
+           <button className={`tool-chip ${inputs.length ? 'on' : ''}`} onClick={() => assets.current!.click()} title="配樂、歌詞、圖片、Logo、自家角色設計圖">
+             <I n="clip" />素材{inputs.length > 0 && <span className="n">{inputs.length}</span>}</button>
+           <input ref={assets} type="file" multiple hidden onChange={(e) => { setInputs([...e.target.files!]); e.target.value = ''; }} />
+-          <button className={`tool-chip ${quality !== DEFAULT_QUALITY ? 'on' : ''}`} onClick={() => { setQualityOpen(!qualityOpen); setRoundsOpen(false); setCustomOpen(false); }} aria-expanded={qualityOpen} title="品質越高，檢查越細、時間越長">
++          <button className={`tool-chip ${stylePreset !== 'auto' ? 'on' : ''}`} onClick={() => { setStyleOpen(!styleOpen); setQualityOpen(false); setRoundsOpen(false); setCustomOpen(false); }} aria-expanded={styleOpen} title={en ? 'Art direction: lock the look; the reference still drives camera, cutting and pacing' : '美術方向：鎖定畫風；參考片仍影響運鏡、剪接與節奏'}>
++            <I n="film" /><span className="lbl-wide">美術</span>{stylePreset !== 'auto' && <span className="n">✓</span>}</button>
++          <button className={`tool-chip ${quality !== DEFAULT_QUALITY ? 'on' : ''}`} onClick={() => { setQualityOpen(!qualityOpen); setRoundsOpen(false); setCustomOpen(false); setStyleOpen(false); }} aria-expanded={qualityOpen} title="品質越高，檢查越細、時間越長">
+             <I n="spark" />{QUALITY_INFO[quality].label}</button>
+-          {defaults && <button className={`tool-chip ${customRounds.length ? 'on' : ''}`} onClick={() => { setRoundsOpen(!roundsOpen); setQualityOpen(false); setCustomOpen(false); }} aria-expanded={roundsOpen} title="每一關最多審查、修改幾輪">
++          {defaults && <button className={`tool-chip ${customRounds.length ? 'on' : ''}`} onClick={() => { setRoundsOpen(!roundsOpen); setQualityOpen(false); setCustomOpen(false); setStyleOpen(false); }} aria-expanded={roundsOpen} title="每一關最多審查、修改幾輪">
+             <I n="sliders" /><span className="lbl-wide">審查輪數</span>{customRounds.length > 0 && <span className="n">{customRounds.length}</span>}</button>}
+-          {agent === 'opencode' && <button className={`tool-chip ${custom?.configured ? 'on' : ''}`} onClick={() => { setCustomOpen(!customOpen); setQualityOpen(false); setRoundsOpen(false); }} aria-expanded={customOpen} aria-label="API key settings" title={custom?.configured ? `Custom API: ${custom.model}` : 'Use your own OpenAI-compatible API key'}>
++          {agent === 'opencode' && <button className={`tool-chip ${custom?.configured ? 'on' : ''}`} onClick={() => { setCustomOpen(!customOpen); setQualityOpen(false); setRoundsOpen(false); setStyleOpen(false); }} aria-expanded={customOpen} aria-label="API key settings" title={custom?.configured ? `Custom API: ${custom.model}` : 'Use your own OpenAI-compatible API key'}>
+             <I n="key" /><span className="lbl-wide">API key</span>{custom?.configured && <span className="n">✓</span>}</button>}
+           <span className="grow" />
+           <Seg value={agent} onChange={setAgent} options={[
+@@ -189,6 +194,22 @@ function Composer({ agents }: { agents?: Partial<AgentStatus> }) {
+         {inputs.length > 0 && <div className="small faint" style={{ padding: '8px 10px 2px' }}>素材：{inputs.map((f) => f.name).join('、')}</div>}
+         {qualityOpen && <div className="comp-rounds fade-in"><QualityPicker value={quality} onChange={(q) => { setQuality(q); setQualityOpen(false); }} /><div className="tiny faint" style={{ padding: '6px 2px 0' }}>時間以 30 秒的片、核准企劃後計算；做到一半或做完都可以再換（做完升級會從這支片接著修）。</div></div>}
+         {roundsOpen && defaults && <div className="comp-rounds fade-in"><RoundsEditor value={rounds} defaults={defaults} onChange={setRounds} pauses={preset?.pauseAtLimit !== false} /></div>}
++        {styleOpen && <div className="comp-rounds style-panel fade-in">
++          <div className="small muted">{en ? 'Art direction is a hard constraint. The reference still drives camera, cutting, pacing and composition; the drawing language is locked here, not invented by the agent.' : '美術方向是硬規範。參考片仍會影響運鏡、剪接、節奏與構圖；畫風由這裡鎖定，不讓 agent 自行發明。'}</div>
++          <div className="style-grid">
++            {STYLE_PRESETS.map((p) => (
++              <button key={p.id} className={`style-card ${stylePreset === p.id ? 'on' : ''}`} aria-pressed={stylePreset === p.id}
++                onClick={() => { setStylePreset(p.id); setStyleOpen(false); }}>
++                <span className="style-swatch" style={{ background: p.swatch }} />
++                <span className="style-copy">
++                  <b>{en ? p.labelEn : p.label}</b>
++                  <span>{en ? p.blurbEn : p.blurb}</span>
++                  <em>{p.engine === 'auto' ? 'auto route' : p.engine}</em>
++                </span>
++              </button>
++            ))}
++          </div>
++        </div>}
+         {customOpen && <div className="comp-rounds api-form fade-in">
+           <div className="small muted">Use your own OpenAI-compatible API for the OpenCode director. The key is stored in <code>~/.reelmimic/secrets.json</code>, not in the project.</div>
+           <input type="password" autoComplete="off" spellCheck={false} aria-label="API key" placeholder={custom?.keySet ? 'Leave blank to keep the saved key' : 'API key'} value={customKey} onChange={(e) => setCustomKey(e.target.value)} />
+@@ -203,7 +224,7 @@ function Composer({ agents }: { agents?: Partial<AgentStatus> }) {
+         </div>}
+       </div>
+       {err ? <div className="small" style={{ color: 'var(--red)', textAlign: 'center', marginTop: 12 }}>{err}</div>
+-        : <div className="small faint" style={{ textAlign: 'center', marginTop: 12 }}><span>{QUALITY_INFO[quality].label}</span> <span>{estimate(quality)}</span> · <span>先拆解與企劃，你核准前不會開始生成</span> · <span>Ctrl+Enter 送出</span></div>}
++        : <div className="small faint" style={{ textAlign: 'center', marginTop: 12 }}><span>{en ? styleInfo.labelEn : styleInfo.label}</span> · <span>{QUALITY_INFO[quality].label}</span> <span>{estimate(quality)}</span> · <span>先拆解與企劃，你核准前不會開始生成</span> · <span>Ctrl+Enter 送出</span></div>}
+       <div className="suggest">{SUGGEST.map((x) => <button key={x} onClick={() => setBrief(x)}>{x}</button>)}</div>
+     </>
+   );
+diff --git a/app/web/src/Project.tsx b/app/web/src/Project.tsx
+index 3c41d58..7fe4110 100644
+--- a/app/web/src/Project.tsx
++++ b/app/web/src/Project.tsx
+@@ -1,6 +1,7 @@
+ import React, { useEffect, useMemo, useRef, useState } from 'react';
+ import type { ReactNode } from 'react';
+ import type { InputKind, Job, Pipeline as PipelineState, Quality, RequiredInput, RoundKey, Rounds, Stage } from '../../shared/types.ts';
++import { STYLE_PRESETS } from '../../shared/types.ts';
+ import { api } from './api.ts';
+ import { I, Orb, Md, Ring, AutoText, useNow, clock, fmt, RoundsEditor, QualityPicker, QUALITY_INFO } from './ui.tsx';
+ import type { IconName, RoundValues } from './ui.tsx';
+@@ -60,7 +61,7 @@ export function Project({ id }: { id: string }) {
+       <a className="back" href="#/"><I n="back" s={2.2} />專案</a>
+       <div className="p-head">
+         <div className="grow"><h1>{s.plan?.title || job.title}</h1>{s.plan?.title && <div className="brief-line">{s.plan.logline || s.brief}</div>}</div>
+-        <div className="p-head-r">{s.quality && <QualityButton id={id} q={s.quality} stage={job.stage} durS={s.plan?.format?.duration_s} />}{s.rounds && <RoundsButton id={id} r={s.rounds} pauses={s.quality !== 'fast'} />}<Status stage={job.stage} /></div>
++        <div className="p-head-r">{job.stylePreset && job.stylePreset !== 'auto' && <span className="tool-chip on" title="已鎖定的美術方向"><I n="film" />{STYLE_PRESETS.find((p) => p.id === job.stylePreset)?.label || job.stylePreset}</span>}{s.quality && <QualityButton id={id} q={s.quality} stage={job.stage} durS={s.plan?.format?.duration_s} />}{s.rounds && <RoundsButton id={id} r={s.rounds} pauses={s.quality !== 'fast'} />}<Status stage={job.stage} /></div>
+       </div>
+       <div className="progress">
+         {STEPS.map((x, i) => {
+diff --git a/app/web/src/styles.css b/app/web/src/styles.css
+index 80ea216..40e8ace 100644
+--- a/app/web/src/styles.css
++++ b/app/web/src/styles.css
+@@ -662,3 +662,16 @@ h1, h2, h3 { font-family: var(--font-display); margin: 0; letter-spacing: -.022e
+ .rd-foot { display: flex; align-items: flex-end; gap: 10px; }
+ .rd-foot .rd-note { flex: 1; }
+ .rd-foot .btn { flex: none; }
++
++/* art-direction presets */
++.style-panel { display: grid; gap: 8px; }
++.style-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
++.style-card { display: flex; align-items: flex-start; gap: 10px; text-align: left; padding: 8px; border-radius: 12px; border: 1px solid var(--sep); background: transparent; color: inherit; font: inherit; cursor: pointer; transition: background .15s, border-color .15s, transform .15s; }
++.style-card:hover { background: var(--fill-2); }
++.style-card.on { border-color: var(--accent); background: var(--accent-soft); box-shadow: 0 0 0 1px var(--accent); }
++.style-swatch { width: 56px; height: 56px; border-radius: 10px; flex: none; box-shadow: inset 0 0 0 1px rgba(0,0,0,.12); }
++.style-copy { display: grid; gap: 2px; min-width: 0; }
++.style-copy b { font-size: 13px; font-weight: 650; }
++.style-copy span { font-size: 11.5px; line-height: 1.3; color: var(--label-2); }
++.style-copy em { font-style: normal; font-family: var(--mono); font-size: 10px; color: var(--label-3); }
++@media (max-width: 640px) { .style-grid { grid-template-columns: 1fr; } }
+diff --git a/docs/ART-DIRECTION.md b/docs/ART-DIRECTION.md
+new file mode 100644
+index 0000000..56cd6c6
+--- /dev/null
++++ b/docs/ART-DIRECTION.md
+@@ -0,0 +1,74 @@
++# Art direction
++
++Art style is chosen by the user, not inferred from a reference clip. The
++reference still drives motion, camera, cutting, pacing and colour ratios; it no
++longer decides the drawing language.
++
++## Why
++
++A reference gives reliable information about **timing and staging**. It does not
++give a production-ready character design, line system, shadow model, material
++language or layout plan. Letting an agent invent those per project is how the
++output drifts back to flat shapes, uniform outlines and centred medium shots.
++
++## Presets
++
++| Preset | Engine | `PROJECT.look` | Bible |
++|---|---|---|---|
++| `cinematic-anime` | anime-cel | `cinematic` | `styles/presets/cinematic-anime.md` |
++| `painterly-storybook` | painted-animation | `painterly` | `styles/presets/painterly-storybook.md` |
++| `graphic-novel` | anime-cel | `graphic-novel` | `styles/presets/graphic-novel.md` |
++| `auto` | reference-routed | `clean` | generated at runtime |
++
++The style turn copies the chosen bible to `style/STYLE_BIBLE.md`. Every later
++turn sees the lock line and must follow it. The style turn also writes
++`layout/shotcards.json`.
++
++## Layout cards
++
++Three to twelve cards, written before the plan:
++
++```json
++{
++  "cards": [
++    {
++      "id": "L1",
++      "purpose": "establish the empty street before she enters",
++      "ref_shot": "1",
++      "lens": "wide",
++      "angle": "high",
++      "subject_size": "wide",
++      "headroom": "loose",
++      "horizon": "high",
++      "foreground": "wet road, bottom third",
++      "midground": "Hina enters frame left",
++      "background": "school gate, hazy",
++      "movement": "slow push",
++      "notes": "negative space on the right for the title"
++    }
++  ]
++}
++```
++
++`plan.shots[]` maps each shot to a card with `"layout": "L1"` and repeats the
++composition fields. `scripts/layout_check.py` rejects missing fields, one-note
++lens/angle/size sets, duplicate ids and unmapped shots.
++
++## Finish pass
++
++`anime-cel/src/finish.js` reads `PROJECT.look`:
++
++- `cinematic`: split tone, grain, stronger bloom/vignette.
++- `painterly`: paper fibres, soft grain.
++- `graphic-novel`: halftone, low bloom, hard vignette.
++- `clean`: the old look.
++
++The finish is not a substitute for drawing. It cannot fix mascot proportions,
++flat backgrounds or a centred camera.
++
++## What still needs a GPU
++
++Character sheets, background plates and layer splitting. See
++`docs/ART-PIPELINE.md` in the Flick repo, or the local `art_check.py` smoke test.
++The pipeline generates **plates**, then rig-c animates them; it does not generate
++every frame.
+diff --git a/docs/EXTENDING.md b/docs/EXTENDING.md
+index b58f3d0..3822596 100644
+--- a/docs/EXTENDING.md
++++ b/docs/EXTENDING.md
+@@ -9,6 +9,7 @@ Extension points, from shallow to deep:
+ | Add a video style | `.claude/skills/video-clone/styles/<name>.md` | No |
+ | Add a production engine (a new drawing / rendering method) | `.claude/skills/<engine>/` (an ordinary agent skill) | No |
+ | Add skeletal 2D characters (walk/talk from one rig) | `.claude/skills/rigged-2d/` + `build/rig/` (see [RIGGING.md](RIGGING.md)) | No |
++| Add or change an art direction | `app/shared/types.ts` + `styles/presets/` (see [ART-DIRECTION.md](ART-DIRECTION.md)) | Small |
+ | Change how an agent handles a step | `app/server/prompts.ts` | Text only, applies on the next turn |
+ | Give agents a new tool | `.claude/skills/video-clone/scripts/` | Write the script, then mention it in a prompt / SKILL.md |
+ | Plug in another AI director (a new agent CLI) | `app/server/agents/index.ts` | Yes |
