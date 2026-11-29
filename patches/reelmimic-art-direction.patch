@@ -1,7 +1,7 @@
 From 4009167e836f7af3ea5a7ba287cdb2a58fe6ca36 Mon Sep 17 00:00:00 2001
 From: Lianhahaha <itsmecalcheese@gmail.com>
 Date: Sun, 29 Nov 2026 13:09:47 +0800
-Subject: [PATCH 1/8] feat(style): add art-direction presets and project field
+Subject: [PATCH 1/9] feat(style): add art-direction presets and project field
 
 ---
  app/server/index.ts         |  4 +++-
@@ -249,7 +249,7 @@ index 100bbbd..b4a3f2e 100644
 From 3c8c0f0b9ccabb69af5e1cf5e7bc2796dfc4124f Mon Sep 17 00:00:00 2001
 From: Lianhahaha <itsmecalcheese@gmail.com>
 Date: Sun, 29 Nov 2026 13:11:29 +0800
-Subject: [PATCH 2/8] feat(web): add the art-direction picker
+Subject: [PATCH 2/9] feat(web): add the art-direction picker
 
 ---
  app/web/src/App.tsx    | 35 ++++++++++++++++++++++++++++-------
@@ -371,7 +371,7 @@ index 80ea216..40e8ace 100644
 From aa56c64637c2534ff3c0be242caa3e89cbf62660 Mon Sep 17 00:00:00 2001
 From: Lianhahaha <itsmecalcheese@gmail.com>
 Date: Sun, 29 Nov 2026 13:14:44 +0800
-Subject: [PATCH 3/8] feat(style): lock art direction and add layout cards
+Subject: [PATCH 3/9] feat(style): lock art direction and add layout cards
 
 ---
  .../video-clone/scripts/layout_check.py       | 106 ++++++++++++++++++
@@ -873,7 +873,7 @@ index 32b6dc0..3b64263 100644
 From be2b4eeef9f006b823fd8e65d33159766443c0f2 Mon Sep 17 00:00:00 2001
 From: Lianhahaha <itsmecalcheese@gmail.com>
 Date: Sun, 29 Nov 2026 13:14:44 +0800
-Subject: [PATCH 4/8] test(style): cover presets and layout schema
+Subject: [PATCH 4/9] test(style): cover presets and layout schema
 
 ---
  app/server/style.test.ts | 40 ++++++++++++++++++++++++++++++++++++++++
@@ -933,7 +933,7 @@ index 0000000..611fe42
 From 85cf252c4d0c7cf16c7542af695ac46816401930 Mon Sep 17 00:00:00 2001
 From: Lianhahaha <itsmecalcheese@gmail.com>
 Date: Sun, 29 Nov 2026 13:16:29 +0800
-Subject: [PATCH 5/8] feat(anime-cel): add cinematic, painterly, and
+Subject: [PATCH 5/9] feat(anime-cel): add cinematic, painterly, and
  graphic-novel finishes
 
 ---
@@ -1074,7 +1074,7 @@ index 84ab29b..e31695a 100644
 From 8301d9d1ac8d3a1814a6b09d797a74b2c61c42b0 Mon Sep 17 00:00:00 2001
 From: Lianhahaha <itsmecalcheese@gmail.com>
 Date: Sun, 29 Nov 2026 13:18:29 +0800
-Subject: [PATCH 6/8] feat(web): show the locked art direction on the project
+Subject: [PATCH 6/9] feat(web): show the locked art direction on the project
  page
 
 ---
@@ -1109,7 +1109,7 @@ index 3c41d58..7fe4110 100644
 From c7c7ff0da59b25d0ace5f9796f031083a2497e22 Mon Sep 17 00:00:00 2001
 From: Lianhahaha <itsmecalcheese@gmail.com>
 Date: Sun, 29 Nov 2026 13:18:29 +0800
-Subject: [PATCH 7/8] docs: document art directions and the finish pass
+Subject: [PATCH 7/9] docs: document art directions and the finish pass
 
 ---
  .claude/skills/anime-cel/SKILL.md |  8 ++++
@@ -1236,7 +1236,7 @@ index b58f3d0..3822596 100644
 From b309de73cd23fa077d2a802aed01e4f3efc9fe79 Mon Sep 17 00:00:00 2001
 From: Lianhahaha <itsmecalcheese@gmail.com>
 Date: Sun, 29 Nov 2026 13:26:53 +0800
-Subject: [PATCH 8/8] style(web): localize the art picker note
+Subject: [PATCH 8/9] style(web): localize the art picker note
 
 ---
  app/web/src/App.tsx | 4 ++--
@@ -1264,6 +1264,38 @@ index d564c61..f89037b 100644
            <div className="style-grid">
              {STYLE_PRESETS.map((p) => (
                <button key={p.id} className={`style-card ${stylePreset === p.id ? 'on' : ''}`} aria-pressed={stylePreset === p.id}
+-- 
+2.54.0.windows.1
+
+
+From 6828f209470b089868cd15e2d8331eaaf4a98d7b Mon Sep 17 00:00:00 2001
+From: Lianhahaha <itsmecalcheese@gmail.com>
+Date: Sun, 29 Nov 2026 13:31:23 +0800
+Subject: [PATCH 9/9] test(style): write the new style outputs in the fixture
+
+---
+ app/server/pipeline.test.ts | 8 +++++++-
+ 1 file changed, 7 insertions(+), 1 deletion(-)
+
+diff --git a/app/server/pipeline.test.ts b/app/server/pipeline.test.ts
+index 63cee60..11373a3 100644
+--- a/app/server/pipeline.test.ts
++++ b/app/server/pipeline.test.ts
+@@ -40,7 +40,13 @@ function outputs(prompt: string, dir: string): [string, Record<string, unknown>]
+   const m = (re: RegExp) => prompt.match(re);
+   const json = (o: unknown) => o;
+   let r: RegExpMatchArray | null;
+-  if (m(/## 步驟：風格拆解/)) return ['style', { 'analysis/STYLE.md': '# 2D', 'analysis/route.json': { engine: 'no-such-engine' }, 'analysis/peaks.json': [{ id: 'P1', hit: 2 }] }];
++  if (m(/## 步驟：風格拆解/)) return ['style', { 'analysis/STYLE.md': '# 2D', 'analysis/route.json': { engine: 'no-such-engine' }, 'analysis/peaks.json': [{ id: 'P1', hit: 2 }],
++    'style/STYLE_BIBLE.md': '# bible',
++    'layout/shotcards.json': { cards: [
++      { id: 'L1', purpose: 'establish', lens: 'wide', angle: 'high', subject_size: 'wide', headroom: 'loose', horizon: 'high', foreground: 'road', midground: 'hero', background: 'sky', movement: 'push' },
++      { id: 'L2', purpose: 'react', lens: 'tele', angle: 'eye', subject_size: 'close', headroom: 'tight', horizon: 'none', foreground: 'shoulder', midground: 'face', background: 'bokeh', movement: 'fixed' },
++      { id: 'L3', purpose: 'action', lens: 'normal', angle: 'low', subject_size: 'medium', headroom: 'normal', horizon: 'low', foreground: 'leg', midground: 'body', background: 'wall', movement: 'track' },
++    ] } }];
+   if (m(/## 步驟：前製企劃/)) return ['plan', { 'plan.json': { title: 'T', version: 1, characters: S.chars.map((id) => ({ id, name: id, file: `build/${id}.js` })) }, 'STORYBOARD.md': '# SB' }];
+   if ((r = m(/## 步驟：做角色「[^」]+」[\s\S]*?只寫 (\S+?)：/))) return [`pre_cast`, { [r[1]]: '// character' }];
+   if (m(/## 步驟：整合前製結果/)) return ['plan_frames', { 'plan.json': { title: 'T', version: 2, characters: S.chars.map((id) => ({ id, name: id, file: `build/${id}.js` })) } }];
 -- 
 2.54.0.windows.1
 

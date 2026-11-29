@@ -564,10 +564,25 @@ index 742b803..f5caf8a 100644
    return job;
  }
 diff --git a/app/server/pipeline.test.ts b/app/server/pipeline.test.ts
-index 271bc64..63cee60 100644
+index 271bc64..11373a3 100644
 --- a/app/server/pipeline.test.ts
 +++ b/app/server/pipeline.test.ts
-@@ -439,7 +439,7 @@ describe('quality modes', () => {
+@@ -40,7 +40,13 @@ function outputs(prompt: string, dir: string): [string, Record<string, unknown>]
+   const m = (re: RegExp) => prompt.match(re);
+   const json = (o: unknown) => o;
+   let r: RegExpMatchArray | null;
+-  if (m(/## 步驟：風格拆解/)) return ['style', { 'analysis/STYLE.md': '# 2D', 'analysis/route.json': { engine: 'no-such-engine' }, 'analysis/peaks.json': [{ id: 'P1', hit: 2 }] }];
++  if (m(/## 步驟：風格拆解/)) return ['style', { 'analysis/STYLE.md': '# 2D', 'analysis/route.json': { engine: 'no-such-engine' }, 'analysis/peaks.json': [{ id: 'P1', hit: 2 }],
++    'style/STYLE_BIBLE.md': '# bible',
++    'layout/shotcards.json': { cards: [
++      { id: 'L1', purpose: 'establish', lens: 'wide', angle: 'high', subject_size: 'wide', headroom: 'loose', horizon: 'high', foreground: 'road', midground: 'hero', background: 'sky', movement: 'push' },
++      { id: 'L2', purpose: 'react', lens: 'tele', angle: 'eye', subject_size: 'close', headroom: 'tight', horizon: 'none', foreground: 'shoulder', midground: 'face', background: 'bokeh', movement: 'fixed' },
++      { id: 'L3', purpose: 'action', lens: 'normal', angle: 'low', subject_size: 'medium', headroom: 'normal', horizon: 'low', foreground: 'leg', midground: 'body', background: 'wall', movement: 'track' },
++    ] } }];
+   if (m(/## 步驟：前製企劃/)) return ['plan', { 'plan.json': { title: 'T', version: 1, characters: S.chars.map((id) => ({ id, name: id, file: `build/${id}.js` })) }, 'STORYBOARD.md': '# SB' }];
+   if ((r = m(/## 步驟：做角色「[^」]+」[\s\S]*?只寫 (\S+?)：/))) return [`pre_cast`, { [r[1]]: '// character' }];
+   if (m(/## 步驟：整合前製結果/)) return ['plan_frames', { 'plan.json': { title: 'T', version: 2, characters: S.chars.map((id) => ({ id, name: id, file: `build/${id}.js` })) } }];
+@@ -439,7 +445,7 @@ describe('quality modes', () => {
  
    test('the prompts follow the mode: fast blocks only what a viewer sees at once', async () => {
      const { prompts } = await import('./prompts.ts');
