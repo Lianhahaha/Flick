@@ -53,6 +53,24 @@ the max variant, not a model called "DeepSeek Max". See
 If the direct model returns `Insufficient Balance`, the API key is configured
 but the DeepSeek account has no credit. Top up or use `opencode-go/...`.
 
+## Can it rig a character?
+
+Yes. `rig-demo/` builds a real 2D skeleton with
+[rig-c](https://github.com/rig-c/core): one PNG per part, a rig spec, and a
+motion spec go in; a verified Spine 4.3 skeleton and transparent walk frames
+come out. The ReelMimic patch adds `RIG.draw()` so an anime-cel shot composites
+the character instead of redrawing it. See [rig-c.md](rig-c.md).
+
+It does not draw the character for you. You still need layered art (yours, an
+image model, or `@rig-c/parts`).
+
+## Does rig-c require a Spine licence?
+
+Not for the path this repo uses. `rigc render` writes PNG frames, and
+`@rig-c/play` links nothing from Esoteric Software. If you open the skeleton in
+**Spine's editor or play it with Spine's official runtime**, Esoteric's licence
+applies. Decide before client delivery; see [licensing.md](licensing.md).
+
 ## Why is the repo only ~5.6 MB?
 
 Because it contains source, docs, and the demo — not the 1 GB of upstream clones,
