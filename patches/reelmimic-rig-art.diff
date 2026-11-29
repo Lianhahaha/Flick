@@ -8615,7 +8615,7 @@ index eb44714..b3df68a 100644
      </>
    );
 diff --git a/app/web/src/Project.tsx b/app/web/src/Project.tsx
-index 3c41d58..b607f9c 100644
+index 3c41d58..75e1ff6 100644
 --- a/app/web/src/Project.tsx
 +++ b/app/web/src/Project.tsx
 @@ -1,6 +1,7 @@
@@ -8643,7 +8643,7 @@ index 3c41d58..b607f9c 100644
 +  const idle = Math.max(0, now - last);
 +  const [lo, hi] = stageEta(job);
 +  const elapsedMin = (now - since) / 60000;
-+  const eta = lo ? (elapsedMin > hi ? `over usual ${hi} min` : `est. ${lo}–${hi} min`) : '';
++  const eta = !lo ? '' : elapsedMin < lo ? `est. ${lo}–${hi} min` : elapsedMin < hi ? `up to ~${Math.max(1, Math.ceil(hi - elapsedMin))} min left` : `over usual ${hi} min`;
    const detail = job.stage === 'producing' || job.stage === 'critiquing' || job.stage === 'revising' ? PIPE_DO[job.pipeline?.phase ?? ''] : null;
    return (
      <div className="livebar fade-in">
