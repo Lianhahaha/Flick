@@ -33,6 +33,10 @@ License texts are in [`third_party/`](../third_party/).
   here and must not be used in commercial work.
 - The GSAP **skills** are MIT, but the GSAP **library** has its own licence.
   Shipping GSAP in a product is a separate decision from copying the skill text.
+- The GPU art tools documented in [ART-PIPELINE.md](ART-PIPELINE.md) are not
+  bundled. ComfyUI and Krita AI Diffusion are GPL-3.0, See-through, IP-Adapter
+  and IC-Light are Apache-2.0, OpenToonz is BSD-3, Natron is GPL-2.0. Model
+  weights have separate licences; record them in `art/manifest.json`.
 
 ## Voice models
 
