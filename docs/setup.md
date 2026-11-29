@@ -142,53 +142,34 @@ cd rig-demo\walk
 The app reports the toolchain at `http://localhost:4318/api/rig`. See
 [`rig-c.md`](rig-c.md) for the pipeline, API and licensing boundary.
 
-## 3. Run the standalone voice demo
-
-Open `voice/demo/index.html` in Chrome and press **Play voice**.
-
-The audio is embedded as a data URI, so no server is needed.
-
-## 4. Render the anime-cel clip
-
-```powershell
-cd voice/anime-demo
-npm install
-npm run render
-```
-
-Output: `voice/anime-demo/out/video.mp4`.
-
-## 5. Generate a new voice line
+## 3. Generate a voice line
 
 ```powershell
 cd voice
-python tts_lipsync.py "Your line here" --out demo/line1
+python tts_lipsync.py "Your line here" --out out/line1
 ```
 
 Outputs:
 
-- `demo/line1.wav`
-- `demo/line1.json` (Rhubarb cues)
+- `out/line1.wav`
+- `out/line1.json` (Rhubarb cues)
 
 For Tagalog/Filipino:
 
 ```powershell
-python tts_lipsync.py "Kumusta! Ako si Hina." --out demo/line1 --phonetic
+python tts_lipsync.py "Kumusta! Ako si..." --out out/line1 --phonetic
 ```
 
 The included Piper voice is English; use a Filipino TTS voice for natural
 Tagalog pronunciation.
 
-## 6. Rebuild the anime-cel mouth track
+## 4. Use the mouth track
 
-After replacing `voice/assets/hina.json` with a new Rhubarb JSON:
+- Code-drawn mouths: map A–H with `voice/mouth_map.py`.
+- rig-c skeleton: run
+  `node .claude/skills/rigged-2d/scripts/mouth_motion.mjs out/line1.json build/rig/motion.json --bone jaw --max 12`.
 
-```powershell
-cd voice/anime-demo
-python make_mouth.py
-```
-
-Then re-render the frames.
+See [`../voice/README.md`](../voice/README.md).
 
 ## Troubleshooting
 
@@ -197,7 +178,6 @@ Then re-render the frames.
 | `piper.exe` missing | Run `scripts/bootstrap.ps1` or download the Piper Windows zip manually |
 | `rhubarb.exe` missing | Run `scripts/bootstrap.ps1` or download Rhubarb 1.14.0 Windows zip |
 | Chrome not found | Set `CHROME_PATH` or install Chrome |
-| `node render.mjs` can't find `puppeteer-core` | `cd voice/anime-demo && npm install` |
 | ReelMimic doctor fails | Install the missing item it names; see upstream `TROUBLESHOOTING.md` |
 | Port 4318 already used | Open <http://localhost:4318> — the server is already running |
 | OpenCode patch does not apply | Upstream changed; use `git apply -3 ../patches/reelmimic-opencode-agent.patch` and resolve conflicts |

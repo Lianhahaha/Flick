@@ -1,54 +1,50 @@
 # Voice pipeline
 
-Piper TTS → WAV → Rhubarb Lip Sync → mouth cues → ReelMimic mouth names.
+Piper TTS → WAV → Rhubarb Lip Sync → mouth cues → ReelMimic mouth names or a
+rig-c jaw track.
+
+No sample character is bundled. Generate a line from your own script.
 
 ## Generate a voice line + mouth track
 
 ```powershell
-python tts_lipsync.py "Your line here" --out demo/line1
+python tts_lipsync.py "Your line here" --out out/line1
 ```
 
 Outputs:
 
-- `demo/line1.wav`
-- `demo/line1.json` — Rhubarb `mouthCues`
+- `out/line1.wav`
+- `out/line1.json` — Rhubarb `mouthCues` (`{ start, end, value }`, A–H)
 
 For Tagalog/Filipino:
 
 ```powershell
-python tts_lipsync.py "Kumusta! Ako si Hina." --out demo/line1 --phonetic
+python tts_lipsync.py "Kumusta! Ako si..." --out out/line1 --phonetic
 ```
 
 `--phonetic` uses Rhubarb's language-independent recognizer. It is less precise
 than the English recognizer, but it works for other languages.
+
+## Use the cues
+
+**Anime-cel / code-drawn mouths:** map Rhubarb A–H with
+[`mouth_map.py`](mouth_map.py) to `a/i/u/e/o/n`.
+
+**rig-c skeleton:** turn the cues into a jaw rotation track:
+
+```powershell
+node .claude/skills/rigged-2d/scripts/mouth_motion.mjs `
+  out/line1.json build/rig/motion.json --bone jaw --max 12
+```
+
+The rig must declare a `jaw` bone.
 
 ## Files
 
 | Path | Purpose |
 |---|---|
 | `tts_lipsync.py` | Wraps Piper + Rhubarb |
-| `assets/hina.wav` | The demo voice line |
-| `assets/hina.json` | Rhubarb cues for that line |
-| `demo/` | Standalone browser demo |
-| `anime-demo/` | ReelMimic anime-cel project that uses the mouth track |
-
-## Rebuild the browser demo
-
-```powershell
-python demo/build_demo.py
-```
-
-This injects the cues into `demo/template.html`, embeds the WAV, and writes
-`demo/index.html`.
-
-## Rebuild the anime-cel mouth track
-
-```powershell
-cd anime-demo
-python make_mouth.py
-```
-
-This reads `../assets/hina.json` and writes `src/mouth.js`.
+| `mouth_map.py` | Rhubarb A–H → ReelMimic mouth names |
 
 ## License note
 

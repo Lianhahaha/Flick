@@ -110,12 +110,12 @@ should not sit for hours; if it does, press **Stop** and check the log. Raise
 
 ## Can it make a 10-minute episode?
 
-Not automatically. The current demo is 10.1 s; ReelMimic targets 30–60 s. Longer
+Not automatically. The rig demo is 4 s; ReelMimic targets 30–60 s. Longer
 episodes need more shots, more review, and human cleanup.
 
-## Why does the demo cut to a close-up?
+## Why cut to a close-up for dialogue?
 
-At a full-body wide shot the mouth is only a few pixels. The close-up makes the
+At a full-body wide shot the mouth is only a few pixels. A close-up makes the
 lip-sync readable. A real 2D production would shoot it the same way.
 
 ## Why is ReelMimic patched instead of forked?

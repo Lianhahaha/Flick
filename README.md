@@ -11,17 +11,19 @@
 ![Node](https://img.shields.io/badge/node-22.18%2B-339933)
 ![Status: prototype](https://img.shields.io/badge/status-prototype-F59E0B)
 
-![Hina walking and talking](demo/hina-walking-talking.jpg)
+![A rig-c character composited into an anime-cel street shot](docs/assets/rig-c-scene.jpg)
 
-This repo contains the voice, lip-sync, and anime-cel pieces we built while
-evaluating an AI agent that can generate real 2D character animation — not just
-motion graphics.
+Flick is an open-source prototype of an AI 2D animation agent. It turns a
+reference video and a brief into a plan, characters, shots, and an MP4 — with
+two character paths: **code-drawn anime-cel** and **rig-c skeletal rigs**.
 
-The demo output is a **10.1-second, 1920×1080 anime-cel clip**: Hina walks in
-from the left, stops, and speaks. Her voice is generated locally with Piper TTS,
-and her mouth is driven by Rhubarb Lip Sync cues rather than a random lip flap.
+The reference video drives motion, camera, cutting and pacing. The drawing
+language comes from a locked art-direction preset, not from the agent guessing.
 
-[Watch the demo](demo/hina-walking-talking.mp4) · [What happens in it](demo/README.md) · [How it works](docs/architecture.md)
+[Watch the 4-second rig clip](rig-demo/rig-walk.mp4) ·
+[Build the rig](rig-demo/README.md) ·
+[How it works](docs/architecture.md) ·
+[Art pipeline](docs/ART-PIPELINE.md)
 
 ---
 
@@ -47,9 +49,8 @@ and her mouth is driven by Rhubarb Lip Sync cues rather than a random lip flap.
 | Local text-to-speech (Piper, offline) | ✅ Works |
 | Audio → 8 mouth shapes (Rhubarb) | ✅ Works |
 | Rhubarb A–H → ReelMimic mouth names | ✅ Works |
-| 2D anime character walking | ✅ Works |
-| 2D anime character talking with voice | ✅ Works |
-| 10.1 s rendered MP4 with audio | ✅ Works |
+| 2D anime-cel character engine | ✅ Works (ReelMimic) |
+| Local voice + lip-sync track | ✅ Works |
 | Skeletal 2D rig (rig-c, Spine 4.3) | ✅ Works — [demo](rig-demo/README.md) |
 | Transparent rig frames + manifest | ✅ Works |
 | Jaw track from Rhubarb cues | ✅ Works via `rigged-2d` |
@@ -132,16 +133,11 @@ licensing boundaries.
 ## Repository layout
 
 ```text
-QUICKSTART.md                  the short version: run the demo in five minutes
-demo/
-  README.md                    what the demo shows
-  hina-walking-talking.mp4     rendered 2D anime clip with voice
-  hina-walking-talking.jpg     poster frame
+QUICKSTART.md                  the short version: build the rig demo in five minutes
 voice/
-  tts_lipsync.py               Piper + Rhubarb CLI
-  assets/                      Hina voice WAV + Rhubarb JSON cues
-  demo/                        standalone interactive voice + lip-sync demo
-  anime-demo/                  runnable ReelMimic anime-cel project
+  tts_lipsync.py               Piper + Rhubarb CLI (generic; no sample character)
+  mouth_map.py                 Rhubarb A–H → a/i/u/e/o/n
+  README.md                    how to generate a voice line and mouth track
 docs/
   architecture.md              how the pipeline fits together
   rig-c.md                     skeletal 2D characters with rig-c
@@ -205,34 +201,28 @@ install.bat
 ```
 
 That gives the same setup as this machine: ReelMimic, the OpenCode director
-patch, Piper, Rhubarb, and the voice model. The demo video is already in the
-repo. See [`docs/opencode-adapter.md`](docs/opencode-adapter.md) for the
-DeepSeek configuration.
+patch, Piper, Rhubarb, and the voice model. See
+[`docs/opencode-adapter.md`](docs/opencode-adapter.md) for the DeepSeek
+configuration.
 
-### 2. Try the standalone voice demo
-
-Open `voice/demo/index.html` and press **Play voice**. The audio is embedded, so
-this works offline.
-
-### 3. Render the anime-cel clip
+### 2. Build the skeletal rig demo
 
 ```powershell
-cd voice/anime-demo
-npm install
-npm run render
+cd rig-demo\walk
+.\build.ps1
 ```
 
-### 4. Generate a new voice line
+### 3. Generate a voice line
 
 ```powershell
 cd voice
-python tts_lipsync.py "This is a new line." --out demo/line1
+python tts_lipsync.py "This is a new line." --out out/line1
 ```
 
 For Tagalog/Filipino:
 
 ```powershell
-python tts_lipsync.py "Kumusta! Ako si Hina." --out demo/line1 --phonetic
+python tts_lipsync.py "Kumusta! Ako si..." --out out/line1 --phonetic
 ```
 
 ## Render specs
@@ -241,12 +231,9 @@ python tts_lipsync.py "Kumusta! Ako si Hina." --out demo/line1 --phonetic
 |---|---|
 | Resolution | 1920×1080 |
 | Frame rate | 24 fps (character animation on twos) |
-| Duration | 10.1 s |
-| Video | H.264 |
-| Audio | AAC |
-| Voice | Piper `en_US-lessac-medium` |
-| Lip-sync | Rhubarb Lip Sync 1.14.0 |
-| Engine | ReelMimic anime-cel |
+| Rig demo | 4 s, H.264, no audio |
+| Voice pipeline | Piper `en_US-lessac-medium` + Rhubarb 1.14.0 |
+| Engine | ReelMimic anime-cel + rig-c |
 
 ## Upstream projects
 

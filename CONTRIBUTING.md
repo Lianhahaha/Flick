@@ -43,11 +43,9 @@ powershell -ExecutionPolicy Bypass -File scripts/check.ps1
 Or manually:
 
 ```powershell
-python -m py_compile voice/mouth_map.py voice/tts_lipsync.py voice/demo/build_demo.py voice/anime-demo/make_mouth.py
+python -m py_compile voice/mouth_map.py voice/tts_lipsync.py scripts/rig_sheet.py scripts/rig_check.py scripts/art_check.py
 python -m pytest -q
-cd voice/anime-demo
-npm ci
-node --check render.mjs
+python scripts/check_links.py
 ```
 
 CI runs the same checks on Linux and Windows.
@@ -81,7 +79,6 @@ or a short clip in the PR.
   change it.
 - Python scripts should stay dependency-light (stdlib unless there is a strong
   reason).
-- Browser demos must work from a plain `file://` open (no local server needed).
 - Do not commit:
   - `node_modules`, `voice/bin`, `voice/models`, `voice/downloads`
   - `out/frames`, render caches

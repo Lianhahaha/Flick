@@ -1,14 +1,18 @@
 # Third-party licenses
 
-Flick's own code is MIT. The demo includes MIT-licensed code and uses MIT-licensed
-tools. Keep these notices when redistributing.
+Flick's own code is MIT. The rig demo includes MIT-licensed art/code and uses
+MIT-licensed tools. Keep these notices when redistributing.
 
 | File | Upstream | License |
 |---|---|---|
 | `reelmimic-LICENSE.txt` | https://github.com/edenfunf/reelmimic | MIT |
 | `piper-LICENSE.md` | https://github.com/rhasspy/piper | MIT |
 | `rhubarb-LICENSE.md` | https://github.com/DanielSWolf/rhubarb-lip-sync | MIT |
-| `../voice/anime-demo/LICENSE-render.mjs.txt` | ClaudeAnimationBase / painted-animation | MIT |
+| `rig-c-LICENSE.md` | https://github.com/rig-c/core | MIT |
+| `motion-design-LICENSE.md` | https://github.com/LottieFiles/motion-design-skill | MIT |
+| `iart-motion-design-skills-LICENSE.md` | https://github.com/iart-ai/motion-design-skills | MIT |
+| `gsap-skills-LICENSE.md` | https://github.com/greensock/gsap-skills | MIT (skills; GSAP library separate) |
+| `claude-motion-LICENSE.md` | https://github.com/whaleyxbt/claude-motion | MIT |
 
 Not included:
 

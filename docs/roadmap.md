@@ -5,10 +5,8 @@
 - [x] Local Piper TTS → WAV
 - [x] Rhubarb Lip Sync → mouth cues
 - [x] Rhubarb A–H → ReelMimic `a/i/u/e/o/n`
-- [x] Anime-cel walking shot
-- [x] Anime-cel medium close-up talking shot
-- [x] 10.1 s MP4 with H.264 video + AAC audio
-- [x] Standalone browser demo with embedded audio
+- [x] Anime-cel engine with a deterministic render contract
+- [x] Generic voice + lip-sync pipeline (no bundled sample character)
 - [x] Windows launchers
 - [x] Bootstrap script for upstream clones and voice tools
 - [x] OpenCode director adapter (DeepSeek V4.1 Flash)

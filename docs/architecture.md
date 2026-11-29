@@ -1,21 +1,8 @@
 # Architecture
 
-## The pipeline
+Flick is two pipelines that share one production system.
 
-```mermaid
-flowchart LR
-  A[Script / line] --> B[Piper TTS]
-  B --> C[voice.wav]
-  C --> D[Rhubarb Lip Sync]
-  D --> E[mouth.json · A-H]
-  E --> F[make_mouth.py]
-  F --> G[src/mouth.js]
-  G --> H[anime-cel scene]
-  H --> I[render.mjs]
-  I --> J[frames]
-  J --> K[FFmpeg]
-  K --> L[MP4]
-```
+## Voice and lip-sync
 
 ```text
 script / line
@@ -26,104 +13,100 @@ Piper TTS ──────────────► voice.wav
      ▼
 Rhubarb Lip Sync ───────► mouth.json  (A–H cues)
      │
-     ▼
-make_mouth.py ──────────► src/mouth.js (a / i / u / e / o / n)
-     │
-     ▼
-anime-cel scene (voice.js) ──► render.mjs ──► frames ──► FFmpeg ──► MP4
-                                     ▲
-                                     └── ReelMimic anime-cel engine
+     ├── mouth_map.py ──► a / i / u / e / o / n   (code-drawn mouths)
+     └── mouth_motion.mjs ─► jaw rotation track   (rig-c skeleton)
 ```
 
-The scene is still a normal ReelMimic anime-cel project. The only new part is
-the mouth: instead of `talk(t)` choosing a random mouth shape, the scene calls
-`window.mouthAt(t)` and gets the shape that matches the voice.
+The cue consumer is the only project-specific part. The voice tools are
+agent-agnostic and run offline.
+
+## Character animation
+
+```text
+art plates / code-drawn cast
+     │
+     ├── anime-cel scene ──► render.mjs ──► frames ──► FFmpeg ──► MP4
+     └── rig-c skeleton ──► rigc build ──► rigc render ──► transparent frames
+                                                    │
+                                                    ▼
+                                      anime-cel scene + RIG.draw ──► MP4
+```
+
+Both paths use ReelMimic's deterministic frame contract: a frame depends only on
+time, so shots render in parallel and review out of order.
 
 ## Components
 
 ### 1. Piper TTS
 
 - Local, offline neural TTS.
-- Fast on CPU (the 10.1 s line rendered in about 0.6 s on this machine).
-- Voice model is a separate `.onnx` + `.json` pair.
+- The voice model is a separate `.onnx` + `.json` pair, downloaded by
+  `scripts/bootstrap.ps1`; it is not committed.
 - `voice/tts_lipsync.py` wraps Piper and Rhubarb.
 
 ### 2. Rhubarb Lip Sync
 
-- Analyzes the WAV and outputs mouth cues: `A B C D E F G H X`.
-- `pocketSphinx` recognizer is best for English.
-- `phonetic` recognizer is language-independent; use it for Tagalog/Filipino,
-  at the cost of some precision.
-- Output is a JSON list of `{ start, end, value }`.
+- Analyzes the WAV and outputs `A B C D E F G H X`.
+- `pocketSphinx` is best for English; `phonetic` works for other languages at
+  some cost in precision.
+- Output is `{ start, end, value }` cues.
 
-### 3. Mouth mapping
+### 3. Cue consumers
 
-`voice/anime-demo/make_mouth.py` maps Rhubarb's shapes to the anime-cel engine's
-mouth names:
+`voice/mouth_map.py` maps Rhubarb to the code-drawn mouth names:
 
-| Rhubarb | Anime-cel |
+| Rhubarb | Mouth |
 |---|---|
 | X, A | `n` (closed) |
-| B, D, H | `a` (open) |
+| B, D, H | `a` |
 | C | `e` |
 | E | `o` |
 | F | `u` |
-| G | `i` (teeth) |
+| G | `i` |
 
-The generated `src/mouth.js` exposes:
+For rig-c, `mouth_motion.mjs` turns the same cues into a `jaw` rotation track.
 
-```js
-window.mouthAt(t) // 'a' | 'i' | 'u' | 'e' | 'o' | 'n'
-```
+### 4. Anime-cel
 
-### 4. ReelMimic anime-cel
+The code-drawn engine provides character rigs, walk/run cycles, gestures, props,
+painted sets, camera moves, impact frames, subtitles and a deterministic
+`renderAt(t)` contract. The built-in cast is a starting point, not a required
+look.
 
-The engine provides:
+### 5. rig-c
 
-- Hina and Ren rigs, 19 expressions each
-- walk/run cycles, gestures, props
-- painted sets, camera moves, impact frames, subtitles
-- a deterministic render contract (`renderAt(t)`), so frames can render in
-  parallel and out of order
+`rigged-2d` builds a verified Spine 4.3 skeleton from layered parts, renders
+transparent frames, and exposes `RIG.draw()` inside an anime-cel scene. See
+[`rig-c.md`](rig-c.md).
 
-`src/scenes/voice.js` combines a wide walking shot with a medium close-up
-talking shot. The close-up is important: the mouth needs to be large enough to
-read.
+### 6. Art direction and layout
 
-## Why a cut to a close-up?
-
-At a full-body wide shot, the mouth is only a few pixels. The demo walks in wide,
-then cuts to a medium close-up for the dialogue. That is also how a real 2D
-production would shoot it.
+The reference video drives motion, camera, cutting and pacing. The drawing
+language comes from a locked preset: cinematic anime cel, painterly storybook, or
+graphic novel. Each writes `style/STYLE_BIBLE.md` and `layout/shotcards.json`
+before the plan. See [`ART-PIPELINE.md`](ART-PIPELINE.md).
 
 ## Agent layer
 
-The voice demo and the rendered clip do not need an agent. The full ReelMimic
-app does: it sends a prompt to Claude Code, Codex, or OpenCode, and the agent
-writes files following `CONTRACT.md`.
+The full ReelMimic app sends prompts to Claude Code, Codex, or OpenCode; the
+agent writes files following `CONTRACT.md`. Upstream supports Claude Code and
+Codex. This repo adds OpenCode through a patch, so a local model can act as the
+director. The voice and rig tools do not need an agent.
 
-Upstream supports Claude Code and Codex. This repo adds OpenCode through a small
-patch, so a local model such as DeepSeek V4.1 Flash can act as the director. The
-voice pipeline itself is agent-agnostic.
+## Integration points
 
-## Integration points for the full agent
-
-1. **Screenplay schema** — add scenes, beats, dialogue lines, character IDs,
-   emotions, and voice IDs to the plan.
-2. **Voice casting** — map each character to a TTS voice; generate one WAV per
-   line; keep a manifest.
-3. **Mouth tracks** — run Rhubarb per line, map to the engine, merge into one
-   timeline.
-4. **Shot assembly** — the existing ReelMimic production line builds shots; the
-   voice track becomes another required input.
-5. **Review** — add lip-sync and voice/character consistency checks to the
-   reviewer checklist.
+1. **Screenplay schema** — scenes, beats, dialogue, character IDs, emotions,
+   voice IDs.
+2. **Voice casting** — one TTS voice per character; one WAV per line; a manifest.
+3. **Mouth tracks** — Rhubarb per line, mapped to the engine or a jaw track.
+4. **Shot assembly** — ReelMimic builds shots; the voice track is another input.
+5. **Review** — lip-sync, character consistency, layout and style-bible checks.
 
 ## Current limits
 
-- One character, one line, one 10.1 s clip.
-- No dialogue schema yet.
-- No multi-character conversation.
-- No timeline editor.
-- The English Piper voice is serviceable but not ElevenLabs quality.
+- No bundled sample character; bring your own art or generate plates.
+- No multi-character conversation schema yet.
+- No visual timeline editor.
+- The English Piper voice is serviceable, not studio quality.
 - Rhubarb's phonetic mode is approximate for non-English languages.
+- 3D character animation is a separate Blender track.

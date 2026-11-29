@@ -22,6 +22,10 @@ All notable changes to Flick are documented here. The format follows
 - The reference video drives motion, camera, cutting and pacing; it no longer chooses the drawing language when a preset is selected
 - `-WithRig` bootstrap applies the combined rig + art-direction patch
 
+### Removed
+
+- The Hina anime-cel demo (MP4, poster, source project, browser demo and sample assets). The voice/lip-sync tools remain, without a bundled character.
+
 ## [0.4.0] - 2026-11-29
 
 ### Added
