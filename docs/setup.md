@@ -9,6 +9,7 @@
 - FFmpeg + ffprobe on PATH
 - Google Chrome
 - Claude Code or Codex CLI for the full ReelMimic app
+- Bun 1.4+ (optional: only for the rig-c skeletal path)
 
 ## 1. Bootstrap
 
@@ -115,6 +116,30 @@ deepseek/deepseek-v4-pro    # better code and planning
 
 in `~/.reelmimic/secrets.json`, then restart ReelMimic. See
 [`opencode-adapter.md`](opencode-adapter.md).
+
+### 2d. Optional: skeletal 2D characters (rig-c)
+
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts/bootstrap.ps1 -WithOpenCode -WithRig
+```
+
+`-WithRig` installs Bun with npm if it is missing, then applies
+`patches/reelmimic-rig-c.patch`. It also needs Pillow:
+
+```powershell
+python -m pip install Pillow
+```
+
+Verify and run the demo:
+
+```powershell
+python scripts/rig_check.py
+cd rig-demo\walk
+.\build.ps1
+```
+
+The app reports the toolchain at `http://localhost:4318/api/rig`. See
+[`rig-c.md`](rig-c.md) for the pipeline, API and licensing boundary.
 
 ## 3. Run the standalone voice demo
 

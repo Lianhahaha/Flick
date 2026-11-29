@@ -17,11 +17,15 @@
 
 .EXAMPLE
   powershell -ExecutionPolicy Bypass -File scripts/bootstrap.ps1 -WithOpenCode
+
+.EXAMPLE
+  powershell -ExecutionPolicy Bypass -File scripts/bootstrap.ps1 -WithOpenCode -WithRig
 #>
 
 param(
   [switch]$WithToonflow,
   [switch]$WithOpenCode,
+  [switch]$WithRig,
   [switch]$SkipReelMimic
 )
 
@@ -89,6 +93,38 @@ if ($WithOpenCode) {
       Write-Warning "patch does not apply cleanly; try: git -C reelmimic apply -3 ..\patches\reelmimic-opencode-agent.patch"
     }
   }
+}
+
+if ($WithRig) {
+  Write-Step "Bun + rig-c"
+  if (Get-Command bun -ErrorAction SilentlyContinue) {
+    & bun --version
+  } elseif (Get-Command npm -ErrorAction SilentlyContinue) {
+    Write-Host "  installing Bun 1.4+ with npm"
+    & npm install -g bun
+    if ($LASTEXITCODE -ne 0) { Write-Warning "npm install -g bun failed; install from https://bun.sh" }
+  } else {
+    Write-Warning "Bun is missing. Install Node.js first, then: npm install -g bun"
+  }
+
+  $reel = Join-Path $Root "reelmimic"
+  $rigPatch = Join-Path $Root "patches\reelmimic-rig-c.diff"
+  if (-not (Test-Path (Join-Path $reel ".git"))) {
+    Write-Warning "reelmimic is not present; run without -SkipReelMimic first"
+  } elseif (Test-Path (Join-Path $reel "app\server\rig.ts")) {
+    Write-Host "  rig-c patch already applied"
+  } elseif (-not (Test-Path $rigPatch)) {
+    Write-Warning "patch not found: $rigPatch"
+  } else {
+    & git -C $reel apply $rigPatch
+    if ($LASTEXITCODE -ne 0) { & git -C $reel apply --3way $rigPatch }
+    if ($LASTEXITCODE -ne 0) {
+      Write-Warning "rig-c patch did not apply; inspect: git -C reelmimic apply --3way ..\patches\reelmimic-rig-c.diff"
+    } else {
+      Write-Host "  applied: $rigPatch"
+    }
+  }
+  Write-Host "  rig demo: cd rig-demo\walk; .\build.ps1"
 }
 
 if ($WithToonflow) {
