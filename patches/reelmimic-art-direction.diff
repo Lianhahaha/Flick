@@ -1127,7 +1127,7 @@ index eb44714..b3df68a 100644
      </>
    );
 diff --git a/app/web/src/Project.tsx b/app/web/src/Project.tsx
-index 3c41d58..a966704 100644
+index 3c41d58..b607f9c 100644
 --- a/app/web/src/Project.tsx
 +++ b/app/web/src/Project.tsx
 @@ -1,6 +1,7 @@
@@ -1147,11 +1147,52 @@ index 3c41d58..a966704 100644
        </div>
        <div className="progress">
          {STEPS.map((x, i) => {
+@@ -96,17 +97,39 @@ function LiveBanner({ id, job }: { id: string; job: Job }) {
+   // the server keeps the latest 600 log entries, so the length stops changing: key on the last entry
+   const { live } = useMemo(() => buildThread(job), [job.log?.[job.log.length - 1]?.ts, job.stage]);
+   const since = live.length ? Math.min(...live.map((b) => new Date(b.start).getTime())) : new Date(job.updatedAt!).getTime();
++  const last = job.log?.length ? new Date(job.log[job.log.length - 1].ts).getTime() : since;
++  const idle = Math.max(0, now - last);
++  const [lo, hi] = stageEta(job);
++  const elapsedMin = (now - since) / 60000;
++  const eta = lo ? (elapsedMin > hi ? `over usual ${hi} min` : `est. ${lo}–${hi} min`) : '';
+   const detail = job.stage === 'producing' || job.stage === 'critiquing' || job.stage === 'revising' ? PIPE_DO[job.pipeline?.phase ?? ''] : null;
+   return (
+     <div className="livebar fade-in">
+       <Orb size={36} live />
+       <div className="grow"><b className="shimmer">{STAGE_DO[job.stage]}…</b><div className="small muted">{detail || '過程即時顯示在右側對話'}{live.length > 1 ? ` · ${live.length} 個 agent 同時工作` : ''}</div></div>
+-      <span className="elapsed">{clock(now - since)}</span>
++      <div className="live-meta">
++        <span className="elapsed">{clock(now - since)}</span>
++        {eta && <span className="eta">{eta}</span>}
++        <span className={`idle ${idle > 180000 ? 'warn' : ''}`}>{idle > 180000 ? `no output for ${clock(idle)}` : `active · ${clock(idle)} since last output`}</span>
++      </div>
+       <button className="btn sm danger" onClick={() => api.cancel(id)}><I n="stop" />停止</button>
+     </div>
+   );
+ }
+ 
++// Rough stage budgets for a 30 s film. They are guidance, not a deadline: the
++// last-output clock is the real "is it stuck?" signal.
++const STAGE_ETA: Partial<Record<Stage, [number, number]>> = {
++  analyzing: [2, 6], styling: [4, 15], planning: [8, 30], replanning: [4, 15],
++  producing: [15, 90], critiquing: [3, 15], revising: [5, 30],
++};
++function stageEta(job: Job): [number, number] {
++  const r = STAGE_ETA[job.stage];
++  if (!r) return [0, 0];
++  const factor = job.quality === 'fine' ? 1.5 : job.quality === 'standard' ? 1.2 : 1;
++  return [Math.round(r[0] * factor), Math.round(r[1] * factor)];
++}
++
+ // ---------- analysis ----------
+ function Analysis({ s, file, onZoom }: { s: SnapshotView; file: FileUrl; onZoom: Zoom }) {
+   const r = s.report!, a = r.audio || {}, p = r.pacing || {};
 diff --git a/app/web/src/styles.css b/app/web/src/styles.css
-index 80ea216..40e8ace 100644
+index 80ea216..19cee30 100644
 --- a/app/web/src/styles.css
 +++ b/app/web/src/styles.css
-@@ -662,3 +662,16 @@ h1, h2, h3 { font-family: var(--font-display); margin: 0; letter-spacing: -.022e
+@@ -662,3 +662,23 @@ h1, h2, h3 { font-family: var(--font-display); margin: 0; letter-spacing: -.022e
  .rd-foot { display: flex; align-items: flex-end; gap: 10px; }
  .rd-foot .rd-note { flex: 1; }
  .rd-foot .btn { flex: none; }
@@ -1168,6 +1209,13 @@ index 80ea216..40e8ace 100644
 +.style-copy span { font-size: 11.5px; line-height: 1.3; color: var(--label-2); }
 +.style-copy em { font-style: normal; font-family: var(--mono); font-size: 10px; color: var(--label-3); }
 +@media (max-width: 640px) { .style-grid { grid-template-columns: 1fr; } }
++
++/* live banner: elapsed, soft ETA, last output */
++.livebar .live-meta { display: flex; flex-direction: column; align-items: flex-end; gap: 1px; min-width: 132px; }
++.livebar .eta { font-size: 11px; color: var(--label-3); font-variant-numeric: tabular-nums; }
++.livebar .idle { font-size: 10.5px; color: var(--label-3); white-space: nowrap; }
++.livebar .idle.warn { color: var(--orange, #FF9F0A); font-weight: 600; }
++@media (max-width: 640px) { .livebar .live-meta { min-width: 100px; } .livebar .eta { display: none; } }
 diff --git a/docs/ART-DIRECTION.md b/docs/ART-DIRECTION.md
 new file mode 100644
 index 0000000..a25e4ab
