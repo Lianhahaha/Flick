@@ -135,6 +135,10 @@ the rig needs separate, clean parts.
 
 ## Smoke test
 
+Before a full run, follow [GPU-TESTING.md](GPU-TESTING.md). It records the
+machine, generates one character sheet and two plates, and tests all three
+presets on the same brief.
+
 On the GPU machine:
 
 ```powershell
