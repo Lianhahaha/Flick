@@ -1,7 +1,7 @@
 From ea31119470ad75d9c89264c716013db8a95bfadc Mon Sep 17 00:00:00 2001
 From: Lianhahaha <itsmecalcheese@gmail.com>
 Date: Sun, 29 Nov 2026 11:44:43 +0800
-Subject: [PATCH 01/11] feat(rig): add project-scoped rig-c bridge
+Subject: [PATCH 01/12] feat(rig): add project-scoped rig-c bridge
 
 ---
  app/scripts/rig_sheet.py | 132 ++++++++++++++++++++++++++++
@@ -407,7 +407,7 @@ index 0000000..8378904
 From 10d57ef30010416b1f8480c6541450a5569dc266 Mon Sep 17 00:00:00 2001
 From: Lianhahaha <itsmecalcheese@gmail.com>
 Date: Sun, 29 Nov 2026 11:45:35 +0800
-Subject: [PATCH 02/11] feat(rig): expose status and actions over the API
+Subject: [PATCH 02/12] feat(rig): expose status and actions over the API
 
 ---
  app/server/index.ts | 25 +++++++++++++++++++++++++
@@ -463,7 +463,7 @@ index 1d6caba..48f695e 100644
 From 1abe05decf1a3fc604aefd0455827fcebf506be4 Mon Sep 17 00:00:00 2001
 From: Lianhahaha <itsmecalcheese@gmail.com>
 Date: Sun, 29 Nov 2026 11:48:03 +0800
-Subject: [PATCH 03/11] feat(skills): add rig-c rigging and motion skills
+Subject: [PATCH 03/12] feat(skills): add rig-c rigging and motion skills
 
 ---
  .claude/skills/rigc-face/SKILL.md    |  89 +++++++++++++
@@ -1007,7 +1007,7 @@ index 0000000..6fbe804
 From 4a81a2a6a63f795dfc1c2719cd441777a779d5a0 Mon Sep 17 00:00:00 2001
 From: Lianhahaha <itsmecalcheese@gmail.com>
 Date: Sun, 29 Nov 2026 11:48:04 +0800
-Subject: [PATCH 04/11] feat(skills): add motion design and GSAP skill packs
+Subject: [PATCH 04/12] feat(skills): add motion design and GSAP skill packs
 
 ---
  .claude/skills/animation-principles/README.md |   0
@@ -6863,7 +6863,7 @@ index 0000000..a4a6d21
 From 5ccdbb332c360461304c60d2ff6a5a17541ba99e Mon Sep 17 00:00:00 2001
 From: Lianhahaha <itsmecalcheese@gmail.com>
 Date: Sun, 29 Nov 2026 11:48:04 +0800
-Subject: [PATCH 05/11] feat(skills): add rigged-2d engine and style route
+Subject: [PATCH 05/12] feat(skills): add rigged-2d engine and style route
 
 ---
  .claude/skills/rigged-2d/SKILL.md             | 145 ++++++++++++++++++
@@ -7492,7 +7492,7 @@ index 0000000..8b49aa7
 From 5374a4b273c85a851820d3f2c4db6a26eec4b2b1 Mon Sep 17 00:00:00 2001
 From: Lianhahaha <itsmecalcheese@gmail.com>
 Date: Sun, 29 Nov 2026 11:50:44 +0800
-Subject: [PATCH 06/11] feat(prompts): route skeletal 2D work to rig-c
+Subject: [PATCH 06/12] feat(prompts): route skeletal 2D work to rig-c
 
 ---
  .claude/skills/video-clone/SKILL.md | 1 +
@@ -7548,7 +7548,7 @@ index aace498..32b6dc0 100644
 From cf10729356cf69039eb730c7d4da85d95672e343 Mon Sep 17 00:00:00 2001
 From: Lianhahaha <itsmecalcheese@gmail.com>
 Date: Sun, 29 Nov 2026 11:50:45 +0800
-Subject: [PATCH 07/11] docs: document the rig-c character pipeline
+Subject: [PATCH 07/12] docs: document the rig-c character pipeline
 
 ---
  docs/EXTENDING.md |   1 +
@@ -7707,7 +7707,7 @@ index 0000000..49dacaa
 From ad813b34d070de18ebd75dbdbff9e8c6573b0873 Mon Sep 17 00:00:00 2001
 From: Lianhahaha <itsmecalcheese@gmail.com>
 Date: Sun, 29 Nov 2026 11:50:45 +0800
-Subject: [PATCH 08/11] chore(licenses): record rig-c and motion skill licenses
+Subject: [PATCH 08/12] chore(licenses): record rig-c and motion skill licenses
 
 ---
  LICENSES/claude-motion-MIT.txt      | 21 ++++++++++++++++++++
@@ -7891,7 +7891,7 @@ index 0e307ca..8fd1c99 100644
 From 7c55e29cc3c19bd02899f41bef3da2493159138e Mon Sep 17 00:00:00 2001
 From: Lianhahaha <itsmecalcheese@gmail.com>
 Date: Sun, 29 Nov 2026 11:55:24 +0800
-Subject: [PATCH 09/11] fix(rig): prefer the Bun executable on Windows
+Subject: [PATCH 09/12] fix(rig): prefer the Bun executable on Windows
 
 ---
  app/server/rig.ts | 2 +-
@@ -7917,7 +7917,7 @@ index 8378904..e3ffea1 100644
 From f6a7804a5cd6423197cddc7fb306dc6e5e6dadf1 Mon Sep 17 00:00:00 2001
 From: Lianhahaha <itsmecalcheese@gmail.com>
 Date: Sun, 29 Nov 2026 11:55:40 +0800
-Subject: [PATCH 10/11] test(rig): require a runnable Bun on Windows
+Subject: [PATCH 10/12] test(rig): require a runnable Bun on Windows
 
 ---
  app/server/rig.test.ts | 9 ++++++++-
@@ -7950,7 +7950,7 @@ index 288a953..f9b6559 100644
 From f4f284a71e1b7b6ae1ac14c9691735def51dbdf2 Mon Sep 17 00:00:00 2001
 From: Lianhahaha <itsmecalcheese@gmail.com>
 Date: Sun, 29 Nov 2026 11:57:58 +0800
-Subject: [PATCH 11/11] fix(rig): report Python/Pillow readiness accurately
+Subject: [PATCH 11/12] fix(rig): report Python/Pillow readiness accurately
 
 ---
  app/server/rig.ts | 4 +++-
@@ -7978,6 +7978,37 @@ index e3ffea1..7a68236 100644
    };
  
    if (projectDir) {
+-- 
+2.54.0.windows.1
+
+
+From 3919bfed800df1098c127e6c1ffb334c177eb88f Mon Sep 17 00:00:00 2001
+From: Lianhahaha <itsmecalcheese@gmail.com>
+Date: Sun, 29 Nov 2026 12:12:44 +0800
+Subject: [PATCH 12/12] fix(rig): loop frames by authored duration
+
+---
+ .claude/skills/rigged-2d/template/src/rig-frames.js | 7 +++++--
+ 1 file changed, 5 insertions(+), 2 deletions(-)
+
+diff --git a/.claude/skills/rigged-2d/template/src/rig-frames.js b/.claude/skills/rigged-2d/template/src/rig-frames.js
+index 7fe6b07..2102a50 100644
+--- a/.claude/skills/rigged-2d/template/src/rig-frames.js
++++ b/.claude/skills/rigged-2d/template/src/rig-frames.js
+@@ -44,8 +44,11 @@
+ 
+   RIG.frameAt = function (set, t) {
+     if (!set || !set.count) return -1;
+-    const raw = Math.floor(Math.max(0, t) * set.fps);
+-    return set.loop === false ? Math.min(set.count - 1, raw) : raw % set.count;
++    const fps = set.fps || 12;
++    if (set.loop === false) return Math.min(set.count - 1, Math.floor(Math.max(0, t) * fps));
++    const period = set.duration > 0 ? set.duration : set.count / fps;
++    const local = ((t % period) + period) % period;
++    return Math.min(set.count - 1, Math.floor(local * fps));
+   };
+ 
+   // draw(ctx, 'walk', t, groundX, groundY, scale, { flip, alpha, loop })
 -- 
 2.54.0.windows.1
 

@@ -6226,10 +6226,10 @@ index 0000000..d12a315
 +    raise SystemExit(main())
 diff --git a/.claude/skills/rigged-2d/template/src/rig-frames.js b/.claude/skills/rigged-2d/template/src/rig-frames.js
 new file mode 100644
-index 0000000..7fe6b07
+index 0000000..2102a50
 --- /dev/null
 +++ b/.claude/skills/rigged-2d/template/src/rig-frames.js
-@@ -0,0 +1,84 @@
+@@ -0,0 +1,87 @@
 +// RIG — draw rig-c frames inside an anime-cel canvas scene.
 +// The manifest is written by scripts/rig_sheet.py. Start loading at parse time so
 +// the renderer's network-idle wait covers the frames; draw() is safe before then.
@@ -6276,8 +6276,11 @@ index 0000000..7fe6b07
 +
 +  RIG.frameAt = function (set, t) {
 +    if (!set || !set.count) return -1;
-+    const raw = Math.floor(Math.max(0, t) * set.fps);
-+    return set.loop === false ? Math.min(set.count - 1, raw) : raw % set.count;
++    const fps = set.fps || 12;
++    if (set.loop === false) return Math.min(set.count - 1, Math.floor(Math.max(0, t) * fps));
++    const period = set.duration > 0 ? set.duration : set.count / fps;
++    const local = ((t % period) + period) % period;
++    return Math.min(set.count - 1, Math.floor(local * fps));
 +  };
 +
 +  // draw(ctx, 'walk', t, groundX, groundY, scale, { flip, alpha, loop })
