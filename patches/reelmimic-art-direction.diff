@@ -532,6 +532,63 @@ index 322f0c5..b5fe768 100644
    [/(^|\/)plan\.json$/, obj({
      title: str, version: either(num, str),
      characters: arr(obj({ id: str, name: str, file: str }, ['id'])),
+diff --git a/app/server/custom-api.test.ts b/app/server/custom-api.test.ts
+new file mode 100644
+index 0000000..e006f71
+--- /dev/null
++++ b/app/server/custom-api.test.ts
+@@ -0,0 +1,17 @@
++import assert from 'node:assert/strict';
++import { test } from 'node:test';
++import { customApiKeyError } from './custom-api.ts';
++
++test('an OpenCode key is rejected before the DeepSeek call', () => {
++  const error = customApiKeyError('oc_abc123', 'https://api.deepseek.com/v1');
++  assert.match(error || '', /OpenCode key/);
++});
++
++test('a DeepSeek key is accepted for the DeepSeek endpoint', () => {
++  assert.equal(customApiKeyError('sk-abc123', 'https://api.deepseek.com/v1'), null);
++});
++
++test('a non-sk key is rejected for DeepSeek but allowed for another provider', () => {
++  assert.match(customApiKeyError('abc123', 'https://api.deepseek.com/v1') || '', /start with sk-/);
++  assert.equal(customApiKeyError('abc123', 'https://api.openai.com/v1'), null);
++});
+diff --git a/app/server/custom-api.ts b/app/server/custom-api.ts
+index b7af146..1f560d3 100644
+--- a/app/server/custom-api.ts
++++ b/app/server/custom-api.ts
+@@ -29,6 +29,17 @@ const writeSecrets = (s: Secrets) => {
+ 
+ const configured = () => !!(process.env.REELMIMIC_CUSTOM_API_KEY && process.env.REELMIMIC_CUSTOM_BASE_URL && process.env.REELMIMIC_CUSTOM_MODEL);
+ 
++/** A provider/key mismatch that is cheap to catch before the next agent turn. */
++export function customApiKeyError(key: string, baseUrl: string): string | null {
++  if (/^oc[_-]/i.test(key)) {
++    return 'That looks like an OpenCode key (oc_...). Click Remove to use the built-in OpenCode model, or paste a DeepSeek API key (sk-...) for a custom endpoint.';
++  }
++  if (/api\.deepseek\.com/i.test(baseUrl) && key && !/^sk-/i.test(key)) {
++    return 'DeepSeek API keys start with sk-. Copy the full key from platform.deepseek.com, or click Remove to use the built-in OpenCode model.';
++  }
++  return null;
++}
++
+ export function customApiStatus(): CustomApiStatus {
+   return {
+     configured: configured(),
+@@ -85,6 +96,11 @@ export function saveCustomApi(input: { apiKey?: string; baseUrl?: string; model?
+   const apiKey = (input.apiKey || '').trim();
+   const baseUrl = (input.baseUrl || '').trim().replace(/\/+$/, '');
+   const model = (input.model || '').trim();
++  const effectiveKey = apiKey || process.env.REELMIMIC_CUSTOM_API_KEY || '';
++  // OpenCode keys (oc_...) authenticate against OpenCode, not DeepSeek. Catching
++  // this here beats a 401 after a long analysis turn.
++  const keyError = customApiKeyError(effectiveKey, baseUrl);
++  if (keyError) throw new Error(keyError);
+   if (!/^https?:\/\/\S+$/i.test(baseUrl)) throw new Error('Base URL must start with http:// or https://');
+   if (!model) throw new Error('Model ID is required');
+   if (model.length > 200) throw new Error('Model ID is too long');
 diff --git a/app/server/index.ts b/app/server/index.ts
 index 48f695e..bf0b529 100644
 --- a/app/server/index.ts
