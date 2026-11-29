@@ -15,6 +15,8 @@ that must walk, turn, gesture or talk consistently across shots.
 *Two instances of the same rig-c walk, composited by `RIG.draw` over ReelMimic's
 anime-cel street set. This is an actual rendered still, not a mockup.*
 
+[Watch the 4-second clip](../rig-demo/rig-walk.mp4) · [Build the rig](../rig-demo/README.md)
+
 ## Why it is here
 
 ReelMimic's anime-cel engine draws characters in code. That is excellent for a

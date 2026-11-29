@@ -6,6 +6,9 @@ rig-c gallery and covered by rig-c's MIT licence.
 
 ![Rigby walk contact sheet](contact.png)
 
+[Watch the 4-second composited clip](rig-walk.mp4) — two instances of the same
+rig walking over ReelMimic's anime-cel street set.
+
 ## What it proves
 
 - `rigc build` compiles the rig spec and motion spec into Spine 4.3 data.
