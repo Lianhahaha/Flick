@@ -8551,7 +8551,7 @@ index eb44714..1e1faed 100644
      </>
    );
 diff --git a/app/web/src/Project.tsx b/app/web/src/Project.tsx
-index 3c41d58..7fe4110 100644
+index 3c41d58..a966704 100644
 --- a/app/web/src/Project.tsx
 +++ b/app/web/src/Project.tsx
 @@ -1,6 +1,7 @@
@@ -8567,7 +8567,7 @@ index 3c41d58..7fe4110 100644
        <div className="p-head">
          <div className="grow"><h1>{s.plan?.title || job.title}</h1>{s.plan?.title && <div className="brief-line">{s.plan.logline || s.brief}</div>}</div>
 -        <div className="p-head-r">{s.quality && <QualityButton id={id} q={s.quality} stage={job.stage} durS={s.plan?.format?.duration_s} />}{s.rounds && <RoundsButton id={id} r={s.rounds} pauses={s.quality !== 'fast'} />}<Status stage={job.stage} /></div>
-+        <div className="p-head-r">{job.stylePreset && job.stylePreset !== 'auto' && <span className="tool-chip on" title="已鎖定的美術方向"><I n="film" />{STYLE_PRESETS.find((p) => p.id === job.stylePreset)?.label || job.stylePreset}</span>}{s.quality && <QualityButton id={id} q={s.quality} stage={job.stage} durS={s.plan?.format?.duration_s} />}{s.rounds && <RoundsButton id={id} r={s.rounds} pauses={s.quality !== 'fast'} />}<Status stage={job.stage} /></div>
++        <div className="p-head-r">{job.stylePreset && job.stylePreset !== 'auto' && <span className="tool-chip on" title="Locked art direction"><I n="film" />{(document.documentElement.lang || '').toLowerCase().startsWith('en') ? STYLE_PRESETS.find((p) => p.id === job.stylePreset)?.labelEn : STYLE_PRESETS.find((p) => p.id === job.stylePreset)?.label || job.stylePreset}</span>}{s.quality && <QualityButton id={id} q={s.quality} stage={job.stage} durS={s.plan?.format?.duration_s} />}{s.rounds && <RoundsButton id={id} r={s.rounds} pauses={s.quality !== 'fast'} />}<Status stage={job.stage} /></div>
        </div>
        <div className="progress">
          {STEPS.map((x, i) => {
