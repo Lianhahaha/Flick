@@ -53,6 +53,14 @@ the max variant, not a model called "DeepSeek Max". See
 If the direct model returns `Insufficient Balance`, the API key is configured
 but the DeepSeek account has no credit. Top up or use `opencode-go/...`.
 
+## Does it copy the reference video's art style?
+
+No. The reference drives **motion, camera, cutting, pacing and colour ratios**.
+The drawing language comes from one of three locked presets chosen in the
+composer: cinematic anime cel, painterly storybook, or graphic novel. `auto`
+keeps the old reference-routed behaviour if you want to compare. See
+[ART-PIPELINE.md](ART-PIPELINE.md).
+
 ## Can it rig a character?
 
 Yes. `rig-demo/` builds a real 2D skeleton with

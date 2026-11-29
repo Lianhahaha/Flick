@@ -53,6 +53,8 @@ and her mouth is driven by Rhubarb Lip Sync cues rather than a random lip flap.
 | Skeletal 2D rig (rig-c, Spine 4.3) | ✅ Works — [demo](rig-demo/README.md) |
 | Transparent rig frames + manifest | ✅ Works |
 | Jaw track from Rhubarb cues | ✅ Works via `rigged-2d` |
+| Three locked art directions | ✅ Works — cinematic anime, painterly storybook, graphic novel |
+| Layout shot cards + composition gate | ✅ Works |
 | OpenCode director (DeepSeek V4.1 Flash) | ✅ Works via local patch |
 | Tagalog/Filipino support | ⚠️ Phonetic recognizer; needs a Filipino voice model |
 | Multi-character dialogue scene | 🔜 Next |
@@ -98,6 +100,23 @@ requirements, and the Spine licensing boundary.
 Motion-graphics skills are vendored too; [docs/skills.md](docs/skills.md) lists
 every pack, its licence, and what it is used for.
 
+## Art direction
+
+The reference video still drives **motion, camera, cutting and pacing**. It no
+longer decides the drawing language. The composer offers three locked looks:
+
+- **Cinematic anime cel** — 6.5–7.5 heads, two shadow tones + rim light, painted
+  backgrounds, film lenses.
+- **Painterly storybook** — p5.brush watercolour/gouache, paper grain, soft depth.
+- **Graphic novel / poster** — four-colour palette, heavy ink, halftone, poster
+  framing.
+
+Each preset ships a style bible, a layout-card contract, and a finish pass. The
+style turn writes `style/STYLE_BIBLE.md` and `layout/shotcards.json`; every later
+agent must follow them. See [docs/ART-PIPELINE.md](docs/ART-PIPELINE.md) for the
+GPU art pipeline (See-through, Krita AI, ComfyUI, IP-Adapter, IC-Light) and the
+licensing boundaries.
+
 ## Why this stack
 
 - **ReelMimic** is the only open-source project we found that renders real 2D
@@ -126,6 +145,7 @@ voice/
 docs/
   architecture.md              how the pipeline fits together
   rig-c.md                     skeletal 2D characters with rig-c
+  ART-PIPELINE.md              art directions, GPU plates, layout
   skills.md                    vendored skills, licences, compatibility
   setup.md                     install and run
   roadmap.md                   what to build next
@@ -136,11 +156,13 @@ docs/
 patches/
   reelmimic-opencode-agent.patch
   reelmimic-rig-c.patch         rig-c bridge, engine, prompts, docs
+  reelmimic-art-direction.patch locked presets, layout cards, finish
 rig-demo/                       runnable rig-c walk (MIT art)
 skills/                         vendored agent skills with upstream licences
 scripts/
   bootstrap.ps1                clone upstreams + download voice tools/models
   rig_sheet.py                 cut transparent PNG frames from rig-c sheets
+  art_check.py                 smoke-test ComfyUI + See-through on a GPU box
 third_party/                   redistributable license texts
 ```
 
