@@ -94,7 +94,10 @@ Select **OpenCode** in the composer, click **API key**, and enter:
 
 - API key
 - Base URL (for example `https://api.deepseek.com/v1`)
-- Model ID (for example `deepseek-chat`)
+- Model ID (for example `deepseek-flash`)
+
+`deepseek-chat` was retired on 2026-07-24. Use `deepseek-flash` for the fast
+model, or `deepseek-v4-pro` for more planning quality.
 
 Click **Save**. The key stays in `~/.reelmimic/secrets.json`; the non-secret
 provider settings go to `.opencode/opencode.json`. No server restart is needed.

@@ -88,7 +88,7 @@ Examples:
 
 | Provider | Base URL | Model |
 |---|---|---|
-| DeepSeek | `https://api.deepseek.com/v1` | `deepseek-chat` |
+| DeepSeek | `https://api.deepseek.com/v1` | `deepseek-flash` |
 | OpenAI | `https://api.openai.com/v1` | `gpt-4.1` |
 | OpenRouter | `https://openrouter.ai/api/v1` | `openai/gpt-4.1` |
 | vLLM / LM Studio | your local `/v1` URL | your served model |
