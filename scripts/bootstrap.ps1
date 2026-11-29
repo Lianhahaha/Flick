@@ -108,23 +108,30 @@ if ($WithRig) {
   }
 
   $reel = Join-Path $Root "reelmimic"
-  $rigPatch = Join-Path $Root "patches\reelmimic-rig-c.diff"
+  $combined = Join-Path $Root "patches\reelmimic-rig-art.diff"
+  $artPatch = Join-Path $Root "patches\reelmimic-art-direction.diff"
   if (-not (Test-Path (Join-Path $reel ".git"))) {
     Write-Warning "reelmimic is not present; run without -SkipReelMimic first"
-  } elseif (Test-Path (Join-Path $reel "app\server\rig.ts")) {
-    Write-Host "  rig-c patch already applied"
-  } elseif (-not (Test-Path $rigPatch)) {
-    Write-Warning "patch not found: $rigPatch"
+  } elseif ((Test-Path (Join-Path $reel "app\server\rig.ts")) -and (Test-Path (Join-Path $reel "app\server\style.ts"))) {
+    Write-Host "  rig-c + art-direction patches already applied"
   } else {
-    & git -C $reel apply $rigPatch
-    if ($LASTEXITCODE -ne 0) { & git -C $reel apply --3way $rigPatch }
-    if ($LASTEXITCODE -ne 0) {
-      Write-Warning "rig-c patch did not apply; inspect: git -C reelmimic apply --3way ..\patches\reelmimic-rig-c.diff"
+    # A fresh checkout needs the combined diff; a checkout that already has the
+    # rig patch only needs the art-direction diff.
+    $patch = if (Test-Path (Join-Path $reel "app\server\rig.ts")) { $artPatch } else { $combined }
+    if (-not (Test-Path $patch)) {
+      Write-Warning "patch not found: $patch"
     } else {
-      Write-Host "  applied: $rigPatch"
+      & git -C $reel apply $patch
+      if ($LASTEXITCODE -ne 0) { & git -C $reel apply --3way $patch }
+      if ($LASTEXITCODE -ne 0) {
+        Write-Warning "patch did not apply; inspect: git -C reelmimic apply --3way $patch"
+      } else {
+        Write-Host "  applied: $patch"
+      }
     }
   }
   Write-Host "  rig demo: cd rig-demo\walk; .\build.ps1"
+  Write-Host "  art check: python scripts\art_check.py --comfy http://127.0.0.1:8188"
 }
 
 if ($WithToonflow) {
