@@ -8452,10 +8452,10 @@ index 0000000..7a68236
 +}
 diff --git a/app/server/short.test.ts b/app/server/short.test.ts
 new file mode 100644
-index 0000000..0537354
+index 0000000..4cb48d3
 --- /dev/null
 +++ b/app/server/short.test.ts
-@@ -0,0 +1,34 @@
+@@ -0,0 +1,42 @@
 +import assert from 'node:assert/strict';
 +import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
 +import { tmpdir } from 'node:os';
@@ -8480,6 +8480,14 @@ index 0000000..0537354
 +  assert.equal(chunkRounds('s10', 2), 2);
 +});
 +
++test('a duration written as "10s" still counts as short', () => {
++  const d = join(TMP, 's10s');
++  mkdirSync(d, { recursive: true });
++  writeFileSync(join(d, 'plan.json'), JSON.stringify({ format: { duration_s: '10s' } }));
++  assert.equal(planDuration('s10s'), 10);
++  assert.equal(isShortFilm('s10s'), true);
++});
++
 +test('a 30 second plan keeps the normal lane', () => {
 +  project('s30', 30);
 +  assert.equal(isShortFilm('s30'), false);
@@ -8492,7 +8500,7 @@ index 0000000..0537354
 +});
 diff --git a/app/server/short.ts b/app/server/short.ts
 new file mode 100644
-index 0000000..1b82411
+index 0000000..7c440a6
 --- /dev/null
 +++ b/app/server/short.ts
 @@ -0,0 +1,31 @@
@@ -8509,7 +8517,7 @@ index 0000000..1b82411
 +  const plan = readJSON<Record<string, unknown>>(join(dirOf(id), 'plan.json')) || {};
 +  const format = (plan.format || {}) as Record<string, unknown>;
 +  const raw = format.duration_s ?? plan.duration_s ?? plan.duration ?? plan.length_s;
-+  const n = Number(raw);
++  const n = typeof raw === 'number' ? raw : parseFloat(String(raw ?? ''));
 +  return Number.isFinite(n) && n > 0 ? n : 0;
 +}
 +
