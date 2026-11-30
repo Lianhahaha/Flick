@@ -4,6 +4,24 @@ All notable changes to Flick are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project uses
 [Semantic Versioning](https://semver.org/).
 
+## [0.6.0] - 2026-11-30
+
+### Added
+
+- Short-film fast lane for plans ≤15 s: one combined cast review, one shot per builder, smaller character sheets, one key/style frame and pre-cast reuse on retry
+- `docs/FAST-LANE.md` with the measured 13-hour breakdown and the new target
+- Live banner shows current-turn elapsed time, soft ETA, last-output heartbeat, stage elapsed and the 45-minute hard-cap countdown
+
+### Changed
+
+- A 10 s film now uses one shot-fix round per chunk instead of the full 30–60 s production shape
+- Custom API defaults to `deepseek-flash`; `deepseek-chat` is no longer used
+
+### Fixed
+
+- The composer art chip and project badge show English labels
+- OpenCode keys (`oc_...`) are rejected by the DeepSeek custom-endpoint form before an agent turn
+
 ## [0.5.1] - 2026-11-29
 
 ### Changed
