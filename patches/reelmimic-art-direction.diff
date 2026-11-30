@@ -485,14 +485,15 @@ index 0000000..ff61100
 +
 +經典繪本插畫、歐洲動畫短片的筆觸與留白。只學媒材與構圖，不複製角色。
 diff --git a/README.md b/README.md
-index 62c4ddb..b4e0c94 100644
+index 62c4ddb..6a620a8 100644
 --- a/README.md
 +++ b/README.md
-@@ -195,6 +195,7 @@ unless you pass `--title`, and a rerun of the same video won't post it twice.
+@@ -195,6 +195,8 @@ unless you pass `--title`, and a rerun of the same video won't post it twice.
  
  - [Architecture](docs/ARCHITECTURE.md): how the whole thing runs, where files go, how the AI plugs in
  - [Extending](docs/EXTENDING.md): adding styles, rendering engines, or another AI
 +- [Art direction](docs/ART-DIRECTION.md): the three locked looks, layout cards, and the finish pass
++- [Short-film fast lane](docs/FAST-LANE.md): why a 10 s film took 13 h and what changed
  - [Contributing](CONTRIBUTING.md)
  - [Troubleshooting](TROUBLESHOOTING.md): the setup problems the doctor detects, and their fixes
  
@@ -508,6 +509,36 @@ index 8fd1c99..20d3ba5 100644
  - **Remotion skills** (`remotion-*` except `remotion-to-hyperframes`): upstream [remotion-dev/skills](https://github.com/remotion-dev/skills) has no license file, and Remotion itself uses its own source-available license. They are not redistributed here; install them from upstream if you want the `remotion-react` style (their sources are pinned in `skills-lock.json`).
  - **Pixabay sound effects** in `media-use/audio/assets/sfx/`: the Pixabay Content License does not allow redistributing the files as standalone files, so they are excluded. Download them yourself from the links in `media-use/audio/assets/sfx/CREDITS.md`, or let the director fetch license-safe sound effects with `fetch_assets.py`.
  - `_vendor/` clones of upstream repositories are for local reference only and are not published.
+diff --git a/app/server/cast.ts b/app/server/cast.ts
+index 8bff76c..45c727f 100644
+--- a/app/server/cast.ts
++++ b/app/server/cast.ts
+@@ -5,6 +5,7 @@ import { existsSync } from 'node:fs';
+ import { join } from 'node:path';
+ import { blockerFree, reviewFix, sharedItems, type LoopEnd } from './review.ts';
+ import { L, chat, collectNeeds, dirOf, pause, pipe, preset, readJSON, rounds, setStage } from './store.ts';
++import { shortCast } from './short.ts';
+ import { fail, turn, type TurnResult } from './turn.ts';
+ import type { CastCharProgress, Pipeline, Review } from '../shared/types.ts';
+ import type { CastMember, Production, SharedItem } from './types.ts';
+@@ -23,6 +24,8 @@ export async function castGate(id: string, prev: Pipeline): Promise<boolean> {
+   const parallel = chars.length > 1 && files.size === chars.length && chars.every((c) => existsSync(join(d, c.sheet)));
+   if (prev.cast?.pass) return true;
+   if (!(prod.characters || []).length) { pipe(id, (p) => { p.cast = { round: 0, pass: true, state: 'passed' }; }); return true; }   // no cast: nothing to review
++  // A short film runs one combined cast review, not two per-character reviews plus a line-up.
++  if (shortCast(id)) { chat(id, 'system', L(id, '短片快速線：角色合併一次審查', 'Short-film lane: one combined cast review')); return castSerial(id, prev); }
+   if (!parallel) return castSerial(id, prev);
+   const setC = (cid: string, v: Partial<CastCharProgress>) => pipe(id, (p) => { const cast = p.cast!; cast.chars = cast.chars || {}; cast.chars[cid] = { ...(cast.chars[cid] ?? { state: 'queued', round: 0 }), ...v }; });
+   const keep: Record<string, CastCharProgress> = prev.cast?.mode === 'parallel' ? prev.cast.chars || {} : {};   // resuming: characters that already passed stay passed
+@@ -123,7 +126,7 @@ async function castSerial(id: string, prev: Pipeline, firstReview?: Review | nul
+       return readJSON<Review>(join(d, 'out', 'check', 'cast', 'review.json')) || {};
+     },
+     verdict: (rv) => (collectNeeds(id, rv.needs_user, 'cast-qa') ? 'needs' : blockerFree(rv) ? 'passed' : 'fix'),
+-    limit: () => rounds(id).castRounds,
++    limit: () => shortCast(id) ? Math.max(2, rounds(id).castRounds) : rounds(id).castRounds,
+     fix: async (rv, round) => {
+       pipe(id, (p) => { p.cast!.state = 'fixing'; });
+       const f = await turn(id, 'cast_fix', { issues: rv.issues || [], round }, ['out/check/cast/sheet.jpg', 'out/check/cast/fixes.json'], { who: 'director' });
 diff --git a/app/server/contract.ts b/app/server/contract.ts
 index 322f0c5..b5fe768 100644
 --- a/app/server/contract.ts
@@ -651,7 +682,7 @@ index 742b803..f5caf8a 100644
    return job;
  }
 diff --git a/app/server/pipeline.test.ts b/app/server/pipeline.test.ts
-index 271bc64..11373a3 100644
+index 271bc64..31df612 100644
 --- a/app/server/pipeline.test.ts
 +++ b/app/server/pipeline.test.ts
 @@ -40,7 +40,13 @@ function outputs(prompt: string, dir: string): [string, Record<string, unknown>]
@@ -674,15 +705,23 @@ index 271bc64..11373a3 100644
    test('the prompts follow the mode: fast blocks only what a viewer sees at once', async () => {
      const { prompts } = await import('./prompts.ts');
 -    const v = { dir: 'projects/x', brief: 'b', inputs: [], config: J.CONFIG, lang: 'zh-TW' as const, chunk: { id: 'C1', shots: ['S1'] }, shots: ['S1'], round: 1, out: 'o.json' };
-+    const v = { dir: 'projects/x', brief: 'b', inputs: [], config: J.CONFIG, lang: 'zh-TW' as const, stylePreset: 'auto' as const, chunk: { id: 'C1', shots: ['S1'] }, shots: ['S1'], round: 1, out: 'o.json' };
++    const v = { dir: 'projects/x', brief: 'b', inputs: [], config: J.CONFIG, lang: 'zh-TW' as const, stylePreset: 'auto' as const, shortFilm: false, chunk: { id: 'C1', shots: ['S1'] }, shots: ['S1'], round: 1, out: 'o.json' };
      const fast = prompts.shot_qa({ ...v, quality: 'fast' }), fine = prompts.shot_qa({ ...v, quality: 'fine' });
      assert.match(fast, /品質模式：\*\*快速/);
      assert.match(fine, /都是 blocker/);
 diff --git a/app/server/preprod.ts b/app/server/preprod.ts
-index b7300b2..bce1da7 100644
+index b7300b2..ac7deec 100644
 --- a/app/server/preprod.ts
 +++ b/app/server/preprod.ts
-@@ -33,7 +33,7 @@ export async function fromAnalysis(id: string) {
+@@ -6,6 +6,7 @@ import { join } from 'node:path';
+ import { aborted, spawnTool } from './runner.ts';
+ import { CANCELLED, L, PY, ROOT, SCRIPTS, chat, diskWarning, dirOf, load, log, noPython, readJSON, setStage, update } from './store.ts';
+ import { step, turn } from './turn.ts';
++import { isShortFilm } from './short.ts';
+ import type { Plan } from '../shared/types.ts';
+ 
+ function analyze(id: string): Promise<boolean> {
+@@ -33,7 +34,7 @@ export async function fromAnalysis(id: string) {
    if (!(await analyze(id))) return;
    await fromStyle(id);
  }
@@ -691,8 +730,59 @@ index b7300b2..bce1da7 100644
  export async function fromStyle(id: string) {
    if (!(await step(id, 'styling', 'style', {}, STYLE_OUT, 'styled'))) return;
    await preProduction(id);
+@@ -44,9 +45,15 @@ export async function preProduction(id: string) {
+   if (!(await step(id, 'planning', 'plan', {}, ['plan.json', 'STORYBOARD.md']))) return false;
+   const plan = readJSON<Plan>(join(d, 'plan.json')) || {};
+   const chars = (plan.characters || []).filter((c): c is typeof c & { file: string } => !!(c && c.id && c.file && /^build\//.test(c.file)));
++  // A short-film retry must not redraw characters that already exist. The pre-cast
++  // image is the marker; a normal-length film keeps the old rebuild behaviour.
++  const short = isShortFilm(id);
++  const castWork = short
++    ? chars.filter((c) => !(existsSync(join(d, c.file)) && existsSync(join(d, 'out', 'check', 'cast', `pre_${c.id}.jpg`))))
++    : chars;
+   const needAssets = (plan.assets || []).some((a) => a && a.status === 'to_fetch');
+   const work = [
+-    ...chars.map((c) => turn(id, 'pre_cast', { character: c }, [c.file], { session: `cast-${c.id}`, who: `cast-${c.id}` }).then((r) => ({ what: `角色 ${c.name || c.id}`, ok: r.ok }))),
++    ...castWork.map((c) => turn(id, 'pre_cast', { character: c }, [c.file], { session: `cast-${c.id}`, who: `cast-${c.id}` }).then((r) => ({ what: `角色 ${c.name || c.id}`, ok: r.ok }))),
+     ...(needAssets ? [turn(id, 'pre_assets', {}, ['assets/fetched.json'], { session: 'fresh', who: 'assets' }).then((r) => ({ what: '素材', ok: r.ok }))] : []),
+   ];
+   if (work.length) chat(id, 'system', L(id, `企劃核心完成，${chars.length ? `${chars.length} 個角色` : ''}${chars.length && needAssets ? '和' : ''}${needAssets ? '素材' : ''}同時製作中`,
+diff --git a/app/server/production.ts b/app/server/production.ts
+index d783712..ddc55c9 100644
+--- a/app/server/production.ts
++++ b/app/server/production.ts
+@@ -10,6 +10,7 @@ import { blockerFree, reviewFix, sharedItems } from './review.ts';
+ import { aborted } from './runner.ts';
+ import { CONFIG, L, chat, collectNeeds, dirOf, load, log, pause, pipe, preset, readJSON, rounds, setStage } from './store.ts';
+ import { fail, step, turn, type TurnResult } from './turn.ts';
++import { chunkRounds, isShortFilm } from './short.ts';
+ import type { ChunkProgress, NeedRequest, Pipeline, Plan } from '../shared/types.ts';
+ import type { Chunk, ChunkReview, Production, ShotEntry } from './types.ts';
+ 
+@@ -43,6 +44,12 @@ export async function production(id: string, { fresh = false } = {}): Promise<bo
+   const castP = castGate(id, prev);
+   if (!CONFIG.overlapCast && !(await castP)) return false;   // characters are final before any shot is built
+   const prod = readJSON<Production>(join(d, 'build', 'production.json')) || {};
++  // Short films get one shot per builder so a chunk cannot grow into a 45-minute turn.
++  // Never re-split a run that already has chunk progress: resuming must keep those IDs.
++  if (isShortFilm(id) && !Object.keys(prev.chunks || {}).length && (prod.chunks || []).some((c) => (c.shots || []).length > 1)) {
++    prod.chunks = (prod.chunks || []).flatMap((c) => c.shots.map((s, i) => ({ id: c.shots.length > 1 ? `${c.id}${String.fromCharCode(97 + i)}` : c.id, shots: [s] })));
++    writeFileSync(join(d, 'build', 'production.json'), JSON.stringify(prod, null, 1));
++  }
+   const chunks = prod.chunks || [];
+   const old = prev.chunks || {};
+   let broken = null as TurnResult | null;   // the first agent turn that failed: reported as itself, not as "didn't pass review"
+@@ -100,7 +107,7 @@ export async function production(id: string, { fresh = false } = {}): Promise<bo
+       verdict: (r) => (collectNeeds(id, r.needs, `shot-qa-${c.id}`) ? 'needs' : r.bad.length ? 'fix' : 'passed'),
+       // a reused review isn't a round: the user's note still gets its fixes. One blocker left at the limit: one more round
+       // instead of pausing (a real run sat 23 minutes waiting to say "fix it")
+-      limit: ({ bad }) => rounds(id).chunkRounds + (reused ? 1 : 0) + (bad.flatMap((e) => e.issues || []).filter((x) => x.severity !== 'polish').length <= 1 ? 1 : 0),
++      limit: ({ bad }) => chunkRounds(id, rounds(id).chunkRounds) + (reused ? 1 : 0) + (bad.flatMap((e) => e.issues || []).filter((x) => x.severity !== 'polish').length <= 1 ? 1 : 0),
+       fix: async ({ bad }, round) => {
+         set({ state: 'fixing' });
+         const f = await turn(id, 'fix_chunk', { chunk: c, bad, round, message: load(id).userNote }, [`out/check/shots/${c.id}.fixes.json`], { session: key, who: key });
 diff --git a/app/server/prompts.ts b/app/server/prompts.ts
-index 32b6dc0..5e2a93a 100644
+index 32b6dc0..4028813 100644
 --- a/app/server/prompts.ts
 +++ b/app/server/prompts.ts
 @@ -2,6 +2,7 @@
@@ -703,11 +793,12 @@ index 32b6dc0..5e2a93a 100644
  
  const SKILL = '.claude/skills/video-clone';
  
-@@ -55,12 +56,29 @@ ${process.env.PYTHON && process.env.PYTHON !== 'python' ? `這台電腦的 Pytho
+@@ -55,12 +56,30 @@ ${process.env.PYTHON && process.env.PYTHON !== 'python' ? `這台電腦的 Pytho
  ` : ''}這一輪只做下面指定的步驟，做完就停，最後用 3–6 行${LANG_NAME[p.lang] || '繁體中文'}回報重點（不要貼整份檔案）。${p.lang && p.lang !== 'zh-TW' ? `
  使用者的介面語言是 ${LANG_NAME[p.lang]}：回報與企劃裡給人看的文字（plan.json、STORYBOARD.md）都用${LANG_NAME[p.lang]}寫；影片裡的字幕與旁白語言照使用者的需求。` : ''}
  ${RULES}
 +${styleLockLine(p.stylePreset)}
++${p.shortFilm ? '短片快速線（<=15s）：角色只做 plan 會用到的 3 表情／2 姿勢，不做全身 turnaround 或 8 表情大圖；風格幀最多 1 張 key_vs_ref + 1 張 style；每個分段只放 1 鏡。' : ''}
 +美術規範：先讀 style/STYLE_BIBLE.md（若存在）；它是硬規範，配色、線條、陰影、材質、鏡頭語言都照它，不能每個鏡頭自己改。
  ${SPEED}
  ${process.env.RIGC !== '0' ? `骨架 2D（可選）：需要同一角色走路／轉身／說話一致時，用 rig-c 路線；先讀 repo 根目錄的 .claude/skills/rigged-2d/SKILL.md。
@@ -734,7 +825,7 @@ index 32b6dc0..5e2a93a 100644
  // fine is the line that made v8z8p (every pose change checked frame by frame); fast keeps only what a viewer sees at once.
  const FRAMES: Record<Quality, string> = {
    fine: '姿勢或表情改變、角色出場／離場的那一刻前後 0.25 秒看成片的每一格',
-@@ -75,9 +93,25 @@ const BAR = (p: BaseVars) => ({
+@@ -75,9 +94,25 @@ const BAR = (p: BaseVars) => ({
  }[p.quality]);
  
  // The human-eye checklist every reviewer applies to FULL-RESOLUTION CROPS, not thumbnails.
@@ -760,7 +851,7 @@ index 32b6dc0..5e2a93a 100644
  - 設計圖：使用者有給角色設計圖（plan.characters[].design）就把它和畫面裡的角色並排比：比例、眼睛、手腳、配色、配件位置，走樣是 blocker。
    舉手、轉身、指人時輪廓不能出現凹口、缺角或斜切（特寫最明顯）。
  - 穿插與遮擋：角色之間、角色和道具不互相穿透；前後關係正確。
-@@ -105,6 +139,8 @@ export const prompts: Prompts = {
+@@ -105,6 +140,8 @@ export const prompts: Prompts = {
  使用者需求（brief.md）：
  ${p.brief}
  
@@ -769,7 +860,7 @@ index 32b6dc0..5e2a93a 100644
  1. analyze.py 已跑完：讀 analysis/report.json，打開 analysis/sheet_1fps.jpg、sheet_scenes.jpg 與 fingerprint.png 實際看。
     analysis/fingerprint.json 是實測的時間序列：每鏡 shots[].move（運鏡種類、起點、時長、量、擬合出的緩動 ease.named / ease.bezier、
     overshoot、同一鏡的其他運鏡 other_moves）、cadence（一拍一／一拍二：每秒幾張新畫面）、tension 曲線的 peaks（鋪陳斜率、屏息深度、爆點幾格到位、停多久）、
-@@ -119,9 +155,24 @@ ${p.brief}
+@@ -119,9 +156,24 @@ ${p.brief}
       "after": "爆發後停多久、怎麼收", "sound": "音樂與音效在做什麼", "techniques": ["白閃引信", "布幕揭開", "群眾填滿畫面", "…"],
       "why_it_works": "一句話：為什麼這一刻打得到人" } ]。沒有音樂的參考片也要找出最強的 1 刻（笑點爆發、揭露、反轉）。
     STYLE.md 加一節「高潮」摘要 peaks.json。
@@ -796,7 +887,7 @@ index 32b6dc0..5e2a93a 100644
  
    plan: (p) => `${HEADER(p)}
  
-@@ -130,7 +181,8 @@ ${p.brief}
+@@ -130,7 +182,8 @@ ${p.brief}
  ${p.brief}
  使用者提供的檔案（inputs/）：${p.inputs.length ? p.inputs.join('、') : '沒有'}
  
@@ -806,7 +897,7 @@ index 32b6dc0..5e2a93a 100644
  2. 配樂：inputs/ 有音檔 → analyze.py 分析，選段寫進 plan.music（file 指向實際音檔、section.start_s/end_s）。
  3. **必要素材（required_inputs）**：列出只有使用者能提供、少了就做不出企劃效果的東西，例如：
     - 參考片有歌詞字幕 → { "id": "lyrics", "kind": "lyrics", "label": "歌詞文字", "why": "卡拉 OK 字幕；貼上純文字即可，系統會自動對時" }
-@@ -151,6 +203,8 @@ ${WOW}
+@@ -151,6 +204,8 @@ ${WOW}
     **畫面變化至少要和參考片一樣頻繁**：參考片的換場 = 硬切＋鏡頭內的轉場換景（布幕、煙霧、光圈…，看 STYLE.md 鏡頭表括號裡的場景），
     數出它每 10 秒換幾次畫面，企劃的構圖／場景變化不能更少（使用者要更熱鬧就更多）。寫完跑 python ${SKILL}/scripts/fingerprint.py plan-check ${p.dir}：
     它比的是硬切數，「比參考慢」要加切點或鏡頭內換景；比參考快沒關係；它列出的「太短」鏡頭只是提醒運鏡會被壓縮。
@@ -815,7 +906,7 @@ index 32b6dc0..5e2a93a 100644
  5. 角色：plan.characters 每個角色寫清楚造型（輪廓、比例、配色、髮型、服裝、特徵）與 id；使用者有給設計圖的角色寫 "design": "inputs/<圖>"，
     並量出設計圖的比例寫進描述（例如：身體寬:高 = 1.9:1、眼睛在上 1/3、手從身體中段水平伸出、4 隻短腳）。
     ${DESIGN}
-@@ -158,6 +212,9 @@ ${WOW}
+@@ -158,8 +213,11 @@ ${WOW}
     把 rig 複製到 build/assets/（角色檔要能在那裡跑）。**不要自己寫角色定義檔**：接下來每個角色會有一個 agent 同時做。
  6. 素材：plan.assets 每一項寫 purpose、kind、query（搜尋關鍵字）與 status：要從外部取得的標 to_fetch、程式畫的標 drawn_in_code、使用者提供的標 user。
     **不要自己下載**：接下來有一個素材 agent 同時去抓。旁白片要先生成旁白草稿、用真實長度排每鏡時間（這一步你自己做）。
@@ -823,8 +914,131 @@ index 32b6dc0..5e2a93a 100644
 +   { "file", "kind": "character|background|prop", "model", "license", "prompt", "seed", "shot", "notes" }。
 +   授權不明或商業使用不允許的模型不要用；沒有 manifest 的美術板不得進正式鏡頭。
  7. 風格定調畫面：這一輪不用做；在 plan.style_frames 先寫好要畫的畫面，**最前面是每個高潮的關鍵畫面對照圖 out/check/key_<n>_vs_ref.jpg**，
-    後面 2–3 張 out/check/style_<n>.jpg（對應哪一鏡、要表現什麼）。角色與素材好了之後你會接著畫。
+-   後面 2–3 張 out/check/style_<n>.jpg（對應哪一鏡、要表現什麼）。角色與素材好了之後你會接著畫。
++   後面 ${p.shortFilm ? '1' : '2–3'} 張 out/check/style_<n>.jpg（對應哪一鏡、要表現什麼）。角色與素材好了之後你會接著畫。
  8. open_questions 只放真的需要使用者決定的事（最多 4 個），缺素材的事寫在 required_inputs、不要只寫在問題裡。`,
+ 
+   // ---------- pre-production helpers that run in parallel after the plan core ----------
+@@ -171,7 +229,7 @@ ${WOW}
+ 2. 只寫 ${p.character.file}：造型、配色、比例、本片會用到的表情與姿勢（寫成具名的姿勢，鏡頭之後直接呼叫）。不要改 rig 本體或其他角色的檔。
+    ${p.character.design ? `**這個角色有使用者的設計圖 ${p.character.design}**：先打開它量比例，照它畫。${DESIGN}
+    比例寫成常數鎖在定義檔裡（所有姿勢、配件都從同一組比例與臉部錨點算），配件綁在臉／頭的錨點上。` : ''}
+-3. 輸出一張快速檢查圖 out/check/cast/pre_${p.character.id}.jpg（正面、3/4、側面、4 個以上表情、本片最重要的 3 個姿勢${p.character.design ? '；最左邊放使用者的設計圖，同高並排' : ''}），整張打開看一次，
++3. 輸出一張快速檢查圖 out/check/cast/pre_${p.character.id}.jpg（${p.shortFilm ? '正面、3/4、3 個表情、2 個最重要的姿勢' : '正面、3/4、側面、4 個以上表情、本片最重要的 3 個姿勢'}${p.character.design ? '；最左邊放使用者的設計圖，同高並排' : ''}），整張打開看一次，
+    明顯的問題（斷肢、浮空、比例錯）當場修掉。**這是前製草稿，不用逐格放大檢查**：核准後的角色關會有獨立審查員做完整的人眼檢查，你之後也會負責修。
+ 4. 回報：做了哪些姿勢／表情、還沒做的（製作階段會補）。`,
+ 
+@@ -194,7 +252,7 @@ ${ENGINE(p)}
+    再做 out/check/key_<n>_vs_ref.jpg：左邊參考片 hit 那一格（ffmpeg 從 ${REF} 抽）、右邊我們的，同高並排。
+    打開並排圖誠實比較：主體大小、畫面密度、光影、色彩衝擊、情緒。**我們的明顯比較弱就繼續改**（加密度、加光、放大主體、改構圖），不要交出比參考片弱的關鍵畫面。
+    在 plan.peaks[].key_frame_note 寫一句自評（哪裡已經贏、哪裡還輸）。使用者核准企劃時會先看這幾張。
+-4. 照 plan.style_frames 其餘項目渲染 2–3 張 out/check/style_*.jpg（用真正的角色與素材），和對應參考鏡頭並排看，到水準才交出。
++4. 照 plan.style_frames 其餘項目渲染 ${p.shortFilm ? '1' : '2–3'} 張 out/check/style_*.jpg（用真正的角色與素材），和對應參考鏡頭並排看，到水準才交出。
+ 5. 更新 plan.json（style_frames：key_*_vs_ref.jpg 放最前面；assets）與 STORYBOARD.md；鏡頭內容除非必要不要改。
+ ${WOW}
+ ${EYE(p)}`,
+@@ -226,6 +284,7 @@ ${ENGINE(p)}
+    - 高潮音效：plan.peaks 的 sound（爆點前的安靜或抽空、蓄力上升音、落在 hit_s 的撞擊／音樂重拍）在共用混音裡先放好。
+    每個鏡頭各自一個檔案（painted-animation：src/scenes/<shot>.js；hyperframes：compositions/<shot>.html），總檔先把全部鏡頭的引用都掛好，
+    讓製作 agent 只需要改自己的鏡頭檔，不會互相衝突。
++${p.shortFilm ? '   短片快速線：只建 plan 會用到的 set／prop／FX，不要建完整素材庫；字幕、片尾與混音仍要做。' : ''}
+ 1b. **運鏡與時間寫成 Motion Score**（docs/COMPILER.md 第 2 階段；鏡頭檔不再手寫運鏡與寫死的秒數）：
+    - python ${SKILL}/scripts/motion_score.py from-ref ${p.dir} → build/score/（film.json + shots/<shot>.json）：每鏡的運鏡從參考片對應鏡頭**實測轉移**
+      （同樣的時長、量、擬合出的緩動；from_ref 記錄來源）。
+@@ -252,7 +311,7 @@ ${ENGINE(p)}
+    { "cast_sheet": "out/check/cast/sheet.jpg",
+      "characters": [ { "id": "dou", "name": "豆豆", "file": "build/assets/cast/dou.js", "sheet": "out/check/cast/sheet_dou.jpg", "render": "重新輸出這張設定圖的指令" } ],
+      "rig_files": ["build/assets/rig.js"],
+-     "chunks": [ { "id": "C1", "shots": ["S1","S2","S3"] }, ... ],   ← 依敘事段落把鏡頭分成 ${p.config.builders} 段左右（鏡頭少就少分幾段），每段 1–4 鏡；連續動作、跨鏡接縫多的鏡頭放同一段
++     "chunks": [ { "id": "C1", "shots": ["S1","S2","S3"] }, ... ],   ← ${p.shortFilm ? '短片快速線：每個 chunk 只放 1 鏡，讓多個 builder 同時做完' : '依敘事段落把鏡頭分成 ' + p.config.builders + ' 段左右（鏡頭少就少分幾段），每段 1–4 鏡；連續動作、跨鏡接縫多的鏡頭放同一段'}
+      "shot_files": { "S1": "build/src/scenes/S1.js", ... },
+      "prerender": { "cwd": "build", "cmd": "node render.mjs --frames --range={start}:{end} --workers=2" },   ← 有快取的逐格引擎（render.mjs --frames）才寫；系統會在每段通過審查後自動在背景先渲染那段的正式影格，組裝時只剩改過的鏡頭要重渲
+      "how_to_preview": "製作 agent 怎麼渲染自己鏡頭的 stills 與 strip（指令；HyperFrames 專案用 hf_frames.py 包一層，鏡頭內時間換算成全片時間，一次輸出 sheet／strip／裁切）", "how_to_render": "…", "shared_readonly": ["…"] }`,
+@@ -293,6 +352,7 @@ ${ENGINE(p)}
+ - 角色審查留下的 polish 項目（out/check/cast/review*.json 裡 severity 是 polish 的）如果出現在你的鏡頭裡，順手在鏡頭檔處理掉（例如那一鏡把手型換掉），共用檔不要改。
+ - 其他段落已經通過審查的話（out/check/shots/*.review.json 裡 pass 的鏡頭），先打開它們的 *_sheet.jpg 看一次：線寬、配色、角色大小、字幕樣式、鏡頭節奏跟它們一致，整支片才像同一個人做的。
+ - 同時有好幾個製作 agent 在渲染：預覽只渲染需要的幾格（stills/strip），不要反覆整段渲染，也不要開大量平行 worker。
++${p.shortFilm ? '- 短片快速線：這個分段只有 1 鏡；最多 2 張 stills + 1 個 12fps strip，不要做與本鏡無關的姿勢、不要逐格大圖、不要整段渲染。' : ''}
+ - 只改自己的鏡頭檔；共用檔（角色、配色、總檔）唯讀，發現共用檔有問題寫進 out/check/shots/${p.chunk.id}.done.json 的 notes，不要改。
+ - 角色一律呼叫共用角色定義，造型、比例、配色和設定圖一致；不准在鏡頭裡自己畫手臂、手、身體。
+ - **運鏡一律從 Motion Score 取**（production.json 的 score）：canvas 引擎 \`const c = Score.cam('S3', t); camBegin(c.x, c.y, c.zoom, c.rot)\`；
+diff --git a/app/server/short.test.ts b/app/server/short.test.ts
+new file mode 100644
+index 0000000..0537354
+--- /dev/null
++++ b/app/server/short.test.ts
+@@ -0,0 +1,34 @@
++import assert from 'node:assert/strict';
++import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
++import { tmpdir } from 'node:os';
++import { join } from 'node:path';
++import { test } from 'node:test';
++
++const TMP = mkdtempSync(join(tmpdir(), 'reelmimic-short-'));
++process.env.REELMIMIC_PROJECTS = TMP;
++const { chunkRounds, isShortFilm, planDuration, shortCast } = await import('./short.ts');
++
++function project(id: string, seconds: number | null) {
++  const d = join(TMP, id);
++  mkdirSync(d, { recursive: true });
++  writeFileSync(join(d, 'plan.json'), JSON.stringify(seconds == null ? {} : { format: { duration_s: seconds } }));
++  return id;
++}
++
++test('a 10 second plan is a short film', () => {
++  assert.equal(planDuration(project('s10', 10)), 10);
++  assert.equal(isShortFilm('s10'), true);
++  assert.equal(shortCast('s10'), true);
++  assert.equal(chunkRounds('s10', 2), 2);
++});
++
++test('a 30 second plan keeps the normal lane', () => {
++  project('s30', 30);
++  assert.equal(isShortFilm('s30'), false);
++  assert.equal(chunkRounds('s30', 2), 2);
++});
++
++test('a missing duration is not treated as short', () => {
++  project('unknown', null);
++  assert.equal(isShortFilm('unknown'), false);
++});
+diff --git a/app/server/short.ts b/app/server/short.ts
+new file mode 100644
+index 0000000..1b82411
+--- /dev/null
++++ b/app/server/short.ts
+@@ -0,0 +1,31 @@
++// Short-film fast lane. A 10 s film should not run the full 30–60 s production
++// shape: one combined cast review, one shot per builder, and smaller pre-production
++// sheets. The lane is automatic for <=15 s and can be disabled with SHORT_LANE=0.
++import { join } from 'node:path';
++import { dirOf, readJSON } from './store.ts';
++
++export const SHORT_LANE = process.env.SHORT_LANE !== '0';
++export const SHORT_MAX_S = +(process.env.SHORT_MAX_S || 15);
++
++export function planDuration(id: string): number {
++  const plan = readJSON<Record<string, unknown>>(join(dirOf(id), 'plan.json')) || {};
++  const format = (plan.format || {}) as Record<string, unknown>;
++  const raw = format.duration_s ?? plan.duration_s ?? plan.duration ?? plan.length_s;
++  const n = Number(raw);
++  return Number.isFinite(n) && n > 0 ? n : 0;
++}
++
++export function isShortFilm(id: string): boolean {
++  const d = planDuration(id);
++  return SHORT_LANE && d > 0 && d <= SHORT_MAX_S;
++}
++
++/** Fast lane uses one combined cast review instead of per-character + line-up. */
++export function shortCast(id: string): boolean {
++  return isShortFilm(id);
++}
++
++/** One fix round for a short: two reviews, so the first blocker list is acted on. */
++export function chunkRounds(id: string, configured: number): number {
++  return isShortFilm(id) ? 2 : configured;
++}
 diff --git a/app/server/style.test.ts b/app/server/style.test.ts
 new file mode 100644
 index 0000000..65097d2
@@ -919,28 +1133,29 @@ index 0000000..eafd4b2
 +  return STYLE_PRESETS.map((p) => `${p.id}: ${p.label} (${p.labelEn})`).join('; ');
 +}
 diff --git a/app/server/turn.ts b/app/server/turn.ts
-index f4b5d86..0208968 100644
+index f4b5d86..a29ea26 100644
 --- a/app/server/turn.ts
 +++ b/app/server/turn.ts
-@@ -6,6 +6,7 @@ import { runAgent, type AgentResult } from './agents/index.ts';
+@@ -6,6 +6,8 @@ import { runAgent, type AgentResult } from './agents/index.ts';
  import { checkFile } from './contract.ts';
  import { prompts as bootPrompts } from './prompts.ts';
  import { signalOf } from './runner.ts';
 +import { stylePresetOf } from './style.ts';
++import { isShortFilm } from './short.ts';
  import { CANCELLED, CONFIG, L, ROOT, chat, dirOf, listFiles, load, log, mtime, qualityOf, readText, setStage, update } from './store.ts';
  import type { Stage } from '../shared/types.ts';
  import type { Phase, Prompts, StepVars } from './types.ts';
-@@ -52,7 +53,7 @@ export async function turn<P extends Phase>(id: string, phase: P, vars: StepVars
+@@ -52,7 +54,7 @@ export async function turn<P extends Phase>(id: string, phase: P, vars: StepVars
    const timeoutSignal = TURN_TIMEOUT_MS > 0 ? AbortSignal.timeout(TURN_TIMEOUT_MS) : new AbortController().signal;
    const signal = AbortSignal.any([userSignal, timeoutSignal]);
    const timedOut = () => timeoutSignal.aborted && !userSignal.aborted;
 -  const p = { dir: relative(ROOT, d).replace(/\\/g, '/'), brief: readText(join(d, 'brief.md')) || '', inputs: listFiles(id, 'inputs', /./), config: CONFIG, lang: j.lang || 'zh-TW', quality: qualityOf(j), ...vars };
-+  const p = { dir: relative(ROOT, d).replace(/\\/g, '/'), brief: readText(join(d, 'brief.md')) || '', inputs: listFiles(id, 'inputs', /./), config: CONFIG, lang: j.lang || 'zh-TW', quality: qualityOf(j), stylePreset: stylePresetOf(j), ...vars };
++  const p = { dir: relative(ROOT, d).replace(/\\/g, '/'), brief: readText(join(d, 'brief.md')) || '', inputs: listFiles(id, 'inputs', /./), config: CONFIG, lang: j.lang || 'zh-TW', quality: qualityOf(j), stylePreset: stylePresetOf(j), shortFilm: isShortFilm(id), ...vars };
    const before = must.map((f) => mtime(join(d, f)));
    const sid = session === 'fresh' ? undefined : session === 'director' ? j.sessionId : (j.sessions || {})[session];
    const label = who || (session === 'fresh' ? 'reviewer' : session);
 diff --git a/app/server/types.ts b/app/server/types.ts
-index 9098dfc..53b8358 100644
+index 9098dfc..d05aed0 100644
 --- a/app/server/types.ts
 +++ b/app/server/types.ts
 @@ -1,5 +1,5 @@
@@ -955,7 +1170,7 @@ index 9098dfc..53b8358 100644
  
  // Every prompt gets these…
 -export interface BaseVars { dir: string; brief: string; inputs: string[]; config: Config; lang: Lang; quality: Quality }
-+export interface BaseVars { dir: string; brief: string; inputs: string[]; config: Config; lang: Lang; quality: Quality; stylePreset: StylePresetId }
++export interface BaseVars { dir: string; brief: string; inputs: string[]; config: Config; lang: Lang; quality: Quality; stylePreset: StylePresetId; shortFilm: boolean }
  // …plus the variables of its own step.
  export interface StepVars {
    style: NoVars;
@@ -1337,14 +1552,80 @@ index 0000000..a25e4ab
 +The pipeline generates **plates**, then rig-c animates them; it does not generate
 +every frame.
 diff --git a/docs/EXTENDING.md b/docs/EXTENDING.md
-index b58f3d0..3822596 100644
+index b58f3d0..8095ddf 100644
 --- a/docs/EXTENDING.md
 +++ b/docs/EXTENDING.md
-@@ -9,6 +9,7 @@ Extension points, from shallow to deep:
+@@ -9,6 +9,8 @@ Extension points, from shallow to deep:
  | Add a video style | `.claude/skills/video-clone/styles/<name>.md` | No |
  | Add a production engine (a new drawing / rendering method) | `.claude/skills/<engine>/` (an ordinary agent skill) | No |
  | Add skeletal 2D characters (walk/talk from one rig) | `.claude/skills/rigged-2d/` + `build/rig/` (see [RIGGING.md](RIGGING.md)) | No |
 +| Add or change an art direction | `app/shared/types.ts` + `styles/presets/` (see [ART-DIRECTION.md](ART-DIRECTION.md)) | Small |
++| Tune short-film speed | `app/server/short.ts` + `docs/FAST-LANE.md` | Small |
  | Change how an agent handles a step | `app/server/prompts.ts` | Text only, applies on the next turn |
  | Give agents a new tool | `.claude/skills/video-clone/scripts/` | Write the script, then mention it in a prompt / SKILL.md |
  | Plug in another AI director (a new agent CLI) | `app/server/agents/index.ts` | Yes |
+diff --git a/docs/FAST-LANE.md b/docs/FAST-LANE.md
+new file mode 100644
+index 0000000..40facee
+--- /dev/null
++++ b/docs/FAST-LANE.md
+@@ -0,0 +1,59 @@
++# Short-film fast lane
++
++Measured on the `Paper Crane` 10 s project before this change:
++
++| Block | Time |
++|---|---:|
++| Cast gate (pre-cast + per-character reviews + fixes + line-up) | ~5 h |
++| Shot building / reviews | ~3.6 h |
++| Plan-frame polish | ~1 h |
++| Setup + planning + assembly | ~1.7 h |
++| **Total recorded agent time** | **~11.3 h** (13 h wall clock) |
++
++The problem was not the Flash model. It was running a 30–60 s production shape
++on a 10 s film: two cast reviews per character, a line-up review, multi-shot
++builder chunks, and three style frames.
++
++## What the lane changes
++
++For a plan with `format.duration_s <= 15`:
++
++1. **One combined cast review** instead of per-character review + line-up.
++   One director fix turn, then one re-review.
++2. **One shot per builder chunk**, so a builder cannot spend 45 minutes on two
++   shots. Five shots means five parallel builders.
++3. **Smaller pre-production sheets**: 3 expressions and 2 poses per character,
++   no full turnaround.
++4. **One key-vs-reference frame + one style frame**, not three.
++5. **One fix round per chunk** for short films (review → fix → review), not three.
++6. **Smaller setup**: only the sets/props/FX the plan uses.
++
++The normal lane is unchanged for films longer than 15 s.
++
++## Expected result
++
++The target is **2–3 hours** for a 10 s film, down from 13 hours. The exact time
++still depends on how many blockers the cast and shots produce.
++
++This is a scope cut, not a quality switch:
++
++- Cast consistency is still reviewed, just once as a combined sheet.
++- Every shot still gets an independent review.
++- The final review still sees the whole film.
++- The shot-level review is now the safety net for cast issues.
++
++## Disable it
++
++```text
++SHORT_LANE=0
++```
++
++Then restart ReelMimic. The full 30–60 s shape returns.
++
++## What is not solved
++
++- Pre-cast still draws two character files; that is the largest remaining fixed
++  cost.
++- A 45-minute agent turn cap is still the per-turn safety limit.
++- If the cast sheet is fundamentally weak, one combined review will not fix it;
++  the shot review or final review will catch it later.
