@@ -50,16 +50,30 @@ Open <http://localhost:4318>. In the composer, click **Art** and choose:
 - Cinematic anime cel
 - Painterly storybook
 - Graphic novel / poster
+- Minecraft 3D
 - Auto from reference (old behaviour)
 
 The choice is locked into `style/STYLE_BIBLE.md` and `layout/shotcards.json`
+
+## 4. Create without a reference
+
+You do not need to paste a video:
+
+1. Click **Prompt only** in the composer.
+2. Write the story.
+3. Pick **10 / 15 / 30 / 60 s**.
+4. Pick **Art** (Auto is disabled in this mode).
+5. Start.
+
+For Minecraft, choose **Minecraft 3D**. See
+[docs/prompt-only.md](docs/prompt-only.md).
 before the plan is written.
 
 ReelMimic needs an agent runtime: Claude Code, Codex, or OpenCode (the patch in
 this repo adds OpenCode). It uses your account's usage. A 30–60 s film takes
 roughly 1–3.5 hours.
 
-## 4. Toonflow reference
+## 5. Toonflow reference
 
 Toonflow is not vendored. Clone it if you want to compare script-to-video:
 

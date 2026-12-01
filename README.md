@@ -56,6 +56,7 @@ language comes from a locked art-direction preset, not from the agent guessing.
 | Jaw track from Rhubarb cues | ✅ Works via `rigged-2d` |
 | Three locked art directions | ✅ Works — cinematic anime, painterly storybook, graphic novel |
 | Minecraft-style 3D (Three.js) | ✅ Works — [demo](minecraft-demo/README.md) |
+| Prompt-only projects (no reference video) | ✅ Works — brief + style + length |
 | Layout shot cards + composition gate | ✅ Works |
 | Short-film fast lane (≤15 s) | ✅ Works — target 2–3 h for 10 s |
 | OpenCode director (DeepSeek V4.1 Flash) | ✅ Works via local patch |
@@ -148,6 +149,7 @@ docs/
   ART-PIPELINE.md              art directions, GPU plates, layout
   FAST-LANE.md                 why a 10 s film took 13 h and what changed
   minecraft-3d.md               blocky 3D style, repos, render
+  prompt-only.md                brief + style + length, no reference
   skills.md                    vendored skills, licences, compatibility
   setup.md                     install and run
   roadmap.md                   what to build next
