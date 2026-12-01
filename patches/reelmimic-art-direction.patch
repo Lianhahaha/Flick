@@ -1,7 +1,7 @@
 From 4009167e836f7af3ea5a7ba287cdb2a58fe6ca36 Mon Sep 17 00:00:00 2001
 From: Lianhahaha <itsmecalcheese@gmail.com>
 Date: Sun, 29 Nov 2026 13:09:47 +0800
-Subject: [PATCH 01/34] feat(style): add art-direction presets and project
+Subject: [PATCH 01/39] feat(style): add art-direction presets and project
  field
 
 ---
@@ -250,7 +250,7 @@ index 100bbbd..b4a3f2e 100644
 From 3c8c0f0b9ccabb69af5e1cf5e7bc2796dfc4124f Mon Sep 17 00:00:00 2001
 From: Lianhahaha <itsmecalcheese@gmail.com>
 Date: Sun, 29 Nov 2026 13:11:29 +0800
-Subject: [PATCH 02/34] feat(web): add the art-direction picker
+Subject: [PATCH 02/39] feat(web): add the art-direction picker
 
 ---
  app/web/src/App.tsx    | 35 ++++++++++++++++++++++++++++-------
@@ -372,7 +372,7 @@ index 80ea216..40e8ace 100644
 From aa56c64637c2534ff3c0be242caa3e89cbf62660 Mon Sep 17 00:00:00 2001
 From: Lianhahaha <itsmecalcheese@gmail.com>
 Date: Sun, 29 Nov 2026 13:14:44 +0800
-Subject: [PATCH 03/34] feat(style): lock art direction and add layout cards
+Subject: [PATCH 03/39] feat(style): lock art direction and add layout cards
 
 ---
  .../video-clone/scripts/layout_check.py       | 106 ++++++++++++++++++
@@ -874,7 +874,7 @@ index 32b6dc0..3b64263 100644
 From be2b4eeef9f006b823fd8e65d33159766443c0f2 Mon Sep 17 00:00:00 2001
 From: Lianhahaha <itsmecalcheese@gmail.com>
 Date: Sun, 29 Nov 2026 13:14:44 +0800
-Subject: [PATCH 04/34] test(style): cover presets and layout schema
+Subject: [PATCH 04/39] test(style): cover presets and layout schema
 
 ---
  app/server/style.test.ts | 40 ++++++++++++++++++++++++++++++++++++++++
@@ -934,7 +934,7 @@ index 0000000..611fe42
 From 85cf252c4d0c7cf16c7542af695ac46816401930 Mon Sep 17 00:00:00 2001
 From: Lianhahaha <itsmecalcheese@gmail.com>
 Date: Sun, 29 Nov 2026 13:16:29 +0800
-Subject: [PATCH 05/34] feat(anime-cel): add cinematic, painterly, and
+Subject: [PATCH 05/39] feat(anime-cel): add cinematic, painterly, and
  graphic-novel finishes
 
 ---
@@ -1075,7 +1075,7 @@ index 84ab29b..e31695a 100644
 From 8301d9d1ac8d3a1814a6b09d797a74b2c61c42b0 Mon Sep 17 00:00:00 2001
 From: Lianhahaha <itsmecalcheese@gmail.com>
 Date: Sun, 29 Nov 2026 13:18:29 +0800
-Subject: [PATCH 06/34] feat(web): show the locked art direction on the project
+Subject: [PATCH 06/39] feat(web): show the locked art direction on the project
  page
 
 ---
@@ -1110,7 +1110,7 @@ index 3c41d58..7fe4110 100644
 From c7c7ff0da59b25d0ace5f9796f031083a2497e22 Mon Sep 17 00:00:00 2001
 From: Lianhahaha <itsmecalcheese@gmail.com>
 Date: Sun, 29 Nov 2026 13:18:29 +0800
-Subject: [PATCH 07/34] docs: document art directions and the finish pass
+Subject: [PATCH 07/39] docs: document art directions and the finish pass
 
 ---
  .claude/skills/anime-cel/SKILL.md |  8 ++++
@@ -1237,7 +1237,7 @@ index b58f3d0..3822596 100644
 From b309de73cd23fa077d2a802aed01e4f3efc9fe79 Mon Sep 17 00:00:00 2001
 From: Lianhahaha <itsmecalcheese@gmail.com>
 Date: Sun, 29 Nov 2026 13:26:53 +0800
-Subject: [PATCH 08/34] style(web): localize the art picker note
+Subject: [PATCH 08/39] style(web): localize the art picker note
 
 ---
  app/web/src/App.tsx | 4 ++--
@@ -1272,7 +1272,7 @@ index d564c61..f89037b 100644
 From 6828f209470b089868cd15e2d8331eaaf4a98d7b Mon Sep 17 00:00:00 2001
 From: Lianhahaha <itsmecalcheese@gmail.com>
 Date: Sun, 29 Nov 2026 13:31:23 +0800
-Subject: [PATCH 09/34] test(style): write the new style outputs in the fixture
+Subject: [PATCH 09/39] test(style): write the new style outputs in the fixture
 
 ---
  app/server/pipeline.test.ts | 8 +++++++-
@@ -1304,7 +1304,7 @@ index 63cee60..11373a3 100644
 From 17d847fd211c911511a197796375b67066ef64ae Mon Sep 17 00:00:00 2001
 From: Lianhahaha <itsmecalcheese@gmail.com>
 Date: Sun, 29 Nov 2026 13:32:53 +0800
-Subject: [PATCH 10/34] feat(style): enforce preset proportions in review
+Subject: [PATCH 10/39] feat(style): enforce preset proportions in review
 
 ---
  app/server/prompts.ts | 16 ++++++++++++++++
@@ -1347,7 +1347,7 @@ index 3b64263..d8cf0f6 100644
 From 4b472967db2c7e2d4858f83debb418c7ef0e166a Mon Sep 17 00:00:00 2001
 From: Lianhahaha <itsmecalcheese@gmail.com>
 Date: Sun, 29 Nov 2026 13:33:32 +0800
-Subject: [PATCH 11/34] docs: link the art-direction guide
+Subject: [PATCH 11/39] docs: link the art-direction guide
 
 ---
  README.md | 1 +
@@ -1372,7 +1372,7 @@ index 62c4ddb..b4e0c94 100644
 From add6ad61428101e923e45fa14ee09d95c9ccabbe Mon Sep 17 00:00:00 2001
 From: Lianhahaha <itsmecalcheese@gmail.com>
 Date: Sun, 29 Nov 2026 13:34:39 +0800
-Subject: [PATCH 12/34] fix(style): scale the layout card count to the film
+Subject: [PATCH 12/39] fix(style): scale the layout card count to the film
  length
 
 ---
@@ -1399,7 +1399,7 @@ index d8cf0f6..c4f8763 100644
 From 0537ebbd2322adffc542b9e16e7d0551bddeef7e Mon Sep 17 00:00:00 2001
 From: Lianhahaha <itsmecalcheese@gmail.com>
 Date: Sun, 29 Nov 2026 13:37:14 +0800
-Subject: [PATCH 13/34] feat(art): require provenance for generated plates
+Subject: [PATCH 13/39] feat(art): require provenance for generated plates
 
 ---
  app/server/contract.ts   |  6 ++++++
@@ -1500,7 +1500,7 @@ index 56cd6c6..a25e4ab 100644
 From 204b545148ee1225349f9b99d096d83da7de85b1 Mon Sep 17 00:00:00 2001
 From: Lianhahaha <itsmecalcheese@gmail.com>
 Date: Sun, 29 Nov 2026 13:45:31 +0800
-Subject: [PATCH 14/34] chore(licenses): note the GPU art tools are not bundled
+Subject: [PATCH 14/39] chore(licenses): note the GPU art tools are not bundled
 
 ---
  THIRD_PARTY_NOTICES.md | 1 +
@@ -1525,7 +1525,7 @@ index 8fd1c99..20d3ba5 100644
 From 5f2eb31047b48857d0b7fbb46bdf865571f15abf Mon Sep 17 00:00:00 2001
 From: Lianhahaha <itsmecalcheese@gmail.com>
 Date: Sun, 29 Nov 2026 13:58:11 +0800
-Subject: [PATCH 15/34] fix(web): label the art picker in English
+Subject: [PATCH 15/39] fix(web): label the art picker in English
 
 ---
  app/web/src/App.tsx | 2 +-
@@ -1551,7 +1551,7 @@ index f89037b..1e1faed 100644
 From 4c34eaa07697d03beaea79a26342b93db935501b Mon Sep 17 00:00:00 2001
 From: Lianhahaha <itsmecalcheese@gmail.com>
 Date: Sun, 29 Nov 2026 14:27:56 +0800
-Subject: [PATCH 16/34] fix(web): show the English style name on project pages
+Subject: [PATCH 16/39] fix(web): show the English style name on project pages
 
 ---
  app/web/src/Project.tsx | 2 +-
@@ -1577,7 +1577,7 @@ index 7fe4110..a966704 100644
 From dfebba00e9193ef7cf43ef78b6e387091532f377 Mon Sep 17 00:00:00 2001
 From: Lianhahaha <itsmecalcheese@gmail.com>
 Date: Sun, 29 Nov 2026 14:39:27 +0800
-Subject: [PATCH 17/34] fix(web): default the custom API model to
+Subject: [PATCH 17/39] fix(web): default the custom API model to
  deepseek-flash
 
 ---
@@ -1613,7 +1613,7 @@ index 1e1faed..b3df68a 100644
 From a708becfdaad8b8e70aa6c7f4b78f0f2d882de9c Mon Sep 17 00:00:00 2001
 From: Lianhahaha <itsmecalcheese@gmail.com>
 Date: Sun, 29 Nov 2026 15:00:25 +0800
-Subject: [PATCH 18/34] fix(api): reject OpenCode keys on the DeepSeek endpoint
+Subject: [PATCH 18/39] fix(api): reject OpenCode keys on the DeepSeek endpoint
 
 ---
  app/server/custom-api.test.ts | 17 +++++++++++++++++
@@ -1685,7 +1685,7 @@ index b7af146..1f560d3 100644
 From ff23498dca734df1f8b14013df58e52960f8cb13 Mon Sep 17 00:00:00 2001
 From: Lianhahaha <itsmecalcheese@gmail.com>
 Date: Sun, 29 Nov 2026 16:16:35 +0800
-Subject: [PATCH 19/34] feat(web): show stage ETA and last-output clock
+Subject: [PATCH 19/39] feat(web): show stage ETA and last-output clock
 
 ---
  app/web/src/Project.tsx | 24 +++++++++++++++++++++++-
@@ -1759,7 +1759,7 @@ index 40e8ace..19cee30 100644
 From ccb5c1b008fae45e891d5732d6502fde93e5161d Mon Sep 17 00:00:00 2001
 From: Lianhahaha <itsmecalcheese@gmail.com>
 Date: Sun, 29 Nov 2026 16:20:08 +0800
-Subject: [PATCH 20/34] feat(web): show remaining minutes in the live banner
+Subject: [PATCH 20/39] feat(web): show remaining minutes in the live banner
 
 ---
  app/web/src/Project.tsx | 2 +-
@@ -1785,7 +1785,7 @@ index b607f9c..75e1ff6 100644
 From cac1e050af1ac3f49c8c29dcaddcaee6885d24f4 Mon Sep 17 00:00:00 2001
 From: Lianhahaha <itsmecalcheese@gmail.com>
 Date: Sun, 29 Nov 2026 16:43:35 +0800
-Subject: [PATCH 21/34] feat(web): show the 45-minute turn cap countdown
+Subject: [PATCH 21/39] feat(web): show the 45-minute turn cap countdown
 
 ---
  app/web/src/Project.tsx | 4 ++++
@@ -1831,7 +1831,7 @@ index 19cee30..d3a8c0e 100644
 From 4cbcb838639a251982b05c6ce30c8e566dfe7424 Mon Sep 17 00:00:00 2001
 From: Lianhahaha <itsmecalcheese@gmail.com>
 Date: Sun, 29 Nov 2026 18:05:24 +0800
-Subject: [PATCH 22/34] feat(web): split the production ETA by phase
+Subject: [PATCH 22/39] feat(web): split the production ETA by phase
 
 ---
  app/web/src/Project.tsx | 6 ++++++
@@ -1861,7 +1861,7 @@ index ce54a70..16408b6 100644
 From 51c92225ea1ba1b5c44457a0cdeb0feb562110ab Mon Sep 17 00:00:00 2001
 From: Lianhahaha <itsmecalcheese@gmail.com>
 Date: Sun, 29 Nov 2026 20:39:50 +0800
-Subject: [PATCH 23/34] fix(web): count the cap from the current agent turn
+Subject: [PATCH 23/39] fix(web): count the cap from the current agent turn
 
 ---
  app/web/src/Project.tsx | 10 ++++++----
@@ -1916,7 +1916,7 @@ index d3a8c0e..19664c7 100644
 From b44235b1f944ca3c0f4e13b1553cc3ccd842c410 Mon Sep 17 00:00:00 2001
 From: Lianhahaha <itsmecalcheese@gmail.com>
 Date: Mon, 30 Nov 2026 20:36:56 +0800
-Subject: [PATCH 24/34] feat(short): add a fast lane and one shot per builder
+Subject: [PATCH 24/39] feat(short): add a fast lane and one shot per builder
 
 ---
  app/server/pipeline.test.ts |  2 +-
@@ -2094,7 +2094,7 @@ index 53b8358..d05aed0 100644
 From 360e18ea023125fd30c9c32df83c023ff755187e Mon Sep 17 00:00:00 2001
 From: Lianhahaha <itsmecalcheese@gmail.com>
 Date: Mon, 30 Nov 2026 20:37:14 +0800
-Subject: [PATCH 25/34] feat(cast): use one combined review for short films
+Subject: [PATCH 25/39] feat(cast): use one combined review for short films
 
 ---
  app/server/cast.ts | 5 ++++-
@@ -2137,7 +2137,7 @@ index 8bff76c..45c727f 100644
 From bb7fb11b2c1d2564692622978ca38ea936e47176 Mon Sep 17 00:00:00 2001
 From: Lianhahaha <itsmecalcheese@gmail.com>
 Date: Mon, 30 Nov 2026 20:37:29 +0800
-Subject: [PATCH 26/34] feat(prompts): cut short-film pre-production scope
+Subject: [PATCH 26/39] feat(prompts): cut short-film pre-production scope
 
 ---
  app/server/prompts.ts | 11 +++++++----
@@ -2214,7 +2214,7 @@ index 5e2a93a..4028813 100644
 From 070924425c849c9cfac81440a387b8f511d7129b Mon Sep 17 00:00:00 2001
 From: Lianhahaha <itsmecalcheese@gmail.com>
 Date: Mon, 30 Nov 2026 20:39:50 +0800
-Subject: [PATCH 27/34] docs: explain the short-film fast lane
+Subject: [PATCH 27/39] docs: explain the short-film fast lane
 
 ---
  README.md         |  1 +
@@ -2319,7 +2319,7 @@ index 0000000..6c88c11
 From 4cce5113ff53739e9c77b117804e558b417c3c3b Mon Sep 17 00:00:00 2001
 From: Lianhahaha <itsmecalcheese@gmail.com>
 Date: Mon, 30 Nov 2026 20:41:29 +0800
-Subject: [PATCH 28/34] perf(preprod): reuse short-film cast art on retry
+Subject: [PATCH 28/39] perf(preprod): reuse short-film cast art on retry
 
 ---
  app/server/preprod.ts | 9 ++++++++-
@@ -2361,7 +2361,7 @@ index bce1da7..ac7deec 100644
 From 2a0dee981d48aa2b7ee7535181bbd7c2ce1865b8 Mon Sep 17 00:00:00 2001
 From: Lianhahaha <itsmecalcheese@gmail.com>
 Date: Mon, 30 Nov 2026 20:43:37 +0800
-Subject: [PATCH 29/34] fix(short): keep one shot-fix round before accepting
+Subject: [PATCH 29/39] fix(short): keep one shot-fix round before accepting
 
 ---
  app/server/short.test.ts | 2 +-
@@ -2416,7 +2416,7 @@ index 6c88c11..40facee 100644
 From aa938bd6da07814d9704635edbd6252466b0f5d7 Mon Sep 17 00:00:00 2001
 From: Lianhahaha <itsmecalcheese@gmail.com>
 Date: Mon, 30 Nov 2026 20:51:38 +0800
-Subject: [PATCH 30/34] fix(short): parse duration strings like 10s
+Subject: [PATCH 30/39] fix(short): parse duration strings like 10s
 
 ---
  app/server/short.test.ts | 8 ++++++++
@@ -2462,7 +2462,7 @@ index 1b82411..7c440a6 100644
 From 06610e1fcec8992eb68ee8211bd3e8085ec026bf Mon Sep 17 00:00:00 2001
 From: Lianhahaha <itsmecalcheese@gmail.com>
 Date: Tue, 1 Dec 2026 18:24:04 +0800
-Subject: [PATCH 31/34] feat(style): add the Minecraft 3D preset
+Subject: [PATCH 31/39] feat(style): add the Minecraft 3D preset
 
 ---
  .../skills/video-clone/styles/minecraft-3d.md | 30 +++++++++++++
@@ -2583,7 +2583,7 @@ index b4a3f2e..14a47ec 100644
 From addc0fba6e9f709882a04cb1f96c35f0509ee97b Mon Sep 17 00:00:00 2001
 From: Lianhahaha <itsmecalcheese@gmail.com>
 Date: Tue, 1 Dec 2026 18:24:24 +0800
-Subject: [PATCH 32/34] feat(skill): add the Minecraft 3D HyperFrames template
+Subject: [PATCH 32/39] feat(skill): add the Minecraft 3D HyperFrames template
 
 ---
  .claude/skills/minecraft-3d/SKILL.md          |  91 +++++++++++++
@@ -2857,7 +2857,7 @@ index 0000000..75a773f
 From e7eb0670dd2ea43b2f27c390f944e2c93b179692 Mon Sep 17 00:00:00 2001
 From: Lianhahaha <itsmecalcheese@gmail.com>
 Date: Tue, 1 Dec 2026 18:24:43 +0800
-Subject: [PATCH 33/34] feat(router): allow Minecraft 3D as the 3D exception
+Subject: [PATCH 33/39] feat(router): allow Minecraft 3D as the 3D exception
 
 ---
  .claude/harness/rules.mts           | 2 +-
@@ -2973,7 +2973,7 @@ index 3576eac..321d6e0 100644
 From 1418ab98764da44837313bea00fe55283a0a8155 Mon Sep 17 00:00:00 2001
 From: Lianhahaha <itsmecalcheese@gmail.com>
 Date: Tue, 1 Dec 2026 18:36:16 +0800
-Subject: [PATCH 34/34] test(style): cover the Minecraft 3D preset
+Subject: [PATCH 34/39] test(style): cover the Minecraft 3D preset
 
 ---
  app/server/style.test.ts | 2 ++
@@ -2992,6 +2992,588 @@ index 65097d2..16fd3a0 100644
    assert.equal(isStylePreset('anime-cel'), false);
  });
  
+-- 
+2.54.0.windows.1
+
+
+From c41b1000aa6f911a6f57342e5d69375262eb0b92 Mon Sep 17 00:00:00 2001
+From: Lianhahaha <itsmecalcheese@gmail.com>
+Date: Tue, 1 Dec 2026 19:07:48 +0800
+Subject: [PATCH 35/39] feat(prompt): add prompt-only projects and duration
+
+---
+ app/server/index.ts         | 14 +++++++++-----
+ app/server/jobs.ts          |  6 +++---
+ app/server/pipeline.test.ts |  2 +-
+ app/server/turn.ts          |  2 +-
+ app/server/types.ts         |  2 +-
+ app/shared/types.ts         |  3 ++-
+ 6 files changed, 17 insertions(+), 12 deletions(-)
+
+diff --git a/app/server/index.ts b/app/server/index.ts
+index bf0b529..b8c15f8 100644
+--- a/app/server/index.ts
++++ b/app/server/index.ts
+@@ -68,11 +68,12 @@ app.get('/api/rig', (req, res) => {
+ });
+ app.get('/api/projects', (req, res) => res.json(J.listJobs()));
+ 
+-// New project: a reference (file upload or URL) + brief + agent, optional music / assets / lyrics files.
++// New project: a reference (file/URL) or prompt-only mode + brief + agent + style preset.
+ app.post('/api/projects', upload.fields([{ name: 'reference', maxCount: 1 }, { name: 'inputs', maxCount: 20 }]), (req, res) => {
+   const { url, brief = '', agent = 'claude', title } = req.body, lang = ['zh-TW', 'en', 'zh-CN'].includes(req.body.lang) ? req.body.lang : 'zh-TW';
+   const files = req.files as Record<string, Upload[]> | undefined, ref = files?.reference?.[0];
+-  if (!ref && !isUrl(url)) return res.status(400).json({ error: '請上傳參考影片或貼上影片連結' });
++  const promptOnly = req.body.mode === 'prompt' || req.body.promptOnly === '1';
++  if (!ref && !isUrl(url) && !promptOnly) return res.status(400).json({ error: '請上傳參考影片、貼上影片連結，或選 Prompt only' });
+   if (ref && !J.isVideoName(ref.originalname)) {
+     for (const f of Object.values(files || {}).flat()) try { unlinkSync(f.path); } catch {}
+     return res.status(400).json({ error: `這看起來不像影片檔，請上傳影片格式（${J.REFERENCE_EXTS.join(' ')}）` });
+@@ -85,10 +86,13 @@ app.post('/api/projects', upload.fields([{ name: 'reference', maxCount: 1 }, { n
+   catch (e) { for (const f of Object.values(files || {}).flat()) try { unlinkSync(f.path); } catch {} return res.status(400).json({ error: (e as Error).message }); }
+   const quality = ['fast', 'standard', 'fine'].includes(req.body.quality) ? req.body.quality : undefined;   // undefined → DEFAULT_QUALITY
+   const stylePreset = STYLE_PRESET_IDS.includes(req.body.stylePreset) ? req.body.stylePreset : undefined;   // undefined → auto
++  if (promptOnly && (!stylePreset || stylePreset === 'auto')) return res.status(400).json({ error: 'Prompt-only projects need a locked Art style (not Auto)' });
++  if (promptOnly && ref) try { unlinkSync(ref.path); } catch {}
++  const durationS = promptOnly ? Math.min(120, Math.max(5, +(req.body.durationS || 10))) : undefined;
+   const id = slug();
+-  const job = J.createJob({ id, title: J.projectTitle(title, brief, lang), agent, brief, lang, settings, quality, stylePreset,
+-    reference: ref ? { type: 'file', src: 'inputs/reference' + (extname(ref.originalname) || '.mp4') } : { type: 'url', src: url.trim() } });
+-  if (ref) renameSync(ref.path, join(J.dirOf(id), job.reference.src));
++  const job = J.createJob({ id, title: J.projectTitle(title, brief, lang), agent, brief, lang, settings, quality, stylePreset, durationS,
++    reference: promptOnly ? { type: 'none', src: '' } : ref ? { type: 'file', src: 'inputs/reference' + (extname(ref.originalname) || '.mp4') } : { type: 'url', src: url.trim() } });
++  if (ref && !promptOnly) renameSync(ref.path, join(J.dirOf(id), job.reference.src));
+   for (const f of files?.inputs || []) renameSync(f.path, join(J.dirOf(id), 'inputs', fileName(f)));
+   J.start(id).catch((e) => console.error(e));
+   res.json({ id });
+diff --git a/app/server/jobs.ts b/app/server/jobs.ts
+index f5caf8a..ecb24e9 100644
+--- a/app/server/jobs.ts
++++ b/app/server/jobs.ts
+@@ -81,10 +81,10 @@ export function projectTitle(title: string | undefined, brief: string, lang: Lan
+   return Array.from(name).slice(0, 40).join('');
+ }
+ 
+-export function createJob({ id, title, agent, brief, reference, lang = 'zh-TW', settings = {}, quality = DEFAULT_QUALITY, stylePreset = DEFAULT_STYLE_PRESET }: { id: string; title: string; agent: AgentKind; brief: string; reference: Reference; lang?: Lang; settings?: Partial<Rounds>; quality?: Quality; stylePreset?: StylePresetId }) {
++export function createJob({ id, title, agent, brief, reference, durationS, lang = 'zh-TW', settings = {}, quality = DEFAULT_QUALITY, stylePreset = DEFAULT_STYLE_PRESET }: { id: string; title: string; agent: AgentKind; brief: string; reference: Reference; durationS?: number; lang?: Lang; settings?: Partial<Rounds>; quality?: Quality; stylePreset?: StylePresetId }) {
+   const d = dirOf(id); mkdirSync(join(d, 'inputs'), { recursive: true }); mkdirSync(join(d, 'analysis'), { recursive: true });
+   writeFileSync(join(d, 'brief.md'), brief || '');
+-  const job: Job = { id, title, agent, lang, reference, settings, quality, stylePreset: isStylePreset(stylePreset) ? stylePreset : DEFAULT_STYLE_PRESET, stage: 'new', sessionId: null, sessions: {}, createdAt: now(), chat: [], log: [], needs: [], waived: [], pipeline: {} };
++  const job: Job = { id, title, agent, lang, reference, durationS, settings, quality, stylePreset: isStylePreset(stylePreset) ? stylePreset : DEFAULT_STYLE_PRESET, stage: 'new', sessionId: null, sessions: {}, createdAt: now(), chat: [], log: [], needs: [], waived: [], pipeline: {} };
+   save(job);
+   return job;
+ }
+@@ -144,7 +144,7 @@ export function autoResume(ids: string[], gapMs = 5000) {
+ }
+ 
+ // ---------- the user's actions (each one is the project's single flow) ----------
+-export const start = (id: string) => run(id, () => fromAnalysis(id));
++export const start = (id: string) => run(id, () => load(id).reference.type === 'none' ? fromStyle(id) : fromAnalysis(id));
+ 
+ export const PRE_PLAN: Stage[] = ['new', 'analyzing', 'styling', 'styled', 'planning', 'replanning'];   // notes allowed while busy here
+ export type MessageMeta = Pick<ChatMessage, 'shot' | 'time' | 'attachments' | 'notes'>;
+diff --git a/app/server/pipeline.test.ts b/app/server/pipeline.test.ts
+index 31df612..d387545 100644
+--- a/app/server/pipeline.test.ts
++++ b/app/server/pipeline.test.ts
+@@ -445,7 +445,7 @@ describe('quality modes', () => {
+ 
+   test('the prompts follow the mode: fast blocks only what a viewer sees at once', async () => {
+     const { prompts } = await import('./prompts.ts');
+-    const v = { dir: 'projects/x', brief: 'b', inputs: [], config: J.CONFIG, lang: 'zh-TW' as const, stylePreset: 'auto' as const, shortFilm: false, chunk: { id: 'C1', shots: ['S1'] }, shots: ['S1'], round: 1, out: 'o.json' };
++    const v = { dir: 'projects/x', brief: 'b', inputs: [], config: J.CONFIG, lang: 'zh-TW' as const, stylePreset: 'auto' as const, shortFilm: false, hasReference: true, durationS: 0, chunk: { id: 'C1', shots: ['S1'] }, shots: ['S1'], round: 1, out: 'o.json' };
+     const fast = prompts.shot_qa({ ...v, quality: 'fast' }), fine = prompts.shot_qa({ ...v, quality: 'fine' });
+     assert.match(fast, /品質模式：\*\*快速/);
+     assert.match(fine, /都是 blocker/);
+diff --git a/app/server/turn.ts b/app/server/turn.ts
+index a29ea26..769cf8e 100644
+--- a/app/server/turn.ts
++++ b/app/server/turn.ts
+@@ -54,7 +54,7 @@ export async function turn<P extends Phase>(id: string, phase: P, vars: StepVars
+   const timeoutSignal = TURN_TIMEOUT_MS > 0 ? AbortSignal.timeout(TURN_TIMEOUT_MS) : new AbortController().signal;
+   const signal = AbortSignal.any([userSignal, timeoutSignal]);
+   const timedOut = () => timeoutSignal.aborted && !userSignal.aborted;
+-  const p = { dir: relative(ROOT, d).replace(/\\/g, '/'), brief: readText(join(d, 'brief.md')) || '', inputs: listFiles(id, 'inputs', /./), config: CONFIG, lang: j.lang || 'zh-TW', quality: qualityOf(j), stylePreset: stylePresetOf(j), shortFilm: isShortFilm(id), ...vars };
++  const p = { dir: relative(ROOT, d).replace(/\\/g, '/'), brief: readText(join(d, 'brief.md')) || '', inputs: listFiles(id, 'inputs', /./), config: CONFIG, lang: j.lang || 'zh-TW', quality: qualityOf(j), stylePreset: stylePresetOf(j), shortFilm: isShortFilm(id), hasReference: j.reference.type !== 'none', durationS: j.durationS || 0, ...vars };
+   const before = must.map((f) => mtime(join(d, f)));
+   const sid = session === 'fresh' ? undefined : session === 'director' ? j.sessionId : (j.sessions || {})[session];
+   const label = who || (session === 'fresh' ? 'reviewer' : session);
+diff --git a/app/server/types.ts b/app/server/types.ts
+index d05aed0..cb69893 100644
+--- a/app/server/types.ts
++++ b/app/server/types.ts
+@@ -21,7 +21,7 @@ export interface Critique { must_fix?: { shot?: string; time?: number; issue: st
+ type NoVars = Record<never, never>;
+ 
+ // Every prompt gets these…
+-export interface BaseVars { dir: string; brief: string; inputs: string[]; config: Config; lang: Lang; quality: Quality; stylePreset: StylePresetId; shortFilm: boolean }
++export interface BaseVars { dir: string; brief: string; inputs: string[]; config: Config; lang: Lang; quality: Quality; stylePreset: StylePresetId; shortFilm: boolean; hasReference: boolean; durationS: number }
+ // …plus the variables of its own step.
+ export interface StepVars {
+   style: NoVars;
+diff --git a/app/shared/types.ts b/app/shared/types.ts
+index 14a47ec..e9ffaae 100644
+--- a/app/shared/types.ts
++++ b/app/shared/types.ts
+@@ -98,7 +98,7 @@ export interface Config extends Rounds {
+   overlapCast: boolean;
+ }
+ 
+-export interface Reference { type: 'file' | 'url'; src: string }
++export interface Reference { type: 'file' | 'url' | 'none'; src: string }
+ 
+ export interface ChatMessage {
+   role: 'user' | 'agent' | 'builder' | 'critic' | 'system';
+@@ -172,6 +172,7 @@ export interface Job {
+   agent: AgentKind;
+   lang: Lang;
+   reference: Reference;
++  durationS?: number;   // prompt-only projects: the requested film length; reference projects use the analysed clip
+   settings: Partial<Rounds>;
+   quality?: Quality;   // missing on projects made before modes existed: they ran the 'fine' line
+   stylePreset?: StylePresetId;   // missing on old projects: 'auto' (reference-routed) is the fallback
+-- 
+2.54.0.windows.1
+
+
+From e9773f1706cc5dd98b1855faa649045d2f2e44e5 Mon Sep 17 00:00:00 2001
+From: Lianhahaha <itsmecalcheese@gmail.com>
+Date: Tue, 1 Dec 2026 19:08:08 +0800
+Subject: [PATCH 36/39] feat(prompt): add the no-reference style and plan path
+
+---
+ app/server/preprod.ts | 16 +++++++++++++---
+ app/server/prompts.ts | 38 +++++++++++++++++++++++---------------
+ 2 files changed, 36 insertions(+), 18 deletions(-)
+
+diff --git a/app/server/preprod.ts b/app/server/preprod.ts
+index ac7deec..9bf768e 100644
+--- a/app/server/preprod.ts
++++ b/app/server/preprod.ts
+@@ -1,7 +1,7 @@
+ // Pre-production: measure the reference (analyze.py), style it (director), then the plan as a small DAG — the director
+ // writes the plan core, every character (one agent each) and the assets (one agent) are drafted at the same time, then the
+ // director merges them and paints the style frames with the real cast. Ends in plan_review, waiting for the user.
+-import { existsSync } from 'node:fs';
++import { existsSync, writeFileSync } from 'node:fs';
+ import { join } from 'node:path';
+ import { aborted, spawnTool } from './runner.ts';
+ import { CANCELLED, L, PY, ROOT, SCRIPTS, chat, diskWarning, dirOf, load, log, noPython, readJSON, setStage, update } from './store.ts';
+@@ -29,8 +29,8 @@ function analyze(id: string): Promise<boolean> {
+   });
+ }
+ 
+-export async function fromAnalysis(id: string) {
+-  diskWarning(id);
++export async function fromAnalysis(id: string) {  diskWarning(id);
++  if (load(id).reference.type === 'none') return fromStyle(id);
+   if (!(await analyze(id))) return;
+   await fromStyle(id);
+ }
+@@ -44,6 +44,16 @@ export async function preProduction(id: string) {
+   const d = dirOf(id);
+   if (!(await step(id, 'planning', 'plan', {}, ['plan.json', 'STORYBOARD.md']))) return false;
+   const plan = readJSON<Plan>(join(d, 'plan.json')) || {};
++  // Prompt-only projects have no reference length; stamp the requested length so
++  // the short-film lane and the renderer agree on the duration.
++  if (load(id).reference.type === 'none') {
++    const format = (plan.format && typeof plan.format === 'object' ? plan.format : {}) as Record<string, unknown>;
++    if (!Number(format.duration_s)) {
++      format.duration_s = load(id).durationS || 10;
++      plan.format = format;
++      writeFileSync(join(d, 'plan.json'), JSON.stringify(plan, null, 1));
++    }
++  }
+   const chars = (plan.characters || []).filter((c): c is typeof c & { file: string } => !!(c && c.id && c.file && /^build\//.test(c.file)));
+   // A short-film retry must not redraw characters that already exist. The pre-cast
+   // image is the marker; a normal-length film keeps the old rebuild behaviour.
+diff --git a/app/server/prompts.ts b/app/server/prompts.ts
+index b9655eb..193ad2e 100644
+--- a/app/server/prompts.ts
++++ b/app/server/prompts.ts
+@@ -66,6 +66,17 @@ rig 專案固定在 ${p.dir}/build/rig/（rig.json、motion.json、parts/），
+ 
+ // Art direction is locked before the plan. The reference still supplies timing,
+ // camera and cutting; it does not get to overrule the chosen drawing language.
++const STYLE_REF_STEPS = (_p: BaseVars) => `1. analyze.py 已跑完：讀 analysis/report.json，打開 analysis/sheet_1fps.jpg、sheet_scenes.jpg 與 fingerprint.png 實際看。
++   analysis/fingerprint.json 是實測的時間序列：每鏡 shots[].move（運鏡種類、起點、時長、量、擬合出的緩動 ease.named / ease.bezier、
++   overshoot、同一鏡的其他運鏡 other_moves）、cadence、tension peaks、rhythm。數字只是指路，影格才是答案；但寫規格時用實測值。
++2. 寫 analysis/STYLE.md：第一行寫媒材；把 shot_details 整理成鏡頭清單表（運鏡欄寫實測的種類、時長與緩動）；寫 cadence、剪接節奏、
++   配色與色彩弧線、角色造型語言、剪接、轉場、敘事結構、字幕用法；最後列「這支好看的 3–5 個關鍵」。
++2b. **找參考片的高潮**：report.json 的 audio.peak_candidates 與 flashes 只是線索；用 clip_strip.py 對參考片（${REF}）抽前 2 秒到後 2 秒的
++   12fps 連續影格存成 analysis/peak_<n>.jpg，打開看，確認真正的爆點。寫 analysis/peaks.json（from/hit/to/build/hold/hit_what/after/sound/
++   techniques/why_it_works）。STYLE.md 加一節「高潮」摘要 peaks.json。
++`;
++
++
+ const STYLE_DIRECTION = (p: BaseVars) => {
+   if (p.stylePreset === 'auto') {
+     return `美術方向：參考片自動。從 ${SKILL}/styles/*.md 選最接近的風格，但一定要把結果寫成 style/STYLE_BIBLE.md（配色、線條、陰影、材質、鏡頭語言），後面的鏡頭照這份走，不能每鏡自己發明。`;
+@@ -141,21 +152,11 @@ export const prompts: Prompts = {
+ ${p.brief}
+ 
+ ${STYLE_DIRECTION(p)}
++${p.hasReference ? '' : `**這個專案沒有參考片。** 跳過下面第 1、2、2b 步：不要跑 analyze.py，不要讀 analysis/report.json、proxy、peaks。
++用 brief + 已鎖定的 preset bible 直接寫 analysis/STYLE.md（世界觀、色彩弧線、角色造型、鏡頭與剪輯節奏、字幕用法），analysis/peaks.json 寫 []。
++不要捏造參考片實測數字。`}
+ 
+-1. analyze.py 已跑完：讀 analysis/report.json，打開 analysis/sheet_1fps.jpg、sheet_scenes.jpg 與 fingerprint.png 實際看。
+-   analysis/fingerprint.json 是實測的時間序列：每鏡 shots[].move（運鏡種類、起點、時長、量、擬合出的緩動 ease.named / ease.bezier、
+-   overshoot、同一鏡的其他運鏡 other_moves）、cadence（一拍一／一拍二：每秒幾張新畫面）、tension 曲線的 peaks（鋪陳斜率、屏息深度、爆點幾格到位、停多久）、
+-   rhythm（切點落在拍點的比例與相位）。數字只是指路，影格才是答案；但寫規格時用實測值，不要用「慢慢推近」這種形容詞。
+-2. 寫 analysis/STYLE.md：第一行寫媒材；把 shot_details 整理成鏡頭清單表（運鏡欄寫實測的種類、時長與緩動，例如「推近 +18%，0.55 s，expo.out」）；
+-   寫一行 cadence 與一行剪接節奏（切點對拍比例）；配色與色彩弧線、角色造型語言、剪接、轉場、敘事結構、字幕用法；
+-   最後列「這支好看的 3–5 個關鍵」。
+-2b. **找參考片的高潮（起雞皮疙瘩的那 1–2 刻）**：report.json 的 audio.peak_candidates（音樂蓄力後爆發的時間點）與 flashes（閃白格）只是線索；
+-   對每個候選用 clip_strip.py 對參考片（${REF}）抽前 2 秒到後 2 秒的 12fps 連續影格（不加 --vs）存成 analysis/peak_<n>.jpg，打開看，確認真正的爆點。
+-   寫 analysis/peaks.json：[ { "id": "P1", "from": 24.0, "hit": 26.0, "to": 29.0, "strip": "analysis/peak_1.jpg",
+-     "build": "爆發前怎麼堆張力（畫面、運鏡、音樂）", "hold": "爆發前有沒有停住或安靜、多久", "hit_what": "爆發那一格發生什麼（構圖、色彩、主體大小、畫面密度）",
+-     "after": "爆發後停多久、怎麼收", "sound": "音樂與音效在做什麼", "techniques": ["白閃引信", "布幕揭開", "群眾填滿畫面", "…"],
+-     "why_it_works": "一句話：為什麼這一刻打得到人" } ]。沒有音樂的參考片也要找出最強的 1 刻（笑點爆發、揭露、反轉）。
+-   STYLE.md 加一節「高潮」摘要 peaks.json。
++${p.hasReference ? STYLE_REF_STEPS(p) : ''}
+ 3. 風格：${p.stylePreset === 'auto' ? `讀 ${SKILL}/styles/*.md（跳過 _TEMPLATE.md 與 _disabled/；預設 2D，唯一 3D 例外是 minecraft-3d）。參考片是 Minecraft／方塊 3D 時可用 minecraft-3d；其他 3D 參考片選最接近的 2D 風格並在 why 明說。
+    依辨識特徵打分選風格與 engine，寫 analysis/route.json（含 medium）。都不符合時選最接近的 engine，new_style_proposed: true，
+    並把建議的風格檔寫在 analysis/proposed_style_<name>.md（skills 目錄唯讀）。使用者指定風格或工具時以使用者為準。` : `照上面鎖定的方向寫 analysis/route.json；不要重新選風格。`}
+@@ -166,7 +167,7 @@ ${STYLE_DIRECTION(p)}
+    - 材質（紙紋、筆觸、網點、顆粒）與後期（bloom、vignette、grade）
+    - 鏡頭語言（焦段、機位高度、景深、前景／中景／背景比例）
+    - 角色與背景的「不准」清單（例如不准用均勻黑線、不准用純飽和色）
+-5. 寫 layout/shotcards.json：4–12 張鏡頭卡（短片 4–5 張），對應參考片的鏡頭段落（不是最後的 S1/S2）。每張：
++5. 寫 layout/shotcards.json：4–12 張鏡頭卡（短片 4–5 張），對應${p.hasReference ? '參考片的鏡頭段落' : 'brief 的敘事段落'}（不是最後的 S1/S2）。每張：
+    { "id": "L1", "purpose": "這一鏡要讓觀眾知道什麼", "ref_shot": "參考片鏡頭編號或 null",
+      "lens": "wide|normal|tele|macro", "angle": "eye|low|high|top|dutch", "subject_size": "wide|medium|close|extreme-close",
+      "headroom": "tight|normal|loose", "horizon": "low|center|high|none",
+@@ -181,6 +182,9 @@ ${STYLE_DIRECTION(p)}
+ 使用者需求（brief.md）：
+ ${p.brief}
+ 使用者提供的檔案（inputs/）：${p.inputs.length ? p.inputs.join('、') : '沒有'}
++${p.hasReference ? '' : `**沒有參考片。** 不要跑 analyze.py / fingerprint.py plan-check；plan.peaks 寫 []；不要寫 ref_shot/ref_what。
++用 brief + style/STYLE_BIBLE.md + layout/shotcards.json 寫原創分鏡；全片長度 ${p.durationS || 10}s，寫進 plan.format.duration_s。
++風格幀只做 style 圖，不要做「和參考片並排」的 key_vs_ref。`}
+ 
+ 1. 讀 STYLE.md、style/STYLE_BIBLE.md、layout/shotcards.json、route.json、engine 的 SKILL.md、風格檔的「製作預設」「已知的坑」。
+    美術方向已鎖定時（stylePreset 不是 auto），STYLE_BIBLE.md 是硬規範：配色、線條、陰影、材質、鏡頭語言都照它，不要改畫風。
+@@ -246,6 +250,7 @@ ${ENGINE(p)}
+ 
+ ## 步驟：整合前製結果、畫風格定調畫面
+ 角色 agent 與素材 agent 已經做完（結果：${JSON.stringify(p.results)}）。
++${p.hasReference ? '' : `**沒有參考片。** plan.peaks 是空的；不要做 key_*_vs_ref 或讀 analysis/proxy。只做 out/check/style_1.jpg（全解析度，用真正的角色/場景），照 style/STYLE_BIBLE.md 檢查；主要看比例、光線、材質與構圖。`}
+ 1. 把 assets/fetched.json 合併進 plan.json 的 assets（file、source、license、attribution、status）；抓不到的改用替代方案並更新該項。
+ 2. 看每個角色的 out/check/cast/pre_*.jpg；明顯不符合企劃或拼接感的地方直接改角色檔（角色 agent 沒做的角色，你自己做）。
+ 3. **高潮關鍵畫面（最重要）**：每個 plan.peaks 在 build/ 用真正的角色、素材、光影、特效，把爆發那一格做到**成片品質**存成 key_frame（全解析度），
+@@ -373,6 +378,7 @@ ${EYE(p)}
+   shot_qa: (p) => `${HEADER(p, '鏡頭審查員（獨立，沒參與製作）')}
+ 
+ ## 步驟：審查鏡頭 ${(p.shots || p.chunk.shots).join('、')}（屬於段落 ${p.chunk.id}，第 ${p.round} 輪）
++${p.hasReference ? '' : '**沒有參考片。** 不要找 analysis/proxy、ref_shot 或 peaks；用 plan、layout/shotcards.json、style/STYLE_BIBLE.md 與成片本身當規格。'}
+ 1. 讀 plan.json 這幾鏡的規格（動作、運鏡、ref_shot）、out/check/cast/ 角色設定圖、out/check/shots/ 裡這幾鏡的 <shot>.done.json（或 ${p.chunk.id}.done.json）。
+    同一段的其他鏡頭可能還在製作，只審指定的鏡頭；如果前一鏡已經做好，也檢查「前一鏡最後一格 → 這一鏡第一格」的接縫。
+ 2. **先用製作 agent 已經輸出的圖**（<shot>_sheet.jpg、strip、裁切、<shot>_peak_vs_ref.jpg）：它們比鏡頭檔新就直接看，不要重截（截圖是最花時間的事）。
+@@ -423,6 +429,7 @@ ${JSON.stringify(p.items, null, 1)}
+ ${ENGINE(p)}
+ 
+ ## 步驟：組裝成片（所有鏡頭段都已通過審查）
++${p.hasReference ? '' : '**沒有參考片。** 不要跑 compare.py 或 peak_*_vs_ref；用 motion_check、plan、layout 與 style/STYLE_BIBLE.md 檢查接縫、節奏與質感。'}
+ 1. 讀 build/production.json 與各段 out/check/shots/*.fixes.json 裡 "status": "shared" 的項目，先修共用檔的問題。
+ 2. 接起全部鏡頭：轉場、配樂、音效、字幕（歌詞字幕只能用 analysis/lyrics/subs.lrc 或 inputs 的 LRC；沒有就不上歌詞字幕）。
+ 3. 正式渲染 out/video.mp4（render.mjs --frames 有快取：通過審查的段落多半已經在背景渲染好，只會重渲改過的鏡頭；不要刪 out/frames）；確認有音軌（ffprobe；沒有就把混音 mux 進去）。跑 python ${SKILL}/scripts/compare.py ${p.dir}；檢查每個接縫（前後 0.5 秒 strip）。
+@@ -440,6 +447,7 @@ ${RULES}
+ 
+ 你只能讀、量、看，並寫 out/check/critique.json 與 critique.md；不要修改其他檔案。每個鏡頭在製作時已經過鏡頭審查（他們只抓瑕疵）。
+ **你的工作是判斷這支片能不能讓人起雞皮疙瘩、有沒有到參考片的水準**，不是確認「沒有錯」。
++${p.hasReference ? '' : '**沒有參考片。** 不要讀 analysis/report、peaks、proxy；不要跑 compare.py 或 peak_*_vs_ref。用 plan、layout、style/STYLE_BIBLE.md 與成片本身評分；scores 的「高潮震撼」改成「故事執行」，不要寫 ref_better。'}
+ ${WOW}
+ ${p.quality === 'fast' ? `
+ **品質模式：快速**（使用者選了速度，之後可以升級再修）。分數照實打、問題照實寫，但 **must_fix 只放**：觀眾用正常速度一眼就看得出的硬傷
+-- 
+2.54.0.windows.1
+
+
+From 489fb6f8bbd88c07366c4f7d57d9b4a8cd09eeaf Mon Sep 17 00:00:00 2001
+From: Lianhahaha <itsmecalcheese@gmail.com>
+Date: Tue, 1 Dec 2026 19:08:48 +0800
+Subject: [PATCH 37/39] feat(web): add the prompt-only composer mode
+
+---
+ app/web/src/App.tsx    | 28 ++++++++++++++++++++++------
+ app/web/src/styles.css |  5 +++++
+ 2 files changed, 27 insertions(+), 6 deletions(-)
+
+diff --git a/app/web/src/App.tsx b/app/web/src/App.tsx
+index b3df68a..666c9ad 100644
+--- a/app/web/src/App.tsx
++++ b/app/web/src/App.tsx
+@@ -91,7 +91,7 @@ function Home({ agents }: { agents?: Partial<AgentStatus> }) {
+ 
+ const ytId = (u: string) => (u.match(/(?:v=|youtu\.be\/|shorts\/|embed\/)([\w-]{11})/) || [])[1];
+ function Composer({ agents }: { agents?: Partial<AgentStatus> }) {
+-  const [file, setFile] = useState<File | null>(null), [url, setUrl] = useState(''), [linkMode, setLinkMode] = useState(false);
++  const [file, setFile] = useState<File | null>(null), [url, setUrl] = useState(''), [linkMode, setLinkMode] = useState(false), [promptOnly, setPromptOnly] = useState(false), [durationS, setDurationS] = useState(10);
+   const [brief, setBrief] = useState(''), [agent, setAgent] = useState<AgentKind>('claude'), [inputs, setInputs] = useState<File[]>([]);
+   const [drag, setDrag] = useState(false), [busy, setBusy] = useState(false), [err, setErr] = useState('');
+   const [rounds, setRounds] = useState<RoundValues>({}), [roundsOpen, setRoundsOpen] = useState(false), [config, setConfig] = useState<Config | null>(null);
+@@ -116,12 +116,13 @@ function Composer({ agents }: { agents?: Partial<AgentStatus> }) {
+   }, [agents]);
+   useEffect(() => { if (agent !== 'opencode') setCustomOpen(false); }, [agent]);
+   const validUrl = /^https?:\/\//.test(url.trim());
+-  const ok = (file || validUrl) && brief.trim() && !busy;
++  const ok = (promptOnly || file || validUrl) && brief.trim() && !busy && (!promptOnly || stylePreset !== 'auto');
+   const setVideo = (f: File | null | undefined) => { if (f && f.type.startsWith('video/')) { setFile(f); setUrl(''); setLinkMode(false); setErr(''); } else if (f) setErr('請選擇影片檔（mp4 / mov / webm）'); };
+   const submit = async () => {
+     if (!ok) return; setBusy(true); setErr('');
+     const f = new FormData();
+-    if (file) f.append('reference', file); else f.append('url', url.trim());
++    if (promptOnly) { f.append('mode', 'prompt'); f.append('durationS', String(durationS)); }
++    else if (file) f.append('reference', file); else f.append('url', url.trim());
+     f.append('brief', brief); f.append('agent', agent); f.append('quality', quality); f.append('stylePreset', stylePreset); f.append('lang', document.documentElement.lang || 'zh-TW');
+     inputs.forEach((x) => f.append('inputs', x));
+     customRounds.forEach(([k, v]) => f.append(k, String(v)));
+@@ -150,7 +151,20 @@ function Composer({ agents }: { agents?: Partial<AgentStatus> }) {
+       <div className={`composer fade-in ${drag ? 'drag' : ''}`} style={{ animationDelay: '80ms' }}
+         onDragOver={(e) => { e.preventDefault(); setDrag(true); }} onDragLeave={(e) => { if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setDrag(false); }}
+         onDrop={(e) => { e.preventDefault(); setDrag(false); setVideo(e.dataTransfer.files[0]); }}>
+-        {file ? (
++        {promptOnly ? (
++          <div className="ref-slot prompt-only">
++            <div className="ref-thumb"><I n="pencil" s={2.4} /></div>
++            <div className="ref-meta">
++              <span className="eyebrow">Prompt only — no reference video</span>
++              <b>Describe the story in the brief</b>
++              <span className="small faint">Pick a locked Art style below. This project starts from the prompt and style bible.</span>
++              <div className="dur-row">
++                <span className="small faint">Length</span>
++                {[10, 15, 30, 60].map((s) => <button key={s} className={`dur ${durationS === s ? 'on' : ''}`} onClick={() => setDurationS(s)}>{s}s</button>)}
++              </div>
++            </div>
++          </div>
++        ) : file ? (
+           <div className="ref-slot">
+             <div className="ref-thumb"><video src={`${preview}#t=0.5`} muted preload="metadata" /></div>
+             <div className="ref-meta"><span className="eyebrow">參考影片</span><b>{file.name}</b><span className="small faint">{(file.size / 1e6).toFixed(1)} MB</span></div>
+@@ -168,7 +182,7 @@ function Composer({ agents }: { agents?: Partial<AgentStatus> }) {
+           </div>
+         )}
+         <input ref={pick} type="file" accept="video/*" hidden onChange={(e) => { setVideo(e.target.files![0]); e.target.value = ''; }} />
+-        <AutoText minRows={3} placeholder="你想做什麼樣的影片？主題、長度、角色、想保留參考片的哪些地方…" value={brief} onChange={(e) => setBrief(e.target.value)}
++        <AutoText minRows={3} placeholder={promptOnly ? 'Describe the story: characters, setting, beats, ending. No reference video needed.' : '你想做什麼樣的影片？主題、長度、角色、想保留參考片的哪些地方…'} value={brief} onChange={(e) => setBrief(e.target.value)}
+           onKeyDown={(e) => { if (e.key === 'Enter' && (e.metaKey || e.ctrlKey) && !e.nativeEvent.isComposing) { e.preventDefault(); submit(); } }} />
+         <div className="comp-bar">
+           {file && <button className="tool-chip" onClick={() => pick.current!.click()}><I n="retry" />換影片</button>}
+@@ -176,6 +190,8 @@ function Composer({ agents }: { agents?: Partial<AgentStatus> }) {
+           <button className={`tool-chip ${inputs.length ? 'on' : ''}`} onClick={() => assets.current!.click()} title="配樂、歌詞、圖片、Logo、自家角色設計圖">
+             <I n="clip" />素材{inputs.length > 0 && <span className="n">{inputs.length}</span>}</button>
+           <input ref={assets} type="file" multiple hidden onChange={(e) => { setInputs([...e.target.files!]); e.target.value = ''; }} />
++          <button className={`tool-chip ${promptOnly ? 'on' : ''}`} onClick={() => { const next = !promptOnly; setPromptOnly(next); setFile(null); setUrl(''); setLinkMode(false); if (next && stylePreset === 'auto') setStyleOpen(true); }} title="Create from a prompt, without a reference video; requires a locked Art style">
++            <I n="pencil" /><span className="lbl-wide">Prompt only</span>{promptOnly && <span className="n">✓</span>}</button>
+           <button className={`tool-chip ${stylePreset !== 'auto' ? 'on' : ''}`} onClick={() => { setStyleOpen(!styleOpen); setQualityOpen(false); setRoundsOpen(false); setCustomOpen(false); }} aria-expanded={styleOpen} title={en ? 'Art direction: lock the look; the reference still drives camera, cutting and pacing' : '美術方向：鎖定畫風；參考片仍影響運鏡、剪接與節奏'}>
+             <I n="film" /><span className="lbl-wide">{en ? 'Art' : '美術'}</span>{stylePreset !== 'auto' && <span className="n">✓</span>}</button>
+           <button className={`tool-chip ${quality !== DEFAULT_QUALITY ? 'on' : ''}`} onClick={() => { setQualityOpen(!qualityOpen); setRoundsOpen(false); setCustomOpen(false); setStyleOpen(false); }} aria-expanded={qualityOpen} title="品質越高，檢查越細、時間越長">
+@@ -195,7 +211,7 @@ function Composer({ agents }: { agents?: Partial<AgentStatus> }) {
+         {qualityOpen && <div className="comp-rounds fade-in"><QualityPicker value={quality} onChange={(q) => { setQuality(q); setQualityOpen(false); }} /><div className="tiny faint" style={{ padding: '6px 2px 0' }}>時間以 30 秒的片、核准企劃後計算；做到一半或做完都可以再換（做完升級會從這支片接著修）。</div></div>}
+         {roundsOpen && defaults && <div className="comp-rounds fade-in"><RoundsEditor value={rounds} defaults={defaults} onChange={setRounds} pauses={preset?.pauseAtLimit !== false} /></div>}
+         {styleOpen && <div className="comp-rounds style-panel fade-in">
+-          <div className="small muted">{en ? 'Art direction is a hard constraint. The reference still drives camera, cutting, pacing and composition; the drawing language is locked here, not invented by the agent.' : '美術方向是硬規範。參考片仍會影響運鏡、剪接、節奏與構圖；畫風由這裡鎖定，不讓 agent 自行發明。'}</div>
++          <div className="small muted">{en ? (promptOnly ? 'No reference video. The brief and the locked style bible are the only sources; the agent writes an original script and storyboard.' : 'Art direction is a hard constraint. The reference still drives camera, cutting, pacing and composition; the drawing language is locked here, not invented by the agent.') : (promptOnly ? '沒有參考片：只從 brief 與鎖定的 style bible 寫原創腳本與分鏡。' : '美術方向是硬規範。參考片仍會影響運鏡、剪接、節奏與構圖；畫風由這裡鎖定，不讓 agent 自行發明。')}</div>
+           <div className="style-grid">
+             {STYLE_PRESETS.map((p) => (
+               <button key={p.id} className={`style-card ${stylePreset === p.id ? 'on' : ''}`} aria-pressed={stylePreset === p.id}
+diff --git a/app/web/src/styles.css b/app/web/src/styles.css
+index 19664c7..b11fe91 100644
+--- a/app/web/src/styles.css
++++ b/app/web/src/styles.css
+@@ -685,3 +685,8 @@ h1, h2, h3 { font-family: var(--font-display); margin: 0; letter-spacing: -.022e
+ .livebar .cap { font-size: 10px; color: var(--label-3); font-variant-numeric: tabular-nums; }
+ .livebar .cap.warn { color: var(--red, #FF453A); font-weight: 650; }
+ .livebar .stage-elapsed { font-size: 9.5px; color: var(--label-3); font-variant-numeric: tabular-nums; }
++.prompt-only { align-items: flex-start; }
++.prompt-only .ref-thumb { display: grid; place-items: center; color: var(--accent-ink); background: var(--accent-soft); }
++.dur-row { display: flex; align-items: center; gap: 5px; margin-top: 6px; flex-wrap: wrap; }
++.dur { padding: 2px 8px; border-radius: 999px; border: 1px solid var(--sep); background: transparent; color: var(--label-2); font: inherit; font-size: 11px; cursor: pointer; }
++.dur.on { border-color: var(--accent); background: var(--accent-soft); color: var(--accent-ink); font-weight: 650; }
+-- 
+2.54.0.windows.1
+
+
+From 216613d55ecb229df34e38519b908751b913095d Mon Sep 17 00:00:00 2001
+From: Lianhahaha <itsmecalcheese@gmail.com>
+Date: Tue, 1 Dec 2026 19:09:06 +0800
+Subject: [PATCH 38/39] test(prompt): cover prompt-only jobs and prompts
+
+---
+ app/server/prompt-only-job.test.ts | 22 ++++++++++++++++++++++
+ app/server/prompt-only.test.ts     | 29 +++++++++++++++++++++++++++++
+ 2 files changed, 51 insertions(+)
+ create mode 100644 app/server/prompt-only-job.test.ts
+ create mode 100644 app/server/prompt-only.test.ts
+
+diff --git a/app/server/prompt-only-job.test.ts b/app/server/prompt-only-job.test.ts
+new file mode 100644
+index 0000000..4b038ec
+--- /dev/null
++++ b/app/server/prompt-only-job.test.ts
+@@ -0,0 +1,22 @@
++import assert from 'node:assert/strict';
++import { mkdtempSync, rmSync } from 'node:fs';
++import { tmpdir } from 'node:os';
++import { join } from 'node:path';
++import { after, test } from 'node:test';
++
++const TMP = mkdtempSync(join(tmpdir(), 'reelmimic-prompt-only-'));
++process.env.REELMIMIC_PROJECTS = TMP;
++const J = await import('./jobs.ts');
++
++test('a prompt-only job stores no reference, a duration and a locked style', () => {
++  const job = J.createJob({
++    id: 'prompt-only', title: 'Prompt only', agent: 'claude', brief: 'A 10 s blocky short.',
++    reference: { type: 'none', src: '' }, durationS: 10, stylePreset: 'minecraft-3d',
++  });
++  assert.equal(job.reference.type, 'none');
++  assert.equal(job.durationS, 10);
++  assert.equal(job.stylePreset, 'minecraft-3d');
++  assert.equal(J.load('prompt-only').reference.type, 'none');
++});
++
++after(() => rmSync(TMP, { recursive: true, force: true }));
+diff --git a/app/server/prompt-only.test.ts b/app/server/prompt-only.test.ts
+new file mode 100644
+index 0000000..4605d44
+--- /dev/null
++++ b/app/server/prompt-only.test.ts
+@@ -0,0 +1,29 @@
++import assert from 'node:assert/strict';
++import { test } from 'node:test';
++import { CONFIG } from './store.ts';
++import { prompts } from './prompts.ts';
++
++const base = {
++  dir: 'projects/prompt', brief: 'A 10 second blocky short about a paper crane.', inputs: [], config: CONFIG,
++  lang: 'zh-TW' as const, quality: 'fast' as const, stylePreset: 'minecraft-3d' as const, shortFilm: true,
++  hasReference: false, durationS: 10,
++};
++
++test('the style prompt has a no-reference path', () => {
++  const text = prompts.style(base);
++  assert.match(text, /沒有參考片/);
++  assert.match(text, /peaks\.json 寫 \[\]/);
++  assert.doesNotMatch(text, /analyze\.py 已跑完/);
++});
++
++test('the plan prompt uses the requested duration and no reference matching', () => {
++  const text = prompts.plan(base);
++  assert.match(text, /沒有參考片/);
++  assert.match(text, /10s/);
++  assert.match(text, /plan\.peaks 寫 \[\]/);
++});
++
++test('the plan-frames prompt skips key-vs-reference', () => {
++  const text = prompts.plan_frames({ ...base, results: [] });
++  assert.match(text, /不要做 key_\*_vs_ref/);
++});
+-- 
+2.54.0.windows.1
+
+
+From e1e055c93baeb8805f1a0a23bdd11d88a6aef3c6 Mon Sep 17 00:00:00 2001
+From: Lianhahaha <itsmecalcheese@gmail.com>
+Date: Tue, 1 Dec 2026 19:10:24 +0800
+Subject: [PATCH 39/39] docs: explain prompt-only projects
+
+---
+ README.md           |  1 +
+ docs/PROMPT-ONLY.md | 71 +++++++++++++++++++++++++++++++++++++++++++++
+ 2 files changed, 72 insertions(+)
+ create mode 100644 docs/PROMPT-ONLY.md
+
+diff --git a/README.md b/README.md
+index 6a620a8..7d04e66 100644
+--- a/README.md
++++ b/README.md
+@@ -196,6 +196,7 @@ unless you pass `--title`, and a rerun of the same video won't post it twice.
+ - [Architecture](docs/ARCHITECTURE.md): how the whole thing runs, where files go, how the AI plugs in
+ - [Extending](docs/EXTENDING.md): adding styles, rendering engines, or another AI
+ - [Art direction](docs/ART-DIRECTION.md): the three locked looks, layout cards, and the finish pass
++- [Prompt-only projects](docs/PROMPT-ONLY.md): create from a prompt without a reference video
+ - [Short-film fast lane](docs/FAST-LANE.md): why a 10 s film took 13 h and what changed
+ - [Contributing](CONTRIBUTING.md)
+ - [Troubleshooting](TROUBLESHOOTING.md): the setup problems the doctor detects, and their fixes
+diff --git a/docs/PROMPT-ONLY.md b/docs/PROMPT-ONLY.md
+new file mode 100644
+index 0000000..b628e03
+--- /dev/null
++++ b/docs/PROMPT-ONLY.md
+@@ -0,0 +1,71 @@
++# Prompt-only projects
++
++A project can start from a prompt instead of a reference video. This is for
++original shorts, Minecraft 3D scenes, and any idea that does not have a reference
++clip to clone.
++
++## Flow
++
++```text
++brief + locked Art style + duration
++        │
++        ▼
++style (no analyse.py; writes STYLE.md, route, STYLE_BIBLE, layout cards)
++        │
++        ▼
++plan (original storyboard; plan.peaks = [])
++        │
++        ▼
++pre-cast + plan frames (no key-vs-reference)
++        │
++        ▼
++production → final review (no compare.py / ref_better)
++```
++
++The reference-routed pipeline is unchanged.
++
++## UI
++
++In the composer:
++
++1. Click **Prompt only**.
++2. Write the story in the brief.
++3. Pick a length: 10, 15, 30 or 60 seconds.
++4. Click **Art** and choose a locked style — **Auto from reference is disabled**
++   because there is no reference.
++5. Start.
++
++## CLI / API
++
++```http
++POST /api/projects
++  mode=prompt
++  stylePreset=minecraft-3d
++  durationS=10
++  brief=...
++```
++
++`stylePreset=auto` is rejected in prompt-only mode.
++
++## Jobs
++
++A prompt-only job stores:
++
++```json
++{
++  "reference": { "type": "none", "src": "" },
++  "durationS": 10,
++  "stylePreset": "minecraft-3d"
++}
++```
++
++`start()` calls `fromStyle()` directly and never runs `analyze.py`.
++
++## What still needs a reference
++
++- Style cloning from a specific film.
++- Measured camera moves, cut rhythm, cadence and tension matching.
++- `compare.py` / `ref_better` scoring.
++
++Prompt-only projects use the style bible and layout cards as the specification,
++and the final review judges the film on its own terms.
 -- 
 2.54.0.windows.1
 

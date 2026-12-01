@@ -888,14 +888,15 @@ index 0dcfa02..57ec531 100644
  - `compare-gate` 企劃逐鏡對照參考片（ref_shot + camera），完成後用 compare.py 並排比較、每鏡評分 ≥ 4 才交件。
  - `look-after-render` 每次渲染後抽影格用 Read 看，有問題修完再出片。
 diff --git a/README.md b/README.md
-index 62c4ddb..6a620a8 100644
+index 62c4ddb..7d04e66 100644
 --- a/README.md
 +++ b/README.md
-@@ -195,6 +195,8 @@ unless you pass `--title`, and a rerun of the same video won't post it twice.
+@@ -195,6 +195,9 @@ unless you pass `--title`, and a rerun of the same video won't post it twice.
  
  - [Architecture](docs/ARCHITECTURE.md): how the whole thing runs, where files go, how the AI plugs in
  - [Extending](docs/EXTENDING.md): adding styles, rendering engines, or another AI
 +- [Art direction](docs/ART-DIRECTION.md): the three locked looks, layout cards, and the finish pass
++- [Prompt-only projects](docs/PROMPT-ONLY.md): create from a prompt without a reference video
 +- [Short-film fast lane](docs/FAST-LANE.md): why a 10 s film took 13 h and what changed
  - [Contributing](CONTRIBUTING.md)
  - [Troubleshooting](TROUBLESHOOTING.md): the setup problems the doctor detects, and their fixes
@@ -1024,7 +1025,7 @@ index b7af146..1f560d3 100644
    if (!model) throw new Error('Model ID is required');
    if (model.length > 200) throw new Error('Model ID is too long');
 diff --git a/app/server/index.ts b/app/server/index.ts
-index 48f695e..bf0b529 100644
+index 48f695e..b8c15f8 100644
 --- a/app/server/index.ts
 +++ b/app/server/index.ts
 @@ -8,6 +8,7 @@ import { join, extname, resolve, sep } from 'node:path';
@@ -1035,19 +1036,41 @@ index 48f695e..bf0b529 100644
  import { L, chat } from './store.ts';
  import * as J from './jobs.ts';
  // Ctrl+C / kill: stop the agents first (the next start marks their turns interrupted, and Retry resumes them)
-@@ -83,8 +84,9 @@ app.post('/api/projects', upload.fields([{ name: 'reference', maxCount: 1 }, { n
+@@ -67,11 +68,12 @@ app.get('/api/rig', (req, res) => {
+ });
+ app.get('/api/projects', (req, res) => res.json(J.listJobs()));
+ 
+-// New project: a reference (file upload or URL) + brief + agent, optional music / assets / lyrics files.
++// New project: a reference (file/URL) or prompt-only mode + brief + agent + style preset.
+ app.post('/api/projects', upload.fields([{ name: 'reference', maxCount: 1 }, { name: 'inputs', maxCount: 20 }]), (req, res) => {
+   const { url, brief = '', agent = 'claude', title } = req.body, lang = ['zh-TW', 'en', 'zh-CN'].includes(req.body.lang) ? req.body.lang : 'zh-TW';
+   const files = req.files as Record<string, Upload[]> | undefined, ref = files?.reference?.[0];
+-  if (!ref && !isUrl(url)) return res.status(400).json({ error: '請上傳參考影片或貼上影片連結' });
++  const promptOnly = req.body.mode === 'prompt' || req.body.promptOnly === '1';
++  if (!ref && !isUrl(url) && !promptOnly) return res.status(400).json({ error: '請上傳參考影片、貼上影片連結，或選 Prompt only' });
+   if (ref && !J.isVideoName(ref.originalname)) {
+     for (const f of Object.values(files || {}).flat()) try { unlinkSync(f.path); } catch {}
+     return res.status(400).json({ error: `這看起來不像影片檔，請上傳影片格式（${J.REFERENCE_EXTS.join(' ')}）` });
+@@ -83,10 +85,14 @@ app.post('/api/projects', upload.fields([{ name: 'reference', maxCount: 1 }, { n
    try { settings = Object.fromEntries(Object.entries(J.cleanRounds(req.body)).filter(([, v]) => v != null)); }
    catch (e) { for (const f of Object.values(files || {}).flat()) try { unlinkSync(f.path); } catch {} return res.status(400).json({ error: (e as Error).message }); }
    const quality = ['fast', 'standard', 'fine'].includes(req.body.quality) ? req.body.quality : undefined;   // undefined → DEFAULT_QUALITY
 +  const stylePreset = STYLE_PRESET_IDS.includes(req.body.stylePreset) ? req.body.stylePreset : undefined;   // undefined → auto
++  if (promptOnly && (!stylePreset || stylePreset === 'auto')) return res.status(400).json({ error: 'Prompt-only projects need a locked Art style (not Auto)' });
++  if (promptOnly && ref) try { unlinkSync(ref.path); } catch {}
++  const durationS = promptOnly ? Math.min(120, Math.max(5, +(req.body.durationS || 10))) : undefined;
    const id = slug();
 -  const job = J.createJob({ id, title: J.projectTitle(title, brief, lang), agent, brief, lang, settings, quality,
-+  const job = J.createJob({ id, title: J.projectTitle(title, brief, lang), agent, brief, lang, settings, quality, stylePreset,
-     reference: ref ? { type: 'file', src: 'inputs/reference' + (extname(ref.originalname) || '.mp4') } : { type: 'url', src: url.trim() } });
-   if (ref) renameSync(ref.path, join(J.dirOf(id), job.reference.src));
+-    reference: ref ? { type: 'file', src: 'inputs/reference' + (extname(ref.originalname) || '.mp4') } : { type: 'url', src: url.trim() } });
+-  if (ref) renameSync(ref.path, join(J.dirOf(id), job.reference.src));
++  const job = J.createJob({ id, title: J.projectTitle(title, brief, lang), agent, brief, lang, settings, quality, stylePreset, durationS,
++    reference: promptOnly ? { type: 'none', src: '' } : ref ? { type: 'file', src: 'inputs/reference' + (extname(ref.originalname) || '.mp4') } : { type: 'url', src: url.trim() } });
++  if (ref && !promptOnly) renameSync(ref.path, join(J.dirOf(id), job.reference.src));
    for (const f of files?.inputs || []) renameSync(f.path, join(J.dirOf(id), 'inputs', fileName(f)));
+   J.start(id).catch((e) => console.error(e));
+   res.json({ id });
 diff --git a/app/server/jobs.ts b/app/server/jobs.ts
-index 742b803..f5caf8a 100644
+index 742b803..ecb24e9 100644
 --- a/app/server/jobs.ts
 +++ b/app/server/jobs.ts
 @@ -21,8 +21,9 @@ import * as runner from './runner.ts';
@@ -1076,16 +1099,25 @@ index 742b803..f5caf8a 100644
  }
  
 -export function createJob({ id, title, agent, brief, reference, lang = 'zh-TW', settings = {}, quality = DEFAULT_QUALITY }: { id: string; title: string; agent: AgentKind; brief: string; reference: Reference; lang?: Lang; settings?: Partial<Rounds>; quality?: Quality }) {
-+export function createJob({ id, title, agent, brief, reference, lang = 'zh-TW', settings = {}, quality = DEFAULT_QUALITY, stylePreset = DEFAULT_STYLE_PRESET }: { id: string; title: string; agent: AgentKind; brief: string; reference: Reference; lang?: Lang; settings?: Partial<Rounds>; quality?: Quality; stylePreset?: StylePresetId }) {
++export function createJob({ id, title, agent, brief, reference, durationS, lang = 'zh-TW', settings = {}, quality = DEFAULT_QUALITY, stylePreset = DEFAULT_STYLE_PRESET }: { id: string; title: string; agent: AgentKind; brief: string; reference: Reference; durationS?: number; lang?: Lang; settings?: Partial<Rounds>; quality?: Quality; stylePreset?: StylePresetId }) {
    const d = dirOf(id); mkdirSync(join(d, 'inputs'), { recursive: true }); mkdirSync(join(d, 'analysis'), { recursive: true });
    writeFileSync(join(d, 'brief.md'), brief || '');
 -  const job: Job = { id, title, agent, lang, reference, settings, quality, stage: 'new', sessionId: null, sessions: {}, createdAt: now(), chat: [], log: [], needs: [], waived: [], pipeline: {} };
-+  const job: Job = { id, title, agent, lang, reference, settings, quality, stylePreset: isStylePreset(stylePreset) ? stylePreset : DEFAULT_STYLE_PRESET, stage: 'new', sessionId: null, sessions: {}, createdAt: now(), chat: [], log: [], needs: [], waived: [], pipeline: {} };
++  const job: Job = { id, title, agent, lang, reference, durationS, settings, quality, stylePreset: isStylePreset(stylePreset) ? stylePreset : DEFAULT_STYLE_PRESET, stage: 'new', sessionId: null, sessions: {}, createdAt: now(), chat: [], log: [], needs: [], waived: [], pipeline: {} };
    save(job);
    return job;
  }
+@@ -143,7 +144,7 @@ export function autoResume(ids: string[], gapMs = 5000) {
+ }
+ 
+ // ---------- the user's actions (each one is the project's single flow) ----------
+-export const start = (id: string) => run(id, () => fromAnalysis(id));
++export const start = (id: string) => run(id, () => load(id).reference.type === 'none' ? fromStyle(id) : fromAnalysis(id));
+ 
+ export const PRE_PLAN: Stage[] = ['new', 'analyzing', 'styling', 'styled', 'planning', 'replanning'];   // notes allowed while busy here
+ export type MessageMeta = Pick<ChatMessage, 'shot' | 'time' | 'attachments' | 'notes'>;
 diff --git a/app/server/pipeline.test.ts b/app/server/pipeline.test.ts
-index 271bc64..31df612 100644
+index 271bc64..d387545 100644
 --- a/app/server/pipeline.test.ts
 +++ b/app/server/pipeline.test.ts
 @@ -40,7 +40,13 @@ function outputs(prompt: string, dir: string): [string, Record<string, unknown>]
@@ -1108,15 +1140,21 @@ index 271bc64..31df612 100644
    test('the prompts follow the mode: fast blocks only what a viewer sees at once', async () => {
      const { prompts } = await import('./prompts.ts');
 -    const v = { dir: 'projects/x', brief: 'b', inputs: [], config: J.CONFIG, lang: 'zh-TW' as const, chunk: { id: 'C1', shots: ['S1'] }, shots: ['S1'], round: 1, out: 'o.json' };
-+    const v = { dir: 'projects/x', brief: 'b', inputs: [], config: J.CONFIG, lang: 'zh-TW' as const, stylePreset: 'auto' as const, shortFilm: false, chunk: { id: 'C1', shots: ['S1'] }, shots: ['S1'], round: 1, out: 'o.json' };
++    const v = { dir: 'projects/x', brief: 'b', inputs: [], config: J.CONFIG, lang: 'zh-TW' as const, stylePreset: 'auto' as const, shortFilm: false, hasReference: true, durationS: 0, chunk: { id: 'C1', shots: ['S1'] }, shots: ['S1'], round: 1, out: 'o.json' };
      const fast = prompts.shot_qa({ ...v, quality: 'fast' }), fine = prompts.shot_qa({ ...v, quality: 'fine' });
      assert.match(fast, /品質模式：\*\*快速/);
      assert.match(fine, /都是 blocker/);
 diff --git a/app/server/preprod.ts b/app/server/preprod.ts
-index b7300b2..ac7deec 100644
+index b7300b2..9bf768e 100644
 --- a/app/server/preprod.ts
 +++ b/app/server/preprod.ts
-@@ -6,6 +6,7 @@ import { join } from 'node:path';
+@@ -1,11 +1,12 @@
+ // Pre-production: measure the reference (analyze.py), style it (director), then the plan as a small DAG — the director
+ // writes the plan core, every character (one agent each) and the assets (one agent) are drafted at the same time, then the
+ // director merges them and paints the style frames with the real cast. Ends in plan_review, waiting for the user.
+-import { existsSync } from 'node:fs';
++import { existsSync, writeFileSync } from 'node:fs';
+ import { join } from 'node:path';
  import { aborted, spawnTool } from './runner.ts';
  import { CANCELLED, L, PY, ROOT, SCRIPTS, chat, diskWarning, dirOf, load, log, noPython, readJSON, setStage, update } from './store.ts';
  import { step, turn } from './turn.ts';
@@ -1124,7 +1162,14 @@ index b7300b2..ac7deec 100644
  import type { Plan } from '../shared/types.ts';
  
  function analyze(id: string): Promise<boolean> {
-@@ -33,7 +34,7 @@ export async function fromAnalysis(id: string) {
+@@ -28,12 +29,12 @@ function analyze(id: string): Promise<boolean> {
+   });
+ }
+ 
+-export async function fromAnalysis(id: string) {
+-  diskWarning(id);
++export async function fromAnalysis(id: string) {  diskWarning(id);
++  if (load(id).reference.type === 'none') return fromStyle(id);
    if (!(await analyze(id))) return;
    await fromStyle(id);
  }
@@ -1133,9 +1178,20 @@ index b7300b2..ac7deec 100644
  export async function fromStyle(id: string) {
    if (!(await step(id, 'styling', 'style', {}, STYLE_OUT, 'styled'))) return;
    await preProduction(id);
-@@ -44,9 +45,15 @@ export async function preProduction(id: string) {
+@@ -43,10 +44,26 @@ export async function preProduction(id: string) {
+   const d = dirOf(id);
    if (!(await step(id, 'planning', 'plan', {}, ['plan.json', 'STORYBOARD.md']))) return false;
    const plan = readJSON<Plan>(join(d, 'plan.json')) || {};
++  // Prompt-only projects have no reference length; stamp the requested length so
++  // the short-film lane and the renderer agree on the duration.
++  if (load(id).reference.type === 'none') {
++    const format = (plan.format && typeof plan.format === 'object' ? plan.format : {}) as Record<string, unknown>;
++    if (!Number(format.duration_s)) {
++      format.duration_s = load(id).durationS || 10;
++      plan.format = format;
++      writeFileSync(join(d, 'plan.json'), JSON.stringify(plan, null, 1));
++    }
++  }
    const chars = (plan.characters || []).filter((c): c is typeof c & { file: string } => !!(c && c.id && c.file && /^build\//.test(c.file)));
 +  // A short-film retry must not redraw characters that already exist. The pre-cast
 +  // image is the marker; a normal-length film keeps the old rebuild behaviour.
@@ -1184,8 +1240,71 @@ index d783712..ddc55c9 100644
        fix: async ({ bad }, round) => {
          set({ state: 'fixing' });
          const f = await turn(id, 'fix_chunk', { chunk: c, bad, round, message: load(id).userNote }, [`out/check/shots/${c.id}.fixes.json`], { session: key, who: key });
+diff --git a/app/server/prompt-only-job.test.ts b/app/server/prompt-only-job.test.ts
+new file mode 100644
+index 0000000..4b038ec
+--- /dev/null
++++ b/app/server/prompt-only-job.test.ts
+@@ -0,0 +1,22 @@
++import assert from 'node:assert/strict';
++import { mkdtempSync, rmSync } from 'node:fs';
++import { tmpdir } from 'node:os';
++import { join } from 'node:path';
++import { after, test } from 'node:test';
++
++const TMP = mkdtempSync(join(tmpdir(), 'reelmimic-prompt-only-'));
++process.env.REELMIMIC_PROJECTS = TMP;
++const J = await import('./jobs.ts');
++
++test('a prompt-only job stores no reference, a duration and a locked style', () => {
++  const job = J.createJob({
++    id: 'prompt-only', title: 'Prompt only', agent: 'claude', brief: 'A 10 s blocky short.',
++    reference: { type: 'none', src: '' }, durationS: 10, stylePreset: 'minecraft-3d',
++  });
++  assert.equal(job.reference.type, 'none');
++  assert.equal(job.durationS, 10);
++  assert.equal(job.stylePreset, 'minecraft-3d');
++  assert.equal(J.load('prompt-only').reference.type, 'none');
++});
++
++after(() => rmSync(TMP, { recursive: true, force: true }));
+diff --git a/app/server/prompt-only.test.ts b/app/server/prompt-only.test.ts
+new file mode 100644
+index 0000000..4605d44
+--- /dev/null
++++ b/app/server/prompt-only.test.ts
+@@ -0,0 +1,29 @@
++import assert from 'node:assert/strict';
++import { test } from 'node:test';
++import { CONFIG } from './store.ts';
++import { prompts } from './prompts.ts';
++
++const base = {
++  dir: 'projects/prompt', brief: 'A 10 second blocky short about a paper crane.', inputs: [], config: CONFIG,
++  lang: 'zh-TW' as const, quality: 'fast' as const, stylePreset: 'minecraft-3d' as const, shortFilm: true,
++  hasReference: false, durationS: 10,
++};
++
++test('the style prompt has a no-reference path', () => {
++  const text = prompts.style(base);
++  assert.match(text, /沒有參考片/);
++  assert.match(text, /peaks\.json 寫 \[\]/);
++  assert.doesNotMatch(text, /analyze\.py 已跑完/);
++});
++
++test('the plan prompt uses the requested duration and no reference matching', () => {
++  const text = prompts.plan(base);
++  assert.match(text, /沒有參考片/);
++  assert.match(text, /10s/);
++  assert.match(text, /plan\.peaks 寫 \[\]/);
++});
++
++test('the plan-frames prompt skips key-vs-reference', () => {
++  const text = prompts.plan_frames({ ...base, results: [] });
++  assert.match(text, /不要做 key_\*_vs_ref/);
++});
 diff --git a/app/server/prompts.ts b/app/server/prompts.ts
-index 32b6dc0..b9655eb 100644
+index 32b6dc0..193ad2e 100644
 --- a/app/server/prompts.ts
 +++ b/app/server/prompts.ts
 @@ -2,6 +2,7 @@
@@ -1196,7 +1315,7 @@ index 32b6dc0..b9655eb 100644
  
  const SKILL = '.claude/skills/video-clone';
  
-@@ -55,12 +56,30 @@ ${process.env.PYTHON && process.env.PYTHON !== 'python' ? `這台電腦的 Pytho
+@@ -55,12 +56,41 @@ ${process.env.PYTHON && process.env.PYTHON !== 'python' ? `這台電腦的 Pytho
  ` : ''}這一輪只做下面指定的步驟，做完就停，最後用 3–6 行${LANG_NAME[p.lang] || '繁體中文'}回報重點（不要貼整份檔案）。${p.lang && p.lang !== 'zh-TW' ? `
  使用者的介面語言是 ${LANG_NAME[p.lang]}：回報與企劃裡給人看的文字（plan.json、STORYBOARD.md）都用${LANG_NAME[p.lang]}寫；影片裡的字幕與旁白語言照使用者的需求。` : ''}
  ${RULES}
@@ -1211,6 +1330,17 @@ index 32b6dc0..b9655eb 100644
 -// Quality mode (job.quality, chosen by the user): where every frame is checked, and what blocks.
 +// Art direction is locked before the plan. The reference still supplies timing,
 +// camera and cutting; it does not get to overrule the chosen drawing language.
++const STYLE_REF_STEPS = (_p: BaseVars) => `1. analyze.py 已跑完：讀 analysis/report.json，打開 analysis/sheet_1fps.jpg、sheet_scenes.jpg 與 fingerprint.png 實際看。
++   analysis/fingerprint.json 是實測的時間序列：每鏡 shots[].move（運鏡種類、起點、時長、量、擬合出的緩動 ease.named / ease.bezier、
++   overshoot、同一鏡的其他運鏡 other_moves）、cadence、tension peaks、rhythm。數字只是指路，影格才是答案；但寫規格時用實測值。
++2. 寫 analysis/STYLE.md：第一行寫媒材；把 shot_details 整理成鏡頭清單表（運鏡欄寫實測的種類、時長與緩動）；寫 cadence、剪接節奏、
++   配色與色彩弧線、角色造型語言、剪接、轉場、敘事結構、字幕用法；最後列「這支好看的 3–5 個關鍵」。
++2b. **找參考片的高潮**：report.json 的 audio.peak_candidates 與 flashes 只是線索；用 clip_strip.py 對參考片（${REF}）抽前 2 秒到後 2 秒的
++   12fps 連續影格存成 analysis/peak_<n>.jpg，打開看，確認真正的爆點。寫 analysis/peaks.json（from/hit/to/build/hold/hit_what/after/sound/
++   techniques/why_it_works）。STYLE.md 加一節「高潮」摘要 peaks.json。
++`;
++
++
 +const STYLE_DIRECTION = (p: BaseVars) => {
 +  if (p.stylePreset === 'auto') {
 +    return `美術方向：參考片自動。從 ${SKILL}/styles/*.md 選最接近的風格，但一定要把結果寫成 style/STYLE_BIBLE.md（配色、線條、陰影、材質、鏡頭語言），後面的鏡頭照這份走，不能每鏡自己發明。`;
@@ -1228,7 +1358,7 @@ index 32b6dc0..b9655eb 100644
  // fine is the line that made v8z8p (every pose change checked frame by frame); fast keeps only what a viewer sees at once.
  const FRAMES: Record<Quality, string> = {
    fine: '姿勢或表情改變、角色出場／離場的那一刻前後 0.25 秒看成片的每一格',
-@@ -75,9 +94,25 @@ const BAR = (p: BaseVars) => ({
+@@ -75,9 +105,25 @@ const BAR = (p: BaseVars) => ({
  }[p.quality]);
  
  // The human-eye checklist every reviewer applies to FULL-RESOLUTION CROPS, not thumbnails.
@@ -1254,20 +1384,31 @@ index 32b6dc0..b9655eb 100644
  - 設計圖：使用者有給角色設計圖（plan.characters[].design）就把它和畫面裡的角色並排比：比例、眼睛、手腳、配色、配件位置，走樣是 blocker。
    舉手、轉身、指人時輪廓不能出現凹口、缺角或斜切（特寫最明顯）。
  - 穿插與遮擋：角色之間、角色和道具不互相穿透；前後關係正確。
-@@ -105,6 +140,8 @@ export const prompts: Prompts = {
+@@ -105,23 +151,30 @@ export const prompts: Prompts = {
  使用者需求（brief.md）：
  ${p.brief}
  
-+${STYLE_DIRECTION(p)}
-+
- 1. analyze.py 已跑完：讀 analysis/report.json，打開 analysis/sheet_1fps.jpg、sheet_scenes.jpg 與 fingerprint.png 實際看。
-    analysis/fingerprint.json 是實測的時間序列：每鏡 shots[].move（運鏡種類、起點、時長、量、擬合出的緩動 ease.named / ease.bezier、
-    overshoot、同一鏡的其他運鏡 other_moves）、cadence（一拍一／一拍二：每秒幾張新畫面）、tension 曲線的 peaks（鋪陳斜率、屏息深度、爆點幾格到位、停多久）、
-@@ -119,9 +156,24 @@ ${p.brief}
-      "after": "爆發後停多久、怎麼收", "sound": "音樂與音效在做什麼", "techniques": ["白閃引信", "布幕揭開", "群眾填滿畫面", "…"],
-      "why_it_works": "一句話：為什麼這一刻打得到人" } ]。沒有音樂的參考片也要找出最強的 1 刻（笑點爆發、揭露、反轉）。
-    STYLE.md 加一節「高潮」摘要 peaks.json。
+-1. analyze.py 已跑完：讀 analysis/report.json，打開 analysis/sheet_1fps.jpg、sheet_scenes.jpg 與 fingerprint.png 實際看。
+-   analysis/fingerprint.json 是實測的時間序列：每鏡 shots[].move（運鏡種類、起點、時長、量、擬合出的緩動 ease.named / ease.bezier、
+-   overshoot、同一鏡的其他運鏡 other_moves）、cadence（一拍一／一拍二：每秒幾張新畫面）、tension 曲線的 peaks（鋪陳斜率、屏息深度、爆點幾格到位、停多久）、
+-   rhythm（切點落在拍點的比例與相位）。數字只是指路，影格才是答案；但寫規格時用實測值，不要用「慢慢推近」這種形容詞。
+-2. 寫 analysis/STYLE.md：第一行寫媒材；把 shot_details 整理成鏡頭清單表（運鏡欄寫實測的種類、時長與緩動，例如「推近 +18%，0.55 s，expo.out」）；
+-   寫一行 cadence 與一行剪接節奏（切點對拍比例）；配色與色彩弧線、角色造型語言、剪接、轉場、敘事結構、字幕用法；
+-   最後列「這支好看的 3–5 個關鍵」。
+-2b. **找參考片的高潮（起雞皮疙瘩的那 1–2 刻）**：report.json 的 audio.peak_candidates（音樂蓄力後爆發的時間點）與 flashes（閃白格）只是線索；
+-   對每個候選用 clip_strip.py 對參考片（${REF}）抽前 2 秒到後 2 秒的 12fps 連續影格（不加 --vs）存成 analysis/peak_<n>.jpg，打開看，確認真正的爆點。
+-   寫 analysis/peaks.json：[ { "id": "P1", "from": 24.0, "hit": 26.0, "to": 29.0, "strip": "analysis/peak_1.jpg",
+-     "build": "爆發前怎麼堆張力（畫面、運鏡、音樂）", "hold": "爆發前有沒有停住或安靜、多久", "hit_what": "爆發那一格發生什麼（構圖、色彩、主體大小、畫面密度）",
+-     "after": "爆發後停多久、怎麼收", "sound": "音樂與音效在做什麼", "techniques": ["白閃引信", "布幕揭開", "群眾填滿畫面", "…"],
+-     "why_it_works": "一句話：為什麼這一刻打得到人" } ]。沒有音樂的參考片也要找出最強的 1 刻（笑點爆發、揭露、反轉）。
+-   STYLE.md 加一節「高潮」摘要 peaks.json。
 -3. 讀 ${SKILL}/styles/*.md（跳過 _TEMPLATE.md 與 _disabled/；目前只做 2D）。參考片是 3D 時選最接近的 2D 風格並在 why 明說。
++${STYLE_DIRECTION(p)}
++${p.hasReference ? '' : `**這個專案沒有參考片。** 跳過下面第 1、2、2b 步：不要跑 analyze.py，不要讀 analysis/report.json、proxy、peaks。
++用 brief + 已鎖定的 preset bible 直接寫 analysis/STYLE.md（世界觀、色彩弧線、角色造型、鏡頭與剪輯節奏、字幕用法），analysis/peaks.json 寫 []。
++不要捏造參考片實測數字。`}
++
++${p.hasReference ? STYLE_REF_STEPS(p) : ''}
 +3. 風格：${p.stylePreset === 'auto' ? `讀 ${SKILL}/styles/*.md（跳過 _TEMPLATE.md 與 _disabled/；預設 2D，唯一 3D 例外是 minecraft-3d）。參考片是 Minecraft／方塊 3D 時可用 minecraft-3d；其他 3D 參考片選最接近的 2D 風格並在 why 明說。
     依辨識特徵打分選風格與 engine，寫 analysis/route.json（含 medium）。都不符合時選最接近的 engine，new_style_proposed: true，
 -   並把建議的風格檔寫在 analysis/proposed_style_<name>.md（skills 目錄唯讀）。使用者指定風格或工具時以使用者為準。`,
@@ -1279,7 +1420,7 @@ index 32b6dc0..b9655eb 100644
 +   - 材質（紙紋、筆觸、網點、顆粒）與後期（bloom、vignette、grade）
 +   - 鏡頭語言（焦段、機位高度、景深、前景／中景／背景比例）
 +   - 角色與背景的「不准」清單（例如不准用均勻黑線、不准用純飽和色）
-+5. 寫 layout/shotcards.json：4–12 張鏡頭卡（短片 4–5 張），對應參考片的鏡頭段落（不是最後的 S1/S2）。每張：
++5. 寫 layout/shotcards.json：4–12 張鏡頭卡（短片 4–5 張），對應${p.hasReference ? '參考片的鏡頭段落' : 'brief 的敘事段落'}（不是最後的 S1/S2）。每張：
 +   { "id": "L1", "purpose": "這一鏡要讓觀眾知道什麼", "ref_shot": "參考片鏡頭編號或 null",
 +     "lens": "wide|normal|tele|macro", "angle": "eye|low|high|top|dutch", "subject_size": "wide|medium|close|extreme-close",
 +     "headroom": "tight|normal|loose", "horizon": "low|center|high|none",
@@ -1290,9 +1431,13 @@ index 32b6dc0..b9655eb 100644
  
    plan: (p) => `${HEADER(p)}
  
-@@ -130,7 +182,8 @@ ${p.brief}
+@@ -129,8 +182,12 @@ ${p.brief}
+ 使用者需求（brief.md）：
  ${p.brief}
  使用者提供的檔案（inputs/）：${p.inputs.length ? p.inputs.join('、') : '沒有'}
++${p.hasReference ? '' : `**沒有參考片。** 不要跑 analyze.py / fingerprint.py plan-check；plan.peaks 寫 []；不要寫 ref_shot/ref_what。
++用 brief + style/STYLE_BIBLE.md + layout/shotcards.json 寫原創分鏡；全片長度 ${p.durationS || 10}s，寫進 plan.format.duration_s。
++風格幀只做 style 圖，不要做「和參考片並排」的 key_vs_ref。`}
  
 -1. 讀 STYLE.md、route.json、engine 的 SKILL.md、風格檔的「製作預設」「已知的坑」。
 +1. 讀 STYLE.md、style/STYLE_BIBLE.md、layout/shotcards.json、route.json、engine 的 SKILL.md、風格檔的「製作預設」「已知的坑」。
@@ -1300,7 +1445,7 @@ index 32b6dc0..b9655eb 100644
  2. 配樂：inputs/ 有音檔 → analyze.py 分析，選段寫進 plan.music（file 指向實際音檔、section.start_s/end_s）。
  3. **必要素材（required_inputs）**：列出只有使用者能提供、少了就做不出企劃效果的東西，例如：
     - 參考片有歌詞字幕 → { "id": "lyrics", "kind": "lyrics", "label": "歌詞文字", "why": "卡拉 OK 字幕；貼上純文字即可，系統會自動對時" }
-@@ -151,6 +204,8 @@ ${WOW}
+@@ -151,6 +208,8 @@ ${WOW}
     **畫面變化至少要和參考片一樣頻繁**：參考片的換場 = 硬切＋鏡頭內的轉場換景（布幕、煙霧、光圈…，看 STYLE.md 鏡頭表括號裡的場景），
     數出它每 10 秒換幾次畫面，企劃的構圖／場景變化不能更少（使用者要更熱鬧就更多）。寫完跑 python ${SKILL}/scripts/fingerprint.py plan-check ${p.dir}：
     它比的是硬切數，「比參考慢」要加切點或鏡頭內換景；比參考快沒關係；它列出的「太短」鏡頭只是提醒運鏡會被壓縮。
@@ -1309,7 +1454,7 @@ index 32b6dc0..b9655eb 100644
  5. 角色：plan.characters 每個角色寫清楚造型（輪廓、比例、配色、髮型、服裝、特徵）與 id；使用者有給設計圖的角色寫 "design": "inputs/<圖>"，
     並量出設計圖的比例寫進描述（例如：身體寬:高 = 1.9:1、眼睛在上 1/3、手從身體中段水平伸出、4 隻短腳）。
     ${DESIGN}
-@@ -158,8 +213,11 @@ ${WOW}
+@@ -158,8 +217,11 @@ ${WOW}
     把 rig 複製到 build/assets/（角色檔要能在那裡跑）。**不要自己寫角色定義檔**：接下來每個角色會有一個 agent 同時做。
  6. 素材：plan.assets 每一項寫 purpose、kind、query（搜尋關鍵字）與 status：要從外部取得的標 to_fetch、程式畫的標 drawn_in_code、使用者提供的標 user。
     **不要自己下載**：接下來有一個素材 agent 同時去抓。旁白片要先生成旁白草稿、用真實長度排每鏡時間（這一步你自己做）。
@@ -1322,7 +1467,7 @@ index 32b6dc0..b9655eb 100644
  8. open_questions 只放真的需要使用者決定的事（最多 4 個），缺素材的事寫在 required_inputs、不要只寫在問題裡。`,
  
    // ---------- pre-production helpers that run in parallel after the plan core ----------
-@@ -171,7 +229,7 @@ ${WOW}
+@@ -171,7 +233,7 @@ ${WOW}
  2. 只寫 ${p.character.file}：造型、配色、比例、本片會用到的表情與姿勢（寫成具名的姿勢，鏡頭之後直接呼叫）。不要改 rig 本體或其他角色的檔。
     ${p.character.design ? `**這個角色有使用者的設計圖 ${p.character.design}**：先打開它量比例，照它畫。${DESIGN}
     比例寫成常數鎖在定義檔裡（所有姿勢、配件都從同一組比例與臉部錨點算），配件綁在臉／頭的錨點上。` : ''}
@@ -1331,7 +1476,14 @@ index 32b6dc0..b9655eb 100644
     明顯的問題（斷肢、浮空、比例錯）當場修掉。**這是前製草稿，不用逐格放大檢查**：核准後的角色關會有獨立審查員做完整的人眼檢查，你之後也會負責修。
  4. 回報：做了哪些姿勢／表情、還沒做的（製作階段會補）。`,
  
-@@ -194,7 +252,7 @@ ${ENGINE(p)}
+@@ -188,13 +250,14 @@ ${ENGINE(p)}
+ 
+ ## 步驟：整合前製結果、畫風格定調畫面
+ 角色 agent 與素材 agent 已經做完（結果：${JSON.stringify(p.results)}）。
++${p.hasReference ? '' : `**沒有參考片。** plan.peaks 是空的；不要做 key_*_vs_ref 或讀 analysis/proxy。只做 out/check/style_1.jpg（全解析度，用真正的角色/場景），照 style/STYLE_BIBLE.md 檢查；主要看比例、光線、材質與構圖。`}
+ 1. 把 assets/fetched.json 合併進 plan.json 的 assets（file、source、license、attribution、status）；抓不到的改用替代方案並更新該項。
+ 2. 看每個角色的 out/check/cast/pre_*.jpg；明顯不符合企劃或拼接感的地方直接改角色檔（角色 agent 沒做的角色，你自己做）。
+ 3. **高潮關鍵畫面（最重要）**：每個 plan.peaks 在 build/ 用真正的角色、素材、光影、特效，把爆發那一格做到**成片品質**存成 key_frame（全解析度），
     再做 out/check/key_<n>_vs_ref.jpg：左邊參考片 hit 那一格（ffmpeg 從 ${REF} 抽）、右邊我們的，同高並排。
     打開並排圖誠實比較：主體大小、畫面密度、光影、色彩衝擊、情緒。**我們的明顯比較弱就繼續改**（加密度、加光、放大主體、改構圖），不要交出比參考片弱的關鍵畫面。
     在 plan.peaks[].key_frame_note 寫一句自評（哪裡已經贏、哪裡還輸）。使用者核准企劃時會先看這幾張。
@@ -1340,7 +1492,7 @@ index 32b6dc0..b9655eb 100644
  5. 更新 plan.json（style_frames：key_*_vs_ref.jpg 放最前面；assets）與 STORYBOARD.md；鏡頭內容除非必要不要改。
  ${WOW}
  ${EYE(p)}`,
-@@ -226,6 +284,7 @@ ${ENGINE(p)}
+@@ -226,6 +289,7 @@ ${ENGINE(p)}
     - 高潮音效：plan.peaks 的 sound（爆點前的安靜或抽空、蓄力上升音、落在 hit_s 的撞擊／音樂重拍）在共用混音裡先放好。
     每個鏡頭各自一個檔案（painted-animation：src/scenes/<shot>.js；hyperframes：compositions/<shot>.html），總檔先把全部鏡頭的引用都掛好，
     讓製作 agent 只需要改自己的鏡頭檔，不會互相衝突。
@@ -1348,7 +1500,7 @@ index 32b6dc0..b9655eb 100644
  1b. **運鏡與時間寫成 Motion Score**（docs/COMPILER.md 第 2 階段；鏡頭檔不再手寫運鏡與寫死的秒數）：
     - python ${SKILL}/scripts/motion_score.py from-ref ${p.dir} → build/score/（film.json + shots/<shot>.json）：每鏡的運鏡從參考片對應鏡頭**實測轉移**
       （同樣的時長、量、擬合出的緩動；from_ref 記錄來源）。
-@@ -252,7 +311,7 @@ ${ENGINE(p)}
+@@ -252,7 +316,7 @@ ${ENGINE(p)}
     { "cast_sheet": "out/check/cast/sheet.jpg",
       "characters": [ { "id": "dou", "name": "豆豆", "file": "build/assets/cast/dou.js", "sheet": "out/check/cast/sheet_dou.jpg", "render": "重新輸出這張設定圖的指令" } ],
       "rig_files": ["build/assets/rig.js"],
@@ -1357,7 +1509,7 @@ index 32b6dc0..b9655eb 100644
       "shot_files": { "S1": "build/src/scenes/S1.js", ... },
       "prerender": { "cwd": "build", "cmd": "node render.mjs --frames --range={start}:{end} --workers=2" },   ← 有快取的逐格引擎（render.mjs --frames）才寫；系統會在每段通過審查後自動在背景先渲染那段的正式影格，組裝時只剩改過的鏡頭要重渲
       "how_to_preview": "製作 agent 怎麼渲染自己鏡頭的 stills 與 strip（指令；HyperFrames 專案用 hf_frames.py 包一層，鏡頭內時間換算成全片時間，一次輸出 sheet／strip／裁切）", "how_to_render": "…", "shared_readonly": ["…"] }`,
-@@ -293,6 +352,7 @@ ${ENGINE(p)}
+@@ -293,6 +357,7 @@ ${ENGINE(p)}
  - 角色審查留下的 polish 項目（out/check/cast/review*.json 裡 severity 是 polish 的）如果出現在你的鏡頭裡，順手在鏡頭檔處理掉（例如那一鏡把手型換掉），共用檔不要改。
  - 其他段落已經通過審查的話（out/check/shots/*.review.json 裡 pass 的鏡頭），先打開它們的 *_sheet.jpg 看一次：線寬、配色、角色大小、字幕樣式、鏡頭節奏跟它們一致，整支片才像同一個人做的。
  - 同時有好幾個製作 agent 在渲染：預覽只渲染需要的幾格（stills/strip），不要反覆整段渲染，也不要開大量平行 worker。
@@ -1365,6 +1517,30 @@ index 32b6dc0..b9655eb 100644
  - 只改自己的鏡頭檔；共用檔（角色、配色、總檔）唯讀，發現共用檔有問題寫進 out/check/shots/${p.chunk.id}.done.json 的 notes，不要改。
  - 角色一律呼叫共用角色定義，造型、比例、配色和設定圖一致；不准在鏡頭裡自己畫手臂、手、身體。
  - **運鏡一律從 Motion Score 取**（production.json 的 score）：canvas 引擎 \`const c = Score.cam('S3', t); camBegin(c.x, c.y, c.zoom, c.rot)\`；
+@@ -313,6 +378,7 @@ ${EYE(p)}
+   shot_qa: (p) => `${HEADER(p, '鏡頭審查員（獨立，沒參與製作）')}
+ 
+ ## 步驟：審查鏡頭 ${(p.shots || p.chunk.shots).join('、')}（屬於段落 ${p.chunk.id}，第 ${p.round} 輪）
++${p.hasReference ? '' : '**沒有參考片。** 不要找 analysis/proxy、ref_shot 或 peaks；用 plan、layout/shotcards.json、style/STYLE_BIBLE.md 與成片本身當規格。'}
+ 1. 讀 plan.json 這幾鏡的規格（動作、運鏡、ref_shot）、out/check/cast/ 角色設定圖、out/check/shots/ 裡這幾鏡的 <shot>.done.json（或 ${p.chunk.id}.done.json）。
+    同一段的其他鏡頭可能還在製作，只審指定的鏡頭；如果前一鏡已經做好，也檢查「前一鏡最後一格 → 這一鏡第一格」的接縫。
+ 2. **先用製作 agent 已經輸出的圖**（<shot>_sheet.jpg、strip、裁切、<shot>_peak_vs_ref.jpg）：它們比鏡頭檔新就直接看，不要重截（截圖是最花時間的事）。
+@@ -363,6 +429,7 @@ ${JSON.stringify(p.items, null, 1)}
+ ${ENGINE(p)}
+ 
+ ## 步驟：組裝成片（所有鏡頭段都已通過審查）
++${p.hasReference ? '' : '**沒有參考片。** 不要跑 compare.py 或 peak_*_vs_ref；用 motion_check、plan、layout 與 style/STYLE_BIBLE.md 檢查接縫、節奏與質感。'}
+ 1. 讀 build/production.json 與各段 out/check/shots/*.fixes.json 裡 "status": "shared" 的項目，先修共用檔的問題。
+ 2. 接起全部鏡頭：轉場、配樂、音效、字幕（歌詞字幕只能用 analysis/lyrics/subs.lrc 或 inputs 的 LRC；沒有就不上歌詞字幕）。
+ 3. 正式渲染 out/video.mp4（render.mjs --frames 有快取：通過審查的段落多半已經在背景渲染好，只會重渲改過的鏡頭；不要刪 out/frames）；確認有音軌（ffprobe；沒有就把混音 mux 進去）。跑 python ${SKILL}/scripts/compare.py ${p.dir}；檢查每個接縫（前後 0.5 秒 strip）。
+@@ -380,6 +447,7 @@ ${RULES}
+ 
+ 你只能讀、量、看，並寫 out/check/critique.json 與 critique.md；不要修改其他檔案。每個鏡頭在製作時已經過鏡頭審查（他們只抓瑕疵）。
+ **你的工作是判斷這支片能不能讓人起雞皮疙瘩、有沒有到參考片的水準**，不是確認「沒有錯」。
++${p.hasReference ? '' : '**沒有參考片。** 不要讀 analysis/report、peaks、proxy；不要跑 compare.py 或 peak_*_vs_ref。用 plan、layout、style/STYLE_BIBLE.md 與成片本身評分；scores 的「高潮震撼」改成「故事執行」，不要寫 ref_better。'}
+ ${WOW}
+ ${p.quality === 'fast' ? `
+ **品質模式：快速**（使用者選了速度，之後可以升級再修）。分數照實打、問題照實寫，但 **must_fix 只放**：觀眾用正常速度一眼就看得出的硬傷
 diff --git a/app/server/short.test.ts b/app/server/short.test.ts
 new file mode 100644
 index 0000000..4cb48d3
@@ -1546,7 +1722,7 @@ index 0000000..eafd4b2
 +  return STYLE_PRESETS.map((p) => `${p.id}: ${p.label} (${p.labelEn})`).join('; ');
 +}
 diff --git a/app/server/turn.ts b/app/server/turn.ts
-index f4b5d86..a29ea26 100644
+index f4b5d86..769cf8e 100644
 --- a/app/server/turn.ts
 +++ b/app/server/turn.ts
 @@ -6,6 +6,8 @@ import { runAgent, type AgentResult } from './agents/index.ts';
@@ -1563,12 +1739,12 @@ index f4b5d86..a29ea26 100644
    const signal = AbortSignal.any([userSignal, timeoutSignal]);
    const timedOut = () => timeoutSignal.aborted && !userSignal.aborted;
 -  const p = { dir: relative(ROOT, d).replace(/\\/g, '/'), brief: readText(join(d, 'brief.md')) || '', inputs: listFiles(id, 'inputs', /./), config: CONFIG, lang: j.lang || 'zh-TW', quality: qualityOf(j), ...vars };
-+  const p = { dir: relative(ROOT, d).replace(/\\/g, '/'), brief: readText(join(d, 'brief.md')) || '', inputs: listFiles(id, 'inputs', /./), config: CONFIG, lang: j.lang || 'zh-TW', quality: qualityOf(j), stylePreset: stylePresetOf(j), shortFilm: isShortFilm(id), ...vars };
++  const p = { dir: relative(ROOT, d).replace(/\\/g, '/'), brief: readText(join(d, 'brief.md')) || '', inputs: listFiles(id, 'inputs', /./), config: CONFIG, lang: j.lang || 'zh-TW', quality: qualityOf(j), stylePreset: stylePresetOf(j), shortFilm: isShortFilm(id), hasReference: j.reference.type !== 'none', durationS: j.durationS || 0, ...vars };
    const before = must.map((f) => mtime(join(d, f)));
    const sid = session === 'fresh' ? undefined : session === 'director' ? j.sessionId : (j.sessions || {})[session];
    const label = who || (session === 'fresh' ? 'reviewer' : session);
 diff --git a/app/server/types.ts b/app/server/types.ts
-index 9098dfc..d05aed0 100644
+index 9098dfc..cb69893 100644
 --- a/app/server/types.ts
 +++ b/app/server/types.ts
 @@ -1,5 +1,5 @@
@@ -1583,12 +1759,12 @@ index 9098dfc..d05aed0 100644
  
  // Every prompt gets these…
 -export interface BaseVars { dir: string; brief: string; inputs: string[]; config: Config; lang: Lang; quality: Quality }
-+export interface BaseVars { dir: string; brief: string; inputs: string[]; config: Config; lang: Lang; quality: Quality; stylePreset: StylePresetId; shortFilm: boolean }
++export interface BaseVars { dir: string; brief: string; inputs: string[]; config: Config; lang: Lang; quality: Quality; stylePreset: StylePresetId; shortFilm: boolean; hasReference: boolean; durationS: number }
  // …plus the variables of its own step.
  export interface StepVars {
    style: NoVars;
 diff --git a/app/shared/types.ts b/app/shared/types.ts
-index 100bbbd..14a47ec 100644
+index 100bbbd..e9ffaae 100644
 --- a/app/shared/types.ts
 +++ b/app/shared/types.ts
 @@ -10,6 +10,61 @@ export interface CustomApiStatus {
@@ -1653,15 +1829,27 @@ index 100bbbd..14a47ec 100644
  export type Stage =
    | 'new' | 'analyzing' | 'styling' | 'styled' | 'planning' | 'replanning' | 'plan_review'
    | 'producing' | 'critiquing' | 'revising' | 'needs_input' | 'done' | 'error';
-@@ -119,6 +174,7 @@ export interface Job {
+@@ -43,7 +98,7 @@ export interface Config extends Rounds {
+   overlapCast: boolean;
+ }
+ 
+-export interface Reference { type: 'file' | 'url'; src: string }
++export interface Reference { type: 'file' | 'url' | 'none'; src: string }
+ 
+ export interface ChatMessage {
+   role: 'user' | 'agent' | 'builder' | 'critic' | 'system';
+@@ -117,8 +172,10 @@ export interface Job {
+   agent: AgentKind;
+   lang: Lang;
    reference: Reference;
++  durationS?: number;   // prompt-only projects: the requested film length; reference projects use the analysed clip
    settings: Partial<Rounds>;
    quality?: Quality;   // missing on projects made before modes existed: they ran the 'fine' line
 +  stylePreset?: StylePresetId;   // missing on old projects: 'auto' (reference-routed) is the fallback
    stage: Stage;
    failed?: Stage | null;
    error?: string | null;
-@@ -185,6 +241,7 @@ export interface ProjectSummary {
+@@ -185,6 +242,7 @@ export interface ProjectSummary {
    title: string;
    stage: Stage;
    agent: AgentKind;
@@ -1670,7 +1858,7 @@ index 100bbbd..14a47ec 100644
    needs: number;
    thumb: string | null;
 diff --git a/app/web/src/App.tsx b/app/web/src/App.tsx
-index eb44714..b3df68a 100644
+index eb44714..666c9ad 100644
 --- a/app/web/src/App.tsx
 +++ b/app/web/src/App.tsx
 @@ -1,6 +1,6 @@
@@ -1682,7 +1870,13 @@ index eb44714..b3df68a 100644
  import { api } from './api.ts';
  import { I, BrandMark, Orb, Seg, AutoText, ago, RoundsEditor, QualityPicker, QUALITY_INFO, estimate } from './ui.tsx';
  import type { IconName, RoundValues } from './ui.tsx';
-@@ -96,12 +96,15 @@ function Composer({ agents }: { agents?: Partial<AgentStatus> }) {
+@@ -91,17 +91,20 @@ function Home({ agents }: { agents?: Partial<AgentStatus> }) {
+ 
+ const ytId = (u: string) => (u.match(/(?:v=|youtu\.be\/|shorts\/|embed\/)([\w-]{11})/) || [])[1];
+ function Composer({ agents }: { agents?: Partial<AgentStatus> }) {
+-  const [file, setFile] = useState<File | null>(null), [url, setUrl] = useState(''), [linkMode, setLinkMode] = useState(false);
++  const [file, setFile] = useState<File | null>(null), [url, setUrl] = useState(''), [linkMode, setLinkMode] = useState(false), [promptOnly, setPromptOnly] = useState(false), [durationS, setDurationS] = useState(10);
+   const [brief, setBrief] = useState(''), [agent, setAgent] = useState<AgentKind>('claude'), [inputs, setInputs] = useState<File[]>([]);
    const [drag, setDrag] = useState(false), [busy, setBusy] = useState(false), [err, setErr] = useState('');
    const [rounds, setRounds] = useState<RoundValues>({}), [roundsOpen, setRoundsOpen] = useState(false), [config, setConfig] = useState<Config | null>(null);
    const [quality, setQuality] = useState<Quality>(DEFAULT_QUALITY), [qualityOpen, setQualityOpen] = useState(false);
@@ -1699,20 +1893,62 @@ index eb44714..b3df68a 100644
    const customRounds = Object.entries(rounds).filter(([, v]) => v != null);
    const pick = useRef<HTMLInputElement>(null), assets = useRef<HTMLInputElement>(null);
    const preview = useMemo(() => (file ? URL.createObjectURL(file) : null), [file]);
-@@ -119,7 +122,7 @@ function Composer({ agents }: { agents?: Partial<AgentStatus> }) {
+@@ -113,13 +116,14 @@ function Composer({ agents }: { agents?: Partial<AgentStatus> }) {
+   }, [agents]);
+   useEffect(() => { if (agent !== 'opencode') setCustomOpen(false); }, [agent]);
+   const validUrl = /^https?:\/\//.test(url.trim());
+-  const ok = (file || validUrl) && brief.trim() && !busy;
++  const ok = (promptOnly || file || validUrl) && brief.trim() && !busy && (!promptOnly || stylePreset !== 'auto');
+   const setVideo = (f: File | null | undefined) => { if (f && f.type.startsWith('video/')) { setFile(f); setUrl(''); setLinkMode(false); setErr(''); } else if (f) setErr('請選擇影片檔（mp4 / mov / webm）'); };
+   const submit = async () => {
      if (!ok) return; setBusy(true); setErr('');
      const f = new FormData();
-     if (file) f.append('reference', file); else f.append('url', url.trim());
+-    if (file) f.append('reference', file); else f.append('url', url.trim());
 -    f.append('brief', brief); f.append('agent', agent); f.append('quality', quality); f.append('lang', document.documentElement.lang || 'zh-TW');
++    if (promptOnly) { f.append('mode', 'prompt'); f.append('durationS', String(durationS)); }
++    else if (file) f.append('reference', file); else f.append('url', url.trim());
 +    f.append('brief', brief); f.append('agent', agent); f.append('quality', quality); f.append('stylePreset', stylePreset); f.append('lang', document.documentElement.lang || 'zh-TW');
      inputs.forEach((x) => f.append('inputs', x));
      customRounds.forEach(([k, v]) => f.append(k, String(v)));
      try { const { id } = await api.create(f); location.hash = `#/p/${id}`; } catch (e) { setErr((e as Error).message); setBusy(false); }
-@@ -173,11 +176,13 @@ function Composer({ agents }: { agents?: Partial<AgentStatus> }) {
+@@ -147,7 +151,20 @@ function Composer({ agents }: { agents?: Partial<AgentStatus> }) {
+       <div className={`composer fade-in ${drag ? 'drag' : ''}`} style={{ animationDelay: '80ms' }}
+         onDragOver={(e) => { e.preventDefault(); setDrag(true); }} onDragLeave={(e) => { if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setDrag(false); }}
+         onDrop={(e) => { e.preventDefault(); setDrag(false); setVideo(e.dataTransfer.files[0]); }}>
+-        {file ? (
++        {promptOnly ? (
++          <div className="ref-slot prompt-only">
++            <div className="ref-thumb"><I n="pencil" s={2.4} /></div>
++            <div className="ref-meta">
++              <span className="eyebrow">Prompt only — no reference video</span>
++              <b>Describe the story in the brief</b>
++              <span className="small faint">Pick a locked Art style below. This project starts from the prompt and style bible.</span>
++              <div className="dur-row">
++                <span className="small faint">Length</span>
++                {[10, 15, 30, 60].map((s) => <button key={s} className={`dur ${durationS === s ? 'on' : ''}`} onClick={() => setDurationS(s)}>{s}s</button>)}
++              </div>
++            </div>
++          </div>
++        ) : file ? (
+           <div className="ref-slot">
+             <div className="ref-thumb"><video src={`${preview}#t=0.5`} muted preload="metadata" /></div>
+             <div className="ref-meta"><span className="eyebrow">參考影片</span><b>{file.name}</b><span className="small faint">{(file.size / 1e6).toFixed(1)} MB</span></div>
+@@ -165,7 +182,7 @@ function Composer({ agents }: { agents?: Partial<AgentStatus> }) {
+           </div>
+         )}
+         <input ref={pick} type="file" accept="video/*" hidden onChange={(e) => { setVideo(e.target.files![0]); e.target.value = ''; }} />
+-        <AutoText minRows={3} placeholder="你想做什麼樣的影片？主題、長度、角色、想保留參考片的哪些地方…" value={brief} onChange={(e) => setBrief(e.target.value)}
++        <AutoText minRows={3} placeholder={promptOnly ? 'Describe the story: characters, setting, beats, ending. No reference video needed.' : '你想做什麼樣的影片？主題、長度、角色、想保留參考片的哪些地方…'} value={brief} onChange={(e) => setBrief(e.target.value)}
+           onKeyDown={(e) => { if (e.key === 'Enter' && (e.metaKey || e.ctrlKey) && !e.nativeEvent.isComposing) { e.preventDefault(); submit(); } }} />
+         <div className="comp-bar">
+           {file && <button className="tool-chip" onClick={() => pick.current!.click()}><I n="retry" />換影片</button>}
+@@ -173,11 +190,15 @@ function Composer({ agents }: { agents?: Partial<AgentStatus> }) {
            <button className={`tool-chip ${inputs.length ? 'on' : ''}`} onClick={() => assets.current!.click()} title="配樂、歌詞、圖片、Logo、自家角色設計圖">
              <I n="clip" />素材{inputs.length > 0 && <span className="n">{inputs.length}</span>}</button>
            <input ref={assets} type="file" multiple hidden onChange={(e) => { setInputs([...e.target.files!]); e.target.value = ''; }} />
 -          <button className={`tool-chip ${quality !== DEFAULT_QUALITY ? 'on' : ''}`} onClick={() => { setQualityOpen(!qualityOpen); setRoundsOpen(false); setCustomOpen(false); }} aria-expanded={qualityOpen} title="品質越高，檢查越細、時間越長">
++          <button className={`tool-chip ${promptOnly ? 'on' : ''}`} onClick={() => { const next = !promptOnly; setPromptOnly(next); setFile(null); setUrl(''); setLinkMode(false); if (next && stylePreset === 'auto') setStyleOpen(true); }} title="Create from a prompt, without a reference video; requires a locked Art style">
++            <I n="pencil" /><span className="lbl-wide">Prompt only</span>{promptOnly && <span className="n">✓</span>}</button>
 +          <button className={`tool-chip ${stylePreset !== 'auto' ? 'on' : ''}`} onClick={() => { setStyleOpen(!styleOpen); setQualityOpen(false); setRoundsOpen(false); setCustomOpen(false); }} aria-expanded={styleOpen} title={en ? 'Art direction: lock the look; the reference still drives camera, cutting and pacing' : '美術方向：鎖定畫風；參考片仍影響運鏡、剪接與節奏'}>
 +            <I n="film" /><span className="lbl-wide">{en ? 'Art' : '美術'}</span>{stylePreset !== 'auto' && <span className="n">✓</span>}</button>
 +          <button className={`tool-chip ${quality !== DEFAULT_QUALITY ? 'on' : ''}`} onClick={() => { setQualityOpen(!qualityOpen); setRoundsOpen(false); setCustomOpen(false); setStyleOpen(false); }} aria-expanded={qualityOpen} title="品質越高，檢查越細、時間越長">
@@ -1725,12 +1961,12 @@ index eb44714..b3df68a 100644
              <I n="key" /><span className="lbl-wide">API key</span>{custom?.configured && <span className="n">✓</span>}</button>}
            <span className="grow" />
            <Seg value={agent} onChange={setAgent} options={[
-@@ -189,11 +194,27 @@ function Composer({ agents }: { agents?: Partial<AgentStatus> }) {
+@@ -189,11 +210,27 @@ function Composer({ agents }: { agents?: Partial<AgentStatus> }) {
          {inputs.length > 0 && <div className="small faint" style={{ padding: '8px 10px 2px' }}>素材：{inputs.map((f) => f.name).join('、')}</div>}
          {qualityOpen && <div className="comp-rounds fade-in"><QualityPicker value={quality} onChange={(q) => { setQuality(q); setQualityOpen(false); }} /><div className="tiny faint" style={{ padding: '6px 2px 0' }}>時間以 30 秒的片、核准企劃後計算；做到一半或做完都可以再換（做完升級會從這支片接著修）。</div></div>}
          {roundsOpen && defaults && <div className="comp-rounds fade-in"><RoundsEditor value={rounds} defaults={defaults} onChange={setRounds} pauses={preset?.pauseAtLimit !== false} /></div>}
 +        {styleOpen && <div className="comp-rounds style-panel fade-in">
-+          <div className="small muted">{en ? 'Art direction is a hard constraint. The reference still drives camera, cutting, pacing and composition; the drawing language is locked here, not invented by the agent.' : '美術方向是硬規範。參考片仍會影響運鏡、剪接、節奏與構圖；畫風由這裡鎖定，不讓 agent 自行發明。'}</div>
++          <div className="small muted">{en ? (promptOnly ? 'No reference video. The brief and the locked style bible are the only sources; the agent writes an original script and storyboard.' : 'Art direction is a hard constraint. The reference still drives camera, cutting, pacing and composition; the drawing language is locked here, not invented by the agent.') : (promptOnly ? '沒有參考片：只從 brief 與鎖定的 style bible 寫原創腳本與分鏡。' : '美術方向是硬規範。參考片仍會影響運鏡、剪接、節奏與構圖；畫風由這裡鎖定，不讓 agent 自行發明。')}</div>
 +          <div className="style-grid">
 +            {STYLE_PRESETS.map((p) => (
 +              <button key={p.id} className={`style-card ${stylePreset === p.id ? 'on' : ''}`} aria-pressed={stylePreset === p.id}
@@ -1754,7 +1990,7 @@ index eb44714..b3df68a 100644
            <div className="api-actions">
              <button className="btn sm" disabled={customBusy || !customBase.trim() || !customModel.trim()} onClick={saveCustom}>{customBusy ? 'Saving…' : 'Save'}</button>
              <button className="btn sm ghost" disabled={customBusy || !custom?.configured} onClick={clearCustom}>Remove</button>
-@@ -203,7 +224,7 @@ function Composer({ agents }: { agents?: Partial<AgentStatus> }) {
+@@ -203,7 +240,7 @@ function Composer({ agents }: { agents?: Partial<AgentStatus> }) {
          </div>}
        </div>
        {err ? <div className="small" style={{ color: 'var(--red)', textAlign: 'center', marginTop: 12 }}>{err}</div>
@@ -1838,10 +2074,10 @@ index 3c41d58..ad9b112 100644
  function Analysis({ s, file, onZoom }: { s: SnapshotView; file: FileUrl; onZoom: Zoom }) {
    const r = s.report!, a = r.audio || {}, p = r.pacing || {};
 diff --git a/app/web/src/styles.css b/app/web/src/styles.css
-index 80ea216..19664c7 100644
+index 80ea216..b11fe91 100644
 --- a/app/web/src/styles.css
 +++ b/app/web/src/styles.css
-@@ -662,3 +662,26 @@ h1, h2, h3 { font-family: var(--font-display); margin: 0; letter-spacing: -.022e
+@@ -662,3 +662,31 @@ h1, h2, h3 { font-family: var(--font-display); margin: 0; letter-spacing: -.022e
  .rd-foot { display: flex; align-items: flex-end; gap: 10px; }
  .rd-foot .rd-note { flex: 1; }
  .rd-foot .btn { flex: none; }
@@ -1868,6 +2104,11 @@ index 80ea216..19664c7 100644
 +.livebar .cap { font-size: 10px; color: var(--label-3); font-variant-numeric: tabular-nums; }
 +.livebar .cap.warn { color: var(--red, #FF453A); font-weight: 650; }
 +.livebar .stage-elapsed { font-size: 9.5px; color: var(--label-3); font-variant-numeric: tabular-nums; }
++.prompt-only { align-items: flex-start; }
++.prompt-only .ref-thumb { display: grid; place-items: center; color: var(--accent-ink); background: var(--accent-soft); }
++.dur-row { display: flex; align-items: center; gap: 5px; margin-top: 6px; flex-wrap: wrap; }
++.dur { padding: 2px 8px; border-radius: 999px; border: 1px solid var(--sep); background: transparent; color: var(--label-2); font: inherit; font-size: 11px; cursor: pointer; }
++.dur.on { border-color: var(--accent); background: var(--accent-soft); color: var(--accent-ink); font-weight: 650; }
 diff --git a/docs/ART-DIRECTION.md b/docs/ART-DIRECTION.md
 new file mode 100644
 index 0000000..a25e4ab
@@ -2064,3 +2305,80 @@ index 3576eac..321d6e0 100644
  | `assets` | tool | **tool** [fetch_assets.py](../.claude/skills/video-clone/scripts/fetch_assets.py) — only reuse-licensed sources; every download is recorded with its licence<br>**prompt** [SKILL.md](../.claude/skills/video-clone/SKILL.md) — characters, lyrics and reference footage rules |
  | `compare-gate` | runtime | **runtime** [prompts.ts](../app/server/prompts.ts) — the final critic scores every shot against the reference; must-fix items go back to the builders<br>**runtime** [review.ts](../app/server/review.ts) — review → fix loop with a fresh reviewer each round, up to the quality mode’s limit<br>**tool** [compare.py](../.claude/skills/video-clone/scripts/compare.py) — side-by-side reference vs film, per shot |
  | `look-after-render` | hook | **hook** [post-tool-use.mts](../.claude/harness/hooks/post-tool-use.mts) — after a film render: contact sheet + black/frozen scan handed to the agent<br>**hook** [stop.mts](../.claude/harness/hooks/stop.mts) — an agent that rendered and never read an image is sent back once<br>**runtime** [prompts.ts](../app/server/prompts.ts) — reviewers that did not build the shot judge it from consecutive frames, with before/after crops as evidence |
+diff --git a/docs/PROMPT-ONLY.md b/docs/PROMPT-ONLY.md
+new file mode 100644
+index 0000000..b628e03
+--- /dev/null
++++ b/docs/PROMPT-ONLY.md
+@@ -0,0 +1,71 @@
++# Prompt-only projects
++
++A project can start from a prompt instead of a reference video. This is for
++original shorts, Minecraft 3D scenes, and any idea that does not have a reference
++clip to clone.
++
++## Flow
++
++```text
++brief + locked Art style + duration
++        │
++        ▼
++style (no analyse.py; writes STYLE.md, route, STYLE_BIBLE, layout cards)
++        │
++        ▼
++plan (original storyboard; plan.peaks = [])
++        │
++        ▼
++pre-cast + plan frames (no key-vs-reference)
++        │
++        ▼
++production → final review (no compare.py / ref_better)
++```
++
++The reference-routed pipeline is unchanged.
++
++## UI
++
++In the composer:
++
++1. Click **Prompt only**.
++2. Write the story in the brief.
++3. Pick a length: 10, 15, 30 or 60 seconds.
++4. Click **Art** and choose a locked style — **Auto from reference is disabled**
++   because there is no reference.
++5. Start.
++
++## CLI / API
++
++```http
++POST /api/projects
++  mode=prompt
++  stylePreset=minecraft-3d
++  durationS=10
++  brief=...
++```
++
++`stylePreset=auto` is rejected in prompt-only mode.
++
++## Jobs
++
++A prompt-only job stores:
++
++```json
++{
++  "reference": { "type": "none", "src": "" },
++  "durationS": 10,
++  "stylePreset": "minecraft-3d"
++}
++```
++
++`start()` calls `fromStyle()` directly and never runs `analyze.py`.
++
++## What still needs a reference
++
++- Style cloning from a specific film.
++- Measured camera moves, cut rhythm, cadence and tension matching.
++- `compare.py` / `ref_better` scoring.
++
++Prompt-only projects use the style bible and layout cards as the specification,
++and the final review judges the film on its own terms.
