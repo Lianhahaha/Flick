@@ -55,6 +55,7 @@ language comes from a locked art-direction preset, not from the agent guessing.
 | Transparent rig frames + manifest | ✅ Works |
 | Jaw track from Rhubarb cues | ✅ Works via `rigged-2d` |
 | Three locked art directions | ✅ Works — cinematic anime, painterly storybook, graphic novel |
+| Minecraft-style 3D (Three.js) | ✅ Works — [demo](minecraft-demo/README.md) |
 | Layout shot cards + composition gate | ✅ Works |
 | Short-film fast lane (≤15 s) | ✅ Works — target 2–3 h for 10 s |
 | OpenCode director (DeepSeek V4.1 Flash) | ✅ Works via local patch |
@@ -112,6 +113,8 @@ longer decides the drawing language. The composer offers three locked looks:
 - **Painterly storybook** — p5.brush watercolour/gouache, paper grain, soft depth.
 - **Graphic novel / poster** — four-colour palette, heavy ink, halftone, poster
   framing.
+- **Minecraft 3D** — original blocky characters, pixel/block materials, hard
+  shadows, warm key light and bokeh, rendered with Three.js through HyperFrames.
 
 Each preset ships a style bible, a layout-card contract, and a finish pass. The
 style turn writes `style/STYLE_BIBLE.md` and `layout/shotcards.json`; every later
@@ -144,6 +147,7 @@ docs/
   rig-c.md                     skeletal 2D characters with rig-c
   ART-PIPELINE.md              art directions, GPU plates, layout
   FAST-LANE.md                 why a 10 s film took 13 h and what changed
+  minecraft-3d.md               blocky 3D style, repos, render
   skills.md                    vendored skills, licences, compatibility
   setup.md                     install and run
   roadmap.md                   what to build next
@@ -156,6 +160,7 @@ patches/
   reelmimic-rig-c.patch         rig-c bridge, engine, prompts, docs
   reelmimic-art-direction.patch locked presets, layout cards, finish
 rig-demo/                       runnable rig-c walk (MIT art)
+minecraft-demo/                 original blocky 3D demo + 4 s clip
 skills/                         vendored agent skills with upstream licences
 scripts/
   bootstrap.ps1                clone upstreams + download voice tools/models
