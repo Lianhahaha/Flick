@@ -1452,10 +1452,10 @@ index 0000000..7c440a6
 +}
 diff --git a/app/server/style.test.ts b/app/server/style.test.ts
 new file mode 100644
-index 0000000..65097d2
+index 0000000..16fd3a0
 --- /dev/null
 +++ b/app/server/style.test.ts
-@@ -0,0 +1,47 @@
+@@ -0,0 +1,49 @@
 +import assert from 'node:assert/strict';
 +import { test } from 'node:test';
 +import { checkFile } from './contract.ts';
@@ -1466,6 +1466,8 @@ index 0000000..65097d2
 +  assert.equal(isStylePreset('cinematic-anime'), true);
 +  assert.equal(isStylePreset('painterly-storybook'), true);
 +  assert.equal(isStylePreset('graphic-novel'), true);
++  assert.equal(isStylePreset('minecraft-3d'), true);
++  assert.equal(stylePresetInfo('minecraft-3d').engine, 'hyperframes');
 +  assert.equal(isStylePreset('anime-cel'), false);
 +});
 +

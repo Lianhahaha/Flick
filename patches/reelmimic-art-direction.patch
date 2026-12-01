@@ -1,7 +1,7 @@
 From 4009167e836f7af3ea5a7ba287cdb2a58fe6ca36 Mon Sep 17 00:00:00 2001
 From: Lianhahaha <itsmecalcheese@gmail.com>
 Date: Sun, 29 Nov 2026 13:09:47 +0800
-Subject: [PATCH 01/33] feat(style): add art-direction presets and project
+Subject: [PATCH 01/34] feat(style): add art-direction presets and project
  field
 
 ---
@@ -250,7 +250,7 @@ index 100bbbd..b4a3f2e 100644
 From 3c8c0f0b9ccabb69af5e1cf5e7bc2796dfc4124f Mon Sep 17 00:00:00 2001
 From: Lianhahaha <itsmecalcheese@gmail.com>
 Date: Sun, 29 Nov 2026 13:11:29 +0800
-Subject: [PATCH 02/33] feat(web): add the art-direction picker
+Subject: [PATCH 02/34] feat(web): add the art-direction picker
 
 ---
  app/web/src/App.tsx    | 35 ++++++++++++++++++++++++++++-------
@@ -372,7 +372,7 @@ index 80ea216..40e8ace 100644
 From aa56c64637c2534ff3c0be242caa3e89cbf62660 Mon Sep 17 00:00:00 2001
 From: Lianhahaha <itsmecalcheese@gmail.com>
 Date: Sun, 29 Nov 2026 13:14:44 +0800
-Subject: [PATCH 03/33] feat(style): lock art direction and add layout cards
+Subject: [PATCH 03/34] feat(style): lock art direction and add layout cards
 
 ---
  .../video-clone/scripts/layout_check.py       | 106 ++++++++++++++++++
@@ -874,7 +874,7 @@ index 32b6dc0..3b64263 100644
 From be2b4eeef9f006b823fd8e65d33159766443c0f2 Mon Sep 17 00:00:00 2001
 From: Lianhahaha <itsmecalcheese@gmail.com>
 Date: Sun, 29 Nov 2026 13:14:44 +0800
-Subject: [PATCH 04/33] test(style): cover presets and layout schema
+Subject: [PATCH 04/34] test(style): cover presets and layout schema
 
 ---
  app/server/style.test.ts | 40 ++++++++++++++++++++++++++++++++++++++++
@@ -934,7 +934,7 @@ index 0000000..611fe42
 From 85cf252c4d0c7cf16c7542af695ac46816401930 Mon Sep 17 00:00:00 2001
 From: Lianhahaha <itsmecalcheese@gmail.com>
 Date: Sun, 29 Nov 2026 13:16:29 +0800
-Subject: [PATCH 05/33] feat(anime-cel): add cinematic, painterly, and
+Subject: [PATCH 05/34] feat(anime-cel): add cinematic, painterly, and
  graphic-novel finishes
 
 ---
@@ -1075,7 +1075,7 @@ index 84ab29b..e31695a 100644
 From 8301d9d1ac8d3a1814a6b09d797a74b2c61c42b0 Mon Sep 17 00:00:00 2001
 From: Lianhahaha <itsmecalcheese@gmail.com>
 Date: Sun, 29 Nov 2026 13:18:29 +0800
-Subject: [PATCH 06/33] feat(web): show the locked art direction on the project
+Subject: [PATCH 06/34] feat(web): show the locked art direction on the project
  page
 
 ---
@@ -1110,7 +1110,7 @@ index 3c41d58..7fe4110 100644
 From c7c7ff0da59b25d0ace5f9796f031083a2497e22 Mon Sep 17 00:00:00 2001
 From: Lianhahaha <itsmecalcheese@gmail.com>
 Date: Sun, 29 Nov 2026 13:18:29 +0800
-Subject: [PATCH 07/33] docs: document art directions and the finish pass
+Subject: [PATCH 07/34] docs: document art directions and the finish pass
 
 ---
  .claude/skills/anime-cel/SKILL.md |  8 ++++
@@ -1237,7 +1237,7 @@ index b58f3d0..3822596 100644
 From b309de73cd23fa077d2a802aed01e4f3efc9fe79 Mon Sep 17 00:00:00 2001
 From: Lianhahaha <itsmecalcheese@gmail.com>
 Date: Sun, 29 Nov 2026 13:26:53 +0800
-Subject: [PATCH 08/33] style(web): localize the art picker note
+Subject: [PATCH 08/34] style(web): localize the art picker note
 
 ---
  app/web/src/App.tsx | 4 ++--
@@ -1272,7 +1272,7 @@ index d564c61..f89037b 100644
 From 6828f209470b089868cd15e2d8331eaaf4a98d7b Mon Sep 17 00:00:00 2001
 From: Lianhahaha <itsmecalcheese@gmail.com>
 Date: Sun, 29 Nov 2026 13:31:23 +0800
-Subject: [PATCH 09/33] test(style): write the new style outputs in the fixture
+Subject: [PATCH 09/34] test(style): write the new style outputs in the fixture
 
 ---
  app/server/pipeline.test.ts | 8 +++++++-
@@ -1304,7 +1304,7 @@ index 63cee60..11373a3 100644
 From 17d847fd211c911511a197796375b67066ef64ae Mon Sep 17 00:00:00 2001
 From: Lianhahaha <itsmecalcheese@gmail.com>
 Date: Sun, 29 Nov 2026 13:32:53 +0800
-Subject: [PATCH 10/33] feat(style): enforce preset proportions in review
+Subject: [PATCH 10/34] feat(style): enforce preset proportions in review
 
 ---
  app/server/prompts.ts | 16 ++++++++++++++++
@@ -1347,7 +1347,7 @@ index 3b64263..d8cf0f6 100644
 From 4b472967db2c7e2d4858f83debb418c7ef0e166a Mon Sep 17 00:00:00 2001
 From: Lianhahaha <itsmecalcheese@gmail.com>
 Date: Sun, 29 Nov 2026 13:33:32 +0800
-Subject: [PATCH 11/33] docs: link the art-direction guide
+Subject: [PATCH 11/34] docs: link the art-direction guide
 
 ---
  README.md | 1 +
@@ -1372,7 +1372,7 @@ index 62c4ddb..b4e0c94 100644
 From add6ad61428101e923e45fa14ee09d95c9ccabbe Mon Sep 17 00:00:00 2001
 From: Lianhahaha <itsmecalcheese@gmail.com>
 Date: Sun, 29 Nov 2026 13:34:39 +0800
-Subject: [PATCH 12/33] fix(style): scale the layout card count to the film
+Subject: [PATCH 12/34] fix(style): scale the layout card count to the film
  length
 
 ---
@@ -1399,7 +1399,7 @@ index d8cf0f6..c4f8763 100644
 From 0537ebbd2322adffc542b9e16e7d0551bddeef7e Mon Sep 17 00:00:00 2001
 From: Lianhahaha <itsmecalcheese@gmail.com>
 Date: Sun, 29 Nov 2026 13:37:14 +0800
-Subject: [PATCH 13/33] feat(art): require provenance for generated plates
+Subject: [PATCH 13/34] feat(art): require provenance for generated plates
 
 ---
  app/server/contract.ts   |  6 ++++++
@@ -1500,7 +1500,7 @@ index 56cd6c6..a25e4ab 100644
 From 204b545148ee1225349f9b99d096d83da7de85b1 Mon Sep 17 00:00:00 2001
 From: Lianhahaha <itsmecalcheese@gmail.com>
 Date: Sun, 29 Nov 2026 13:45:31 +0800
-Subject: [PATCH 14/33] chore(licenses): note the GPU art tools are not bundled
+Subject: [PATCH 14/34] chore(licenses): note the GPU art tools are not bundled
 
 ---
  THIRD_PARTY_NOTICES.md | 1 +
@@ -1525,7 +1525,7 @@ index 8fd1c99..20d3ba5 100644
 From 5f2eb31047b48857d0b7fbb46bdf865571f15abf Mon Sep 17 00:00:00 2001
 From: Lianhahaha <itsmecalcheese@gmail.com>
 Date: Sun, 29 Nov 2026 13:58:11 +0800
-Subject: [PATCH 15/33] fix(web): label the art picker in English
+Subject: [PATCH 15/34] fix(web): label the art picker in English
 
 ---
  app/web/src/App.tsx | 2 +-
@@ -1551,7 +1551,7 @@ index f89037b..1e1faed 100644
 From 4c34eaa07697d03beaea79a26342b93db935501b Mon Sep 17 00:00:00 2001
 From: Lianhahaha <itsmecalcheese@gmail.com>
 Date: Sun, 29 Nov 2026 14:27:56 +0800
-Subject: [PATCH 16/33] fix(web): show the English style name on project pages
+Subject: [PATCH 16/34] fix(web): show the English style name on project pages
 
 ---
  app/web/src/Project.tsx | 2 +-
@@ -1577,7 +1577,7 @@ index 7fe4110..a966704 100644
 From dfebba00e9193ef7cf43ef78b6e387091532f377 Mon Sep 17 00:00:00 2001
 From: Lianhahaha <itsmecalcheese@gmail.com>
 Date: Sun, 29 Nov 2026 14:39:27 +0800
-Subject: [PATCH 17/33] fix(web): default the custom API model to
+Subject: [PATCH 17/34] fix(web): default the custom API model to
  deepseek-flash
 
 ---
@@ -1613,7 +1613,7 @@ index 1e1faed..b3df68a 100644
 From a708becfdaad8b8e70aa6c7f4b78f0f2d882de9c Mon Sep 17 00:00:00 2001
 From: Lianhahaha <itsmecalcheese@gmail.com>
 Date: Sun, 29 Nov 2026 15:00:25 +0800
-Subject: [PATCH 18/33] fix(api): reject OpenCode keys on the DeepSeek endpoint
+Subject: [PATCH 18/34] fix(api): reject OpenCode keys on the DeepSeek endpoint
 
 ---
  app/server/custom-api.test.ts | 17 +++++++++++++++++
@@ -1685,7 +1685,7 @@ index b7af146..1f560d3 100644
 From ff23498dca734df1f8b14013df58e52960f8cb13 Mon Sep 17 00:00:00 2001
 From: Lianhahaha <itsmecalcheese@gmail.com>
 Date: Sun, 29 Nov 2026 16:16:35 +0800
-Subject: [PATCH 19/33] feat(web): show stage ETA and last-output clock
+Subject: [PATCH 19/34] feat(web): show stage ETA and last-output clock
 
 ---
  app/web/src/Project.tsx | 24 +++++++++++++++++++++++-
@@ -1759,7 +1759,7 @@ index 40e8ace..19cee30 100644
 From ccb5c1b008fae45e891d5732d6502fde93e5161d Mon Sep 17 00:00:00 2001
 From: Lianhahaha <itsmecalcheese@gmail.com>
 Date: Sun, 29 Nov 2026 16:20:08 +0800
-Subject: [PATCH 20/33] feat(web): show remaining minutes in the live banner
+Subject: [PATCH 20/34] feat(web): show remaining minutes in the live banner
 
 ---
  app/web/src/Project.tsx | 2 +-
@@ -1785,7 +1785,7 @@ index b607f9c..75e1ff6 100644
 From cac1e050af1ac3f49c8c29dcaddcaee6885d24f4 Mon Sep 17 00:00:00 2001
 From: Lianhahaha <itsmecalcheese@gmail.com>
 Date: Sun, 29 Nov 2026 16:43:35 +0800
-Subject: [PATCH 21/33] feat(web): show the 45-minute turn cap countdown
+Subject: [PATCH 21/34] feat(web): show the 45-minute turn cap countdown
 
 ---
  app/web/src/Project.tsx | 4 ++++
@@ -1831,7 +1831,7 @@ index 19cee30..d3a8c0e 100644
 From 4cbcb838639a251982b05c6ce30c8e566dfe7424 Mon Sep 17 00:00:00 2001
 From: Lianhahaha <itsmecalcheese@gmail.com>
 Date: Sun, 29 Nov 2026 18:05:24 +0800
-Subject: [PATCH 22/33] feat(web): split the production ETA by phase
+Subject: [PATCH 22/34] feat(web): split the production ETA by phase
 
 ---
  app/web/src/Project.tsx | 6 ++++++
@@ -1861,7 +1861,7 @@ index ce54a70..16408b6 100644
 From 51c92225ea1ba1b5c44457a0cdeb0feb562110ab Mon Sep 17 00:00:00 2001
 From: Lianhahaha <itsmecalcheese@gmail.com>
 Date: Sun, 29 Nov 2026 20:39:50 +0800
-Subject: [PATCH 23/33] fix(web): count the cap from the current agent turn
+Subject: [PATCH 23/34] fix(web): count the cap from the current agent turn
 
 ---
  app/web/src/Project.tsx | 10 ++++++----
@@ -1916,7 +1916,7 @@ index d3a8c0e..19664c7 100644
 From b44235b1f944ca3c0f4e13b1553cc3ccd842c410 Mon Sep 17 00:00:00 2001
 From: Lianhahaha <itsmecalcheese@gmail.com>
 Date: Mon, 30 Nov 2026 20:36:56 +0800
-Subject: [PATCH 24/33] feat(short): add a fast lane and one shot per builder
+Subject: [PATCH 24/34] feat(short): add a fast lane and one shot per builder
 
 ---
  app/server/pipeline.test.ts |  2 +-
@@ -2094,7 +2094,7 @@ index 53b8358..d05aed0 100644
 From 360e18ea023125fd30c9c32df83c023ff755187e Mon Sep 17 00:00:00 2001
 From: Lianhahaha <itsmecalcheese@gmail.com>
 Date: Mon, 30 Nov 2026 20:37:14 +0800
-Subject: [PATCH 25/33] feat(cast): use one combined review for short films
+Subject: [PATCH 25/34] feat(cast): use one combined review for short films
 
 ---
  app/server/cast.ts | 5 ++++-
@@ -2137,7 +2137,7 @@ index 8bff76c..45c727f 100644
 From bb7fb11b2c1d2564692622978ca38ea936e47176 Mon Sep 17 00:00:00 2001
 From: Lianhahaha <itsmecalcheese@gmail.com>
 Date: Mon, 30 Nov 2026 20:37:29 +0800
-Subject: [PATCH 26/33] feat(prompts): cut short-film pre-production scope
+Subject: [PATCH 26/34] feat(prompts): cut short-film pre-production scope
 
 ---
  app/server/prompts.ts | 11 +++++++----
@@ -2214,7 +2214,7 @@ index 5e2a93a..4028813 100644
 From 070924425c849c9cfac81440a387b8f511d7129b Mon Sep 17 00:00:00 2001
 From: Lianhahaha <itsmecalcheese@gmail.com>
 Date: Mon, 30 Nov 2026 20:39:50 +0800
-Subject: [PATCH 27/33] docs: explain the short-film fast lane
+Subject: [PATCH 27/34] docs: explain the short-film fast lane
 
 ---
  README.md         |  1 +
@@ -2319,7 +2319,7 @@ index 0000000..6c88c11
 From 4cce5113ff53739e9c77b117804e558b417c3c3b Mon Sep 17 00:00:00 2001
 From: Lianhahaha <itsmecalcheese@gmail.com>
 Date: Mon, 30 Nov 2026 20:41:29 +0800
-Subject: [PATCH 28/33] perf(preprod): reuse short-film cast art on retry
+Subject: [PATCH 28/34] perf(preprod): reuse short-film cast art on retry
 
 ---
  app/server/preprod.ts | 9 ++++++++-
@@ -2361,7 +2361,7 @@ index bce1da7..ac7deec 100644
 From 2a0dee981d48aa2b7ee7535181bbd7c2ce1865b8 Mon Sep 17 00:00:00 2001
 From: Lianhahaha <itsmecalcheese@gmail.com>
 Date: Mon, 30 Nov 2026 20:43:37 +0800
-Subject: [PATCH 29/33] fix(short): keep one shot-fix round before accepting
+Subject: [PATCH 29/34] fix(short): keep one shot-fix round before accepting
 
 ---
  app/server/short.test.ts | 2 +-
@@ -2416,7 +2416,7 @@ index 6c88c11..40facee 100644
 From aa938bd6da07814d9704635edbd6252466b0f5d7 Mon Sep 17 00:00:00 2001
 From: Lianhahaha <itsmecalcheese@gmail.com>
 Date: Mon, 30 Nov 2026 20:51:38 +0800
-Subject: [PATCH 30/33] fix(short): parse duration strings like 10s
+Subject: [PATCH 30/34] fix(short): parse duration strings like 10s
 
 ---
  app/server/short.test.ts | 8 ++++++++
@@ -2462,7 +2462,7 @@ index 1b82411..7c440a6 100644
 From 06610e1fcec8992eb68ee8211bd3e8085ec026bf Mon Sep 17 00:00:00 2001
 From: Lianhahaha <itsmecalcheese@gmail.com>
 Date: Tue, 1 Dec 2026 18:24:04 +0800
-Subject: [PATCH 31/33] feat(style): add the Minecraft 3D preset
+Subject: [PATCH 31/34] feat(style): add the Minecraft 3D preset
 
 ---
  .../skills/video-clone/styles/minecraft-3d.md | 30 +++++++++++++
@@ -2583,7 +2583,7 @@ index b4a3f2e..14a47ec 100644
 From addc0fba6e9f709882a04cb1f96c35f0509ee97b Mon Sep 17 00:00:00 2001
 From: Lianhahaha <itsmecalcheese@gmail.com>
 Date: Tue, 1 Dec 2026 18:24:24 +0800
-Subject: [PATCH 32/33] feat(skill): add the Minecraft 3D HyperFrames template
+Subject: [PATCH 32/34] feat(skill): add the Minecraft 3D HyperFrames template
 
 ---
  .claude/skills/minecraft-3d/SKILL.md          |  91 +++++++++++++
@@ -2857,7 +2857,7 @@ index 0000000..75a773f
 From e7eb0670dd2ea43b2f27c390f944e2c93b179692 Mon Sep 17 00:00:00 2001
 From: Lianhahaha <itsmecalcheese@gmail.com>
 Date: Tue, 1 Dec 2026 18:24:43 +0800
-Subject: [PATCH 33/33] feat(router): allow Minecraft 3D as the 3D exception
+Subject: [PATCH 33/34] feat(router): allow Minecraft 3D as the 3D exception
 
 ---
  .claude/harness/rules.mts           | 2 +-
@@ -2966,6 +2966,32 @@ index 3576eac..321d6e0 100644
  | `assets` | tool | **tool** [fetch_assets.py](../.claude/skills/video-clone/scripts/fetch_assets.py) — only reuse-licensed sources; every download is recorded with its licence<br>**prompt** [SKILL.md](../.claude/skills/video-clone/SKILL.md) — characters, lyrics and reference footage rules |
  | `compare-gate` | runtime | **runtime** [prompts.ts](../app/server/prompts.ts) — the final critic scores every shot against the reference; must-fix items go back to the builders<br>**runtime** [review.ts](../app/server/review.ts) — review → fix loop with a fresh reviewer each round, up to the quality mode’s limit<br>**tool** [compare.py](../.claude/skills/video-clone/scripts/compare.py) — side-by-side reference vs film, per shot |
  | `look-after-render` | hook | **hook** [post-tool-use.mts](../.claude/harness/hooks/post-tool-use.mts) — after a film render: contact sheet + black/frozen scan handed to the agent<br>**hook** [stop.mts](../.claude/harness/hooks/stop.mts) — an agent that rendered and never read an image is sent back once<br>**runtime** [prompts.ts](../app/server/prompts.ts) — reviewers that did not build the shot judge it from consecutive frames, with before/after crops as evidence |
+-- 
+2.54.0.windows.1
+
+
+From 1418ab98764da44837313bea00fe55283a0a8155 Mon Sep 17 00:00:00 2001
+From: Lianhahaha <itsmecalcheese@gmail.com>
+Date: Tue, 1 Dec 2026 18:36:16 +0800
+Subject: [PATCH 34/34] test(style): cover the Minecraft 3D preset
+
+---
+ app/server/style.test.ts | 2 ++
+ 1 file changed, 2 insertions(+)
+
+diff --git a/app/server/style.test.ts b/app/server/style.test.ts
+index 65097d2..16fd3a0 100644
+--- a/app/server/style.test.ts
++++ b/app/server/style.test.ts
+@@ -8,6 +8,8 @@ test('the four art directions are recognised', () => {
+   assert.equal(isStylePreset('cinematic-anime'), true);
+   assert.equal(isStylePreset('painterly-storybook'), true);
+   assert.equal(isStylePreset('graphic-novel'), true);
++  assert.equal(isStylePreset('minecraft-3d'), true);
++  assert.equal(stylePresetInfo('minecraft-3d').engine, 'hyperframes');
+   assert.equal(isStylePreset('anime-cel'), false);
+ });
+ 
 -- 
 2.54.0.windows.1
 
