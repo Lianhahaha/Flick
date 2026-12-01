@@ -161,6 +161,7 @@ patches/
   reelmimic-opencode-agent.patch
   reelmimic-rig-c.patch         rig-c bridge, engine, prompts, docs
   reelmimic-art-direction.patch locked presets, layout cards, finish
+  reelmimic-plan-prompt.patch   prompt-only plan prompt, skip optional style frames
 rig-demo/                       runnable rig-c walk (MIT art)
 minecraft-demo/                 original blocky 3D demo + 4 s clip
 skills/                         vendored agent skills with upstream licences
