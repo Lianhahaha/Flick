@@ -4,6 +4,21 @@ All notable changes to Flick are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project uses
 [Semantic Versioning](https://semver.org/).
 
+## [0.8.0] - 2026-12-01
+
+### Added
+
+- Prompt-only projects: brief + locked Art style + length, no reference video
+- 10 / 15 / 30 / 60 second length selector
+- No-reference style, plan, shot-review and final-review paths
+- `docs/prompt-only.md`
+
+### Changed
+
+- Prompt-only projects skip `analyze.py`, reference peaks, `compare.py`, `key_vs_ref` and `ref_better`
+- `Auto from reference` is rejected in prompt-only mode
+- The composer has a **Prompt only** mode; the style picker opens when it is enabled
+
 ## [0.7.0] - 2026-12-01
 
 ### Added
