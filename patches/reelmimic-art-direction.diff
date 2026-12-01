@@ -1,3 +1,16 @@
+diff --git a/.claude/harness/rules.mts b/.claude/harness/rules.mts
+index 6356ed4..990cec8 100644
+--- a/.claude/harness/rules.mts
++++ b/.claude/harness/rules.mts
+@@ -18,7 +18,7 @@ export const LAYERS: Record<Layer, string> = {
+ 
+ export const ENFORCEMENT: Record<string, Enforcement[]> = {
+   '2d-only': [
+-    { layer: 'prompt', at: '.claude/skills/video-clone/SKILL.md#目前只做 2D', how: 'style router filters by medium; 3D styles sit in styles/_disabled/' },
++    { layer: 'prompt', at: '.claude/skills/video-clone/SKILL.md#預設只做 2D', how: 'style router defaults to 2D; minecraft-3d is the only 3D exception; other 3D styles stay in styles/_disabled/' },
+   ],
+   'assets': [
+     { layer: 'tool', at: '.claude/skills/video-clone/scripts/fetch_assets.py#ASSETS.md', how: 'only reuse-licensed sources; every download is recorded with its licence' },
 diff --git a/.claude/skills/anime-cel/SKILL.md b/.claude/skills/anime-cel/SKILL.md
 index 5edb3a8..d9e9d60 100644
 --- a/.claude/skills/anime-cel/SKILL.md
@@ -140,6 +153,286 @@ index 84ab29b..e31695a 100644
  <script src="src/anime.js"></script>
  <script src="src/cast.js"></script>
  <script src="src/sheets.js"></script>
+diff --git a/.claude/skills/minecraft-3d/SKILL.md b/.claude/skills/minecraft-3d/SKILL.md
+new file mode 100644
+index 0000000..e1c0d92
+--- /dev/null
++++ b/.claude/skills/minecraft-3d/SKILL.md
+@@ -0,0 +1,91 @@
++---
++name: minecraft-3d
++description: Build Minecraft-style 3D videos with HyperFrames and Three.js. Use when a reference or brief calls for blocky characters, voxel sets, pixel textures, hard shadows, torch light, bokeh, or a literal Minecraft look. Original characters and textures only; do not use Mojang skins, textures, or logos.
++---
++
++# minecraft-3d
++
++A 3D blocky lane that runs on HyperFrames' Three.js adapter. It is the one
++allowed 3D exception in the 2D-first pipeline.
++
++## Read first
++
++- `hyperframes-core` for the composition contract.
++- `hyperframes-animation/adapters/three.md` for `hf-seek`, `data-duration`, and
++  deterministic WebGL.
++- `video-clone/styles/presets/minecraft-3d.md` for the art bible.
++
++## Start a project
++
++```bash
++npx hyperframes@latest init <project> --non-interactive
++cp .claude/skills/minecraft-3d/template/composition.html <project>/compositions/minecraft.html
++```
++
++Add the composition to the project's `index.html` as a sub-composition, or use
++the template as the standalone root. Keep `data-duration` on the root; the Three
++adapter cannot infer it.
++
++## Build a character
++
++Use `THREE.BoxGeometry` and `MeshStandardMaterial`:
++
++- head: 1.2–1.4 cube
++- body: 1.8 × 1.5 × 0.9
++- arms/legs: rectangular blocks, 90° edges
++- hair: 4–8 block clumps for the silhouette
++- face: white eye blocks, dark pupils, thick brows, block nose, mouth
++- jacket: 2–4 accent blocks; no smooth gradients
++
++Original palettes only. Do not use Minecraft skins, textures, sounds, or logos.
++
++## Camera and light
++
++- `PerspectiveCamera` fov 30–38, character chest/head height, 35–50 mm feel.
++- `HemisphereLight` cool ambient, `DirectionalLight` warm key with shadows,
++  `PointLight` cool rim.
++- `FogExp2` + bokeh spheres or block clouds for depth.
++- `ACESFilmicToneMapping`, `PCFSoftShadowMap`, pixel ratio 1.
++
++## Animate
++
++`renderAt(time)` is the only source of truth:
++
++```js
++function renderAt(time) {
++  body.position.y = Math.sin(time * 1.8) * .03;
++  head.rotation.y = Math.sin(time * .7) * .06;
++  eyes.forEach((e) => e.scale.y = (time % 3.4) > 3.2 ? .08 : 1);
++  renderer.render(scene, camera);
++}
++addEventListener('hf-seek', (e) => renderAt(e.detail.time));
++renderAt(window.__hfThreeTime || 0);
++```
++
++No `requestAnimationFrame`, `Date.now()`, or `performance.now()` in
++render-critical state.
++
++## Render
++
++```bash
++npx hyperframes lint
++npx hyperframes check
++npx hyperframes render
++```
++
++Inspect stills with the HyperFrames frame tool before the full render.
++
++## Optional: real Minecraft skins
++
++`skinview3d` (MIT) can play a user-supplied skin. It is not a Mojang asset
++license: only use skins the user owns or created. Do not download official skins.
++
++## Pitfalls
++
++- A blocky character with rounded bevels reads as generic low-poly, not
++  Minecraft. Keep hard 90° edges.
++- One flat color per material looks like plastic. Use 4–6 material tones,
++  ambient occlusion, and a warm/cool light split.
++- Three.js from a CDN needs network. For offline renders, bundle it locally.
++- The Three adapter needs `data-duration`; without it the composition has zero
++  duration.
+diff --git a/.claude/skills/minecraft-3d/references/repos.md b/.claude/skills/minecraft-3d/references/repos.md
+new file mode 100644
+index 0000000..bbf3018
+--- /dev/null
++++ b/.claude/skills/minecraft-3d/references/repos.md
+@@ -0,0 +1,25 @@
++# Repos behind the Minecraft 3D lane
++
++Verified 2026-12-01.
++
++| Repo | Licence | Use |
++|---|---|---|
++| [mrdoob/three.js](https://github.com/mrdoob/three.js) | MIT | WebGL renderer for blocky characters and voxel sets |
++| [bs-community/skinview3d](https://github.com/bs-community/skinview3d) | MIT | Optional playback of a user-supplied Minecraft skin |
++| [PrismarineJS/prismarine-viewer](https://github.com/PrismarineJS/prismarine-viewer) | MIT | Optional voxel world / map backgrounds |
++| [pmndrs/postprocessing](https://github.com/pmndrs/postprocessing) | Zlib | Optional bloom, depth of field, vignette |
++| [JannisX11/blockbench](https://github.com/JannisX11/blockbench) | GPL-3.0 | Optional desktop modeling; exported models only, not bundled |
++
++## Not used
++
++- **Mojang textures, skins, sounds or logos** — copyrighted; do not redistribute.
++- **PrismarineJS/minecraft-assets** — no clear repository licence detected; not
++  bundled. Use original textures instead.
++- **Minecraft itself** — not required; this is an original blocky style.
++
++## Install notes
++
++HyperFrames loads Three.js from a CDN in the template. For offline renders,
++vendor `three` into the HyperFrames project and use an import map instead of the
++CDN URL. `skinview3d` pins an older Three.js; if both are used, pin one version
++and test the skin viewer separately.
+diff --git a/.claude/skills/minecraft-3d/template/composition.html b/.claude/skills/minecraft-3d/template/composition.html
+new file mode 100644
+index 0000000..75a773f
+--- /dev/null
++++ b/.claude/skills/minecraft-3d/template/composition.html
+@@ -0,0 +1,122 @@
++<!doctype html>
++<html lang="en">
++<head>
++<meta charset="UTF-8" />
++<meta name="viewport" content="width=1920, height=1080" />
++<title>Minecraft 3D — blocky character</title>
++<style>
++  html, body { margin: 0; background: #080b18; overflow: hidden; }
++  #root { width: 100%; height: 100%; }
++  #three-layer { width: 100%; height: 100%; display: block; }
++</style>
++</head>
++<body>
++<div id="root" data-composition-id="minecraft" data-start="0" data-width="1920" data-height="1080" data-duration="4" data-no-timeline>
++  <canvas id="three-layer"></canvas>
++</div>
++<script type="module">
++import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.181.2/+esm';
++
++const W = 1920, H = 1080;
++const canvas = document.getElementById('three-layer');
++const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, preserveDrawingBuffer: true });
++renderer.setSize(W, H, false);
++renderer.setPixelRatio(1);
++renderer.outputColorSpace = THREE.SRGBColorSpace;
++renderer.toneMapping = THREE.ACESFilmicToneMapping;
++renderer.toneMappingExposure = 1.05;
++renderer.shadowMap.enabled = true;
++renderer.shadowMap.type = THREE.PCFSoftShadowMap;
++
++const scene = new THREE.Scene();
++scene.background = new THREE.Color(0x090d20);
++scene.fog = new THREE.FogExp2(0x090d20, 0.035);
++
++const camera = new THREE.PerspectiveCamera(32, W / H, 0.1, 100);
++camera.position.set(0, 2.55, 7.2);
++camera.lookAt(0, 2.15, 0);
++
++scene.add(new THREE.HemisphereLight(0x9db8ff, 0x1a1020, 1.4));
++const key = new THREE.DirectionalLight(0xffd6b0, 4.2);
++key.position.set(-3.5, 6, 4);
++key.castShadow = true;
++key.shadow.mapSize.set(1024, 1024);
++scene.add(key);
++const rim = new THREE.PointLight(0x6f8cff, 18, 20);
++rim.position.set(3.5, 3.5, -2.5);
++scene.add(rim);
++
++const g = new THREE.Group();
++scene.add(g);
++const mat = (color, rough = .75, metal = 0) => new THREE.MeshStandardMaterial({ color, roughness: rough, metalness: metal });
++const box = (w, h, d, color, x, y, z, parent = g, rough = .75) => {
++  const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat(color, rough));
++  m.position.set(x, y, z); m.castShadow = true; m.receiveShadow = true; parent.add(m); return m;
++};
++
++// Original blocky character. No Mojang assets or skins.
++box(1.85, 1.55, .9, 0xe2be2c, 0, 1.25, 0);
++box(1.95, .22, .95, 0xf4d64a, 0, .52, 0);
++for (const x of [-.42, .42]) {
++  const b = new THREE.Mesh(new THREE.CylinderGeometry(.19, .19, .08, 24), mat(0x203a8a, .55));
++  b.rotation.x = Math.PI / 2; b.position.set(x, 1.55, .49); b.castShadow = true; g.add(b);
++}
++box(.08, 1.05, .04, 0xf3efe3, -.06, 1.1, .47);
++box(.08, 1.05, .04, 0xf3efe3, .24, 1.1, .47);
++box(.5, .3, .5, 0xd39a7a, 0, 2.12, 0);
++const head = box(1.32, 1.32, 1.24, 0xe7b08d, 0, 2.85, 0, g, .82);
++
++const hair = 0x35231d;
++box(1.5, .38, 1.4, hair, 0, 3.55, -.02);
++box(.52, .62, .55, hair, -.65, 3.2, .25);
++box(.52, .62, .55, hair, .65, 3.2, .25);
++box(.55, .5, .55, hair, -.55, 3.25, -.55);
++box(.55, .5, .55, hair, .55, 3.25, -.55);
++box(1.45, .45, .45, hair, 0, 3.0, -.66);
++
++box(.34, .22, .03, 0xf7f4ea, -.31, 2.93, .635);
++box(.34, .22, .03, 0xf7f4ea, .31, 2.93, .635);
++const eyes = [
++  box(.15, .18, .04, 0x17141a, -.27, 2.93, .655),
++  box(.15, .18, .04, 0x17141a, .27, 2.93, .655),
++];
++box(.42, .08, .04, 0x2a1a18, -.32, 3.12, .655).rotation.z = .08;
++box(.42, .08, .04, 0x2a1a18, .32, 3.12, .655).rotation.z = -.08;
++box(.18, .24, .18, 0xd59b7c, 0, 2.75, .67);
++const mouth = box(.55, .07, .04, 0x3a1c1a, 0, 2.55, .66);
++box(.4, .05, .04, 0xf0c5a8, .03, 2.61, .665);
++for (const x of [-.72, .72]) box(.08, .3, .35, 0xe7b08d, x, 2.86, 0);
++
++for (const [x] of [[-1.12], [1.12]]) {
++  box(.48, 1.15, .55, 0xe2be2c, x, 1.4, 0);
++  box(.44, .42, .5, 0xe7b08d, x, .68, 0);
++}
++box(.7, 1.0, .7, 0x22222c, -.44, .05, 0);
++box(.7, 1.0, .7, 0x22222c, .44, .05, 0);
++
++const bokeh = new THREE.Group(); scene.add(bokeh);
++const rand = (() => { let s = 123456789; return () => { s |= 0; s = (s + 0x6D2B79F5) | 0; let t = Math.imul(s ^ (s >>> 15), 1 | s); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; })();
++const colors = [0x6d7cff, 0xff9b6d, 0x6de2ff, 0xb36dff, 0xffe08a];
++for (let i = 0; i < 34; i++) {
++  const s = .06 + rand() * .18;
++  const m = new THREE.Mesh(new THREE.SphereGeometry(s, 12, 12), new THREE.MeshBasicMaterial({ color: colors[i % colors.length], transparent: true, opacity: .18 + rand() * .25 }));
++  m.position.set((rand() - .5) * 14, 1 + rand() * 5, -4 - rand() * 6);
++  bokeh.add(m);
++}
++
++function renderAt(t) {
++  g.position.y = Math.sin(t * 1.8) * .025;
++  g.rotation.y = Math.sin(t * .5) * .05;
++  head.rotation.y = Math.sin(t * .8) * .05;
++  const blink = (t % 3.4) > 3.2 ? .08 : 1;
++  for (const e of eyes) e.scale.y = blink;
++  mouth.scale.y = .6 + Math.abs(Math.sin(t * 5.2)) * 1.5;
++  bokeh.rotation.y = t * .01;
++  renderer.render(scene, camera);
++}
++
++addEventListener('hf-seek', (event) => renderAt(event.detail.time));
++renderAt(window.__hfThreeTime || 0);
++</script>
++</body>
++</html>
+diff --git a/.claude/skills/video-clone/SKILL.md b/.claude/skills/video-clone/SKILL.md
+index d891b29..4acb7f4 100644
+--- a/.claude/skills/video-clone/SKILL.md
++++ b/.claude/skills/video-clone/SKILL.md
+@@ -54,8 +54,8 @@ python .claude/skills/video-clone/scripts/analyze.py "<檔案或網址>" --out p
+ 讀 `styles/` 底下所有 `*.md`（`_TEMPLATE.md` 除外）。每個檔案的 frontmatter 有 `engine`（交給哪個 skill）、`medium` 與 `priority`，內文有「辨識特徵」。
+ **engine 對應的 `.claude/skills/<engine>/` 資料夾不存在的風格直接跳過**（使用者沒有安裝那個引擎，例如開源版不附的 Remotion skills）。
+ - **先過濾媒材**：只考慮 `medium` 與參考片媒材相同的風格；沒有同媒材的風格時，選畫面最接近的媒材並在 why 說明（live-action 參考片 → 用最接近的 2D 媒材重現，並告訴使用者）。
+-  **目前只做 2D**（3D 賽道暫停，`styles/_disabled/` 裡的風格不參與選擇）。參考片是 3D／擬真時，選最接近的 2D 風格，
+-  重現它的節奏、運鏡、構圖、光影氣氛與字卡手法（例如黑底＋光暈、慢推、灰白兩階標語），並在 route.json 的 why 與回報裡明說
++  **預設只做 2D**；唯一 3D 例外是 `minecraft-3d`（方塊 3D，HyperFrames + Three.js）。其他 3D／擬真參考片仍選最接近的 2D 風格，
++  重現它的節奏、運鏡、構圖、光影氣氛與字卡手法，並在 route.json 的 why 與回報裡明說
+   「參考片是 3D，這支用 2D 重現」——不要默默降級。
+ - 在同媒材的風格裡，拿 STYLE.md 對辨識特徵打分，選最符合的；平手看 priority。
+ - 使用者明確指定風格或工具時，以使用者為準。
+@@ -138,7 +138,7 @@ peaks 裡的鏡頭標 `hero: true`。核准前先把每個爆點那一格做到
+   - 使用者沒指定角色時用原創角色。
+ - **歌詞**：只使用使用者提供的 LRC / 歌詞文字，不自行寫出歌詞；分鏡與回報中也不要引用歌詞內容。
+ - **參考片**：只學風格與手法，不複製它的畫面、角色、Logo 或素材。
+-- **媒材**：目前只做 2D（3D 賽道暫停，見第 2 步）；不做的是生成真人實拍影像或真實人物的臉。
++- **媒材**：預設只做 2D；唯一例外是 `minecraft-3d`（方塊 3D，見第 2 步）；不生成真人實拍影像或真實人物的臉。
+ - **使用者自己的產品**：使用者提供產品照片時，用它重建產品（blender-product-film 的 prep_product.py）。標語與賣點只用產品上印的資訊或使用者給的資料，不自編規格或數字；其他品牌的名稱與 Logo 不放進片裡。
+ - 有疑問但不影響方向的細節，用合理預設先做，完成後再列出來讓使用者調。
+ 
 diff --git a/.claude/skills/video-clone/scripts/layout_check.py b/.claude/skills/video-clone/scripts/layout_check.py
 new file mode 100644
 index 0000000..4d6a24a
@@ -319,6 +612,42 @@ index 0000000..206f54b
 +- 超過 4 個主要顏色就不像 graphic novel。
 +- 柔和漸層與粉彩會破壞墨線風格。
 +- 網點不要蓋住眼睛與嘴型。
+diff --git a/.claude/skills/video-clone/styles/minecraft-3d.md b/.claude/skills/video-clone/styles/minecraft-3d.md
+new file mode 100644
+index 0000000..da3c21f
+--- /dev/null
++++ b/.claude/skills/video-clone/styles/minecraft-3d.md
+@@ -0,0 +1,30 @@
++---
++name: minecraft-3d
++engine: hyperframes
++medium: 3d-stylized
++priority: 96
++---
++
++# 麥塊方塊 3D
++
++## 辨識特徵
++
++- 立方頭、長方身體、方塊手腳；像素材質與硬邊。
++- 硬陰影、暖主光、冷 rim light、霧與散景。
++- 場景由方塊組成（草、土、石、木、玻璃、火把）。
++- 低角度、淺景深、角色佔畫面 60–90%。
++
++## 製作預設
++
++- 使用 `hyperframes` 引擎的 Three.js adapter；完整規範見
++  `presets/minecraft-3d.md` 與 `.claude/skills/minecraft-3d/SKILL.md`。
++- 1920×1080、24 fps、`fov 30–38`、`MeshStandardMaterial`、shadow map。
++- 角色與材質全部原創；不要用 Mojang 的 Skin、材質或 Logo。
++- 使用者提供 Minecraft Skin 時才用 `skinview3d`；不要下載官方資產。
++
++## 已知的坑
++
++- 方塊角色容易變成「圓潤低多邊形」；保留 90° 邊與像素格。
++- 全畫面同一材質色會很平；用草綠、土棕、石灰、木色與火把橙做色階。
++- Three.js 需要網路 CDN 或本地打包；渲染前先確認 Chrome 的 WebGL 可用。
++- 不要把 3D 鏡頭写成 2D 平移；用真正的 perspective camera 與 `hf-seek`。
 diff --git a/.claude/skills/video-clone/styles/painterly-storybook.md b/.claude/skills/video-clone/styles/painterly-storybook.md
 new file mode 100644
 index 0000000..71613f4
@@ -441,6 +770,54 @@ index 0000000..9825ada
 +## 參考方向
 +
 +歐美圖像小說、黑白電影、海報設計。只學墨線、限色與構圖，不複製角色。
+diff --git a/.claude/skills/video-clone/styles/presets/minecraft-3d.md b/.claude/skills/video-clone/styles/presets/minecraft-3d.md
+new file mode 100644
+index 0000000..6d8b9d9
+--- /dev/null
++++ b/.claude/skills/video-clone/styles/presets/minecraft-3d.md
+@@ -0,0 +1,42 @@
++---
++name: minecraft-3d
++engine: hyperframes
++medium: 3d-stylized
++priority: 96
++---
++
++# 麥塊方塊 3D / Minecraft-style voxel
++
++## 辨識特徵
++
++- 角色是**方塊比例**：立方頭、長方身體、方塊手腳；不是平滑圓柱或動漫人體。
++- 表面是**低解析度像素材質**（16×16 或 32×32），邊緣硬、不模糊。
++- 光影是**硬陰影 + 一端暖 key light + 冷 rim light**；背景有霧、體積光、散景。
++- 場景由方塊組成：草地、泥土、石頭、木材、玻璃、火把；不是平面色塊。
++- 鏡頭像 3D 動畫：低角度、淺景深、角色佔畫面 60–90%。
++
++## 製作預設
++
++- 1920×1080，24 fps；HyperFrames + Three.js（`hyperframes-animation/adapters/three.md`）。
++- 相機：35–50 mm 等效，`fov 30–38`，角色胸口/頭部高度；特寫用 `fov 28–32`。
++- 角色：立方頭 1.2–1.4 單位、身體 1.8×1.5、手腳方塊；頭髮用 4–8 個方塊堆出剪影。
++- 臉：方塊眼睛（白 + 黑瞳孔）、粗眉、方塊鼻、嘴；表情用方塊位移，不要用平滑曲線。
++- 材質：`MeshStandardMaterial`，roughness 0.65–0.85；色彩不超过 6 個主要色。
++- 光：`HemisphereLight` 冷環境光、`DirectionalLight` 暖主光、`PointLight` 冷 rim；開 shadow map。
++- 背景：深藍/夜空、霧 `FogExp2`、散景球或方塊雲；不要純黑。
++- 後期：ACES tone mapping、輕 bloom、暗角；不要重度模糊。
++- 動畫：idle 上下 0.02–0.04、頭部小幅轉、眨眼、手臂擺動；所有動作是時間的純函數。
++
++## 禁止
++
++- 使用 Mojang 的官方材質、Skin、角色或 Logo；角色與材質必須原創。
++- 圓形頭、平滑臉、動漫大眼、柔邊水彩。
++- 把方塊角色做成「低多邊形但圓潤」；要保留硬邊與像素格。
++- 全部方塊同色；要有材質色階與環境光遮蔽。
++- 只用 CSS 2D 假裝 3D；這個風格用 Three.js 真 3D 渲染。
++
++## 相容性
++
++- `engine: hyperframes`，HyperFrames 的 Three.js adapter 會送 `hf-seek` 時間。
++- 需要網路載入 Three.js CDN，或把 Three.js 打包進專案。
++- 使用者提供 Minecraft Skin 時，可用 `skinview3d`（MIT）播放；不要把官方 Skin 放進 repo。
 diff --git a/.claude/skills/video-clone/styles/presets/painterly-storybook.md b/.claude/skills/video-clone/styles/presets/painterly-storybook.md
 new file mode 100644
 index 0000000..ff61100
@@ -484,6 +861,32 @@ index 0000000..ff61100
 +## 參考方向
 +
 +經典繪本插畫、歐洲動畫短片的筆觸與留白。只學媒材與構圖，不複製角色。
+diff --git a/AGENTS.md b/AGENTS.md
+index 0db0baa..a16a8f8 100644
+--- a/AGENTS.md
++++ b/AGENTS.md
+@@ -14,7 +14,7 @@
+ 
+ <!-- harness:shared — 這段是唯一來源，AGENTS.md 有同一份。改完跑 `node .claude/harness/sync-rules.mts --write`；CI 會檢查兩份一致，以及每條規則由誰執行（docs/HARNESS.md） -->
+ ## 規則
+-- `2d-only` 媒材：目前只做 2D（3D 賽道暫停，blender-product-film 保留但不選用）。3D 參考片用 2D 重現並明講；不生成真人實拍影像或真實人物。
++- `2d-only` 媒材：預設只做 2D；唯一例外是 `minecraft-3d`（方塊 3D 風格，HyperFrames + Three.js）。其他 3D 參考片仍用 2D 重現並明講；不生成真人實拍影像或真實人物。
+ - `assets` 角色：使用者自己擁有的角色（提供設計圖）可直接用；或是我們根據此使用者所述自行去抓取的腳色可以直接使用；素材可以自己上網找（記來源與授權，不明的要標示）；歌詞只用使用者提供的文字或 LRC；參考片只學手法不抄素材；使用者自己的產品照片可以用來重建產品。
+ - `compare-gate` 企劃逐鏡對照參考片（ref_shot + camera），完成後用 compare.py 並排比較、每鏡評分 ≥ 4 才交件。
+ - `look-after-render` 每次渲染後抽影格用 Read 看，有問題修完再出片。
+diff --git a/CLAUDE.md b/CLAUDE.md
+index 0dcfa02..57ec531 100644
+--- a/CLAUDE.md
++++ b/CLAUDE.md
+@@ -8,7 +8,7 @@
+ 
+ <!-- harness:shared — 這段是唯一來源，AGENTS.md 有同一份。改完跑 `node .claude/harness/sync-rules.mts --write`；CI 會檢查兩份一致，以及每條規則由誰執行（docs/HARNESS.md） -->
+ ## 規則
+-- `2d-only` 媒材：目前只做 2D（3D 賽道暫停，blender-product-film 保留但不選用）。3D 參考片用 2D 重現並明講；不生成真人實拍影像或真實人物。
++- `2d-only` 媒材：預設只做 2D；唯一例外是 `minecraft-3d`（方塊 3D 風格，HyperFrames + Three.js）。其他 3D 參考片仍用 2D 重現並明講；不生成真人實拍影像或真實人物。
+ - `assets` 角色：使用者自己擁有的角色（提供設計圖）可直接用；或是我們根據此使用者所述自行去抓取的腳色可以直接使用；素材可以自己上網找（記來源與授權，不明的要標示）；歌詞只用使用者提供的文字或 LRC；參考片只學手法不抄素材；使用者自己的產品照片可以用來重建產品。
+ - `compare-gate` 企劃逐鏡對照參考片（ref_shot + camera），完成後用 compare.py 並排比較、每鏡評分 ≥ 4 才交件。
+ - `look-after-render` 每次渲染後抽影格用 Read 看，有問題修完再出片。
 diff --git a/README.md b/README.md
 index 62c4ddb..6a620a8 100644
 --- a/README.md
@@ -782,7 +1185,7 @@ index d783712..ddc55c9 100644
          set({ state: 'fixing' });
          const f = await turn(id, 'fix_chunk', { chunk: c, bad, round, message: load(id).userNote }, [`out/check/shots/${c.id}.fixes.json`], { session: key, who: key });
 diff --git a/app/server/prompts.ts b/app/server/prompts.ts
-index 32b6dc0..4028813 100644
+index 32b6dc0..b9655eb 100644
 --- a/app/server/prompts.ts
 +++ b/app/server/prompts.ts
 @@ -2,6 +2,7 @@
@@ -816,7 +1219,7 @@ index 32b6dc0..4028813 100644
 +  return `使用者已鎖定美術方向：**${info.label} / ${info.labelEn}**（${info.id}）。
 +- 先讀 ${stylePresetSource(p.stylePreset)}，這是這個方向的完整 style bible。
 +- 把它的內容整理成 style/STYLE_BIBLE.md（可以補上本片的角色與場景，但不能改畫風）。
-+- analysis/route.json 固定寫 { "style": "${info.id}", "engine": "${info.engine}", "medium": "${info.id === 'painterly-storybook' ? '2d-painted' : '2d-cel'}" }。
++- analysis/route.json 固定寫 { "style": "${info.id}", "engine": "${info.engine}", "medium": "${info.id === 'painterly-storybook' ? '2d-painted' : info.id === 'minecraft-3d' ? '3d-stylized' : '2d-cel'}" }。
 +- 參考片只影響運鏡、剪接、節奏、構圖與色彩比例；**不要**重新選風格或換 engine。
 +- 這一輪也要寫 layout/shotcards.json（見下），讓企劃有鏡頭語言可依。`;
 +};
@@ -865,7 +1268,7 @@ index 32b6dc0..4028813 100644
       "why_it_works": "一句話：為什麼這一刻打得到人" } ]。沒有音樂的參考片也要找出最強的 1 刻（笑點爆發、揭露、反轉）。
     STYLE.md 加一節「高潮」摘要 peaks.json。
 -3. 讀 ${SKILL}/styles/*.md（跳過 _TEMPLATE.md 與 _disabled/；目前只做 2D）。參考片是 3D 時選最接近的 2D 風格並在 why 明說。
-+3. 風格：${p.stylePreset === 'auto' ? `讀 ${SKILL}/styles/*.md（跳過 _TEMPLATE.md 與 _disabled/；目前只做 2D）。參考片是 3D 時選最接近的 2D 風格並在 why 明說。
++3. 風格：${p.stylePreset === 'auto' ? `讀 ${SKILL}/styles/*.md（跳過 _TEMPLATE.md 與 _disabled/；預設 2D，唯一 3D 例外是 minecraft-3d）。參考片是 Minecraft／方塊 3D 時可用 minecraft-3d；其他 3D 參考片選最接近的 2D 風格並在 why 明說。
     依辨識特徵打分選風格與 engine，寫 analysis/route.json（含 medium）。都不符合時選最接近的 engine，new_style_proposed: true，
 -   並把建議的風格檔寫在 analysis/proposed_style_<name>.md（skills 目錄唯讀）。使用者指定風格或工具時以使用者為準。`,
 +   並把建議的風格檔寫在 analysis/proposed_style_<name>.md（skills 目錄唯讀）。使用者指定風格或工具時以使用者為準。` : `照上面鎖定的方向寫 analysis/route.json；不要重新選風格。`}
@@ -1183,10 +1586,10 @@ index 9098dfc..d05aed0 100644
  export interface StepVars {
    style: NoVars;
 diff --git a/app/shared/types.ts b/app/shared/types.ts
-index 100bbbd..b4a3f2e 100644
+index 100bbbd..14a47ec 100644
 --- a/app/shared/types.ts
 +++ b/app/shared/types.ts
-@@ -10,6 +10,52 @@ export interface CustomApiStatus {
+@@ -10,6 +10,61 @@ export interface CustomApiStatus {
  }
  export type Lang = 'zh-TW' | 'en' | 'zh-CN';
  
@@ -1230,6 +1633,15 @@ index 100bbbd..b4a3f2e 100644
 +    engine: 'anime-cel',
 +    swatch: 'linear-gradient(135deg,#111111,#c8332f 46%,#f2e6cf 72%,#1d1d1d)',
 +  },
++  {
++    id: 'minecraft-3d',
++    label: '麥塊方塊 3D',
++    labelEn: 'Minecraft 3D',
++    blurb: '方塊角色、像素材質、硬陰影、體積光與景深',
++    blurbEn: 'Blocky characters, pixel textures, hard shadows, volumetric light and depth',
++    engine: 'hyperframes',
++    swatch: 'linear-gradient(135deg,#0b1020,#2f5d73 38%,#7fae4a 62%,#e3c22f)',
++  },
 +] as const;
 +export type StylePresetId = (typeof STYLE_PRESETS)[number]['id'];
 +export const STYLE_PRESET_IDS: StylePresetId[] = STYLE_PRESETS.map((p) => p.id);
@@ -1239,7 +1651,7 @@ index 100bbbd..b4a3f2e 100644
  export type Stage =
    | 'new' | 'analyzing' | 'styling' | 'styled' | 'planning' | 'replanning' | 'plan_review'
    | 'producing' | 'critiquing' | 'revising' | 'needs_input' | 'done' | 'error';
-@@ -119,6 +165,7 @@ export interface Job {
+@@ -119,6 +174,7 @@ export interface Job {
    reference: Reference;
    settings: Partial<Rounds>;
    quality?: Quality;   // missing on projects made before modes existed: they ran the 'fine' line
@@ -1247,7 +1659,7 @@ index 100bbbd..b4a3f2e 100644
    stage: Stage;
    failed?: Stage | null;
    error?: string | null;
-@@ -185,6 +232,7 @@ export interface ProjectSummary {
+@@ -185,6 +241,7 @@ export interface ProjectSummary {
    title: string;
    stage: Stage;
    agent: AgentKind;
@@ -1637,3 +2049,16 @@ index 0000000..40facee
 +- A 45-minute agent turn cap is still the per-turn safety limit.
 +- If the cast sheet is fundamentally weak, one combined review will not fix it;
 +  the shot review or final review will catch it later.
+diff --git a/docs/HARNESS.md b/docs/HARNESS.md
+index 3576eac..321d6e0 100644
+--- a/docs/HARNESS.md
++++ b/docs/HARNESS.md
+@@ -30,7 +30,7 @@ skipped properly, so `'http://…'` does not start a comment.
+ <!-- harness:table — generated, do not edit by hand -->
+ | rule | strongest layer | enforced by |
+ |---|---|---|
+-| `2d-only` | ⚠️ prompt only | **prompt** [SKILL.md](../.claude/skills/video-clone/SKILL.md) — style router filters by medium; 3D styles sit in styles/_disabled/ |
++| `2d-only` | ⚠️ prompt only | **prompt** [SKILL.md](../.claude/skills/video-clone/SKILL.md) — style router defaults to 2D; minecraft-3d is the only 3D exception; other 3D styles stay in styles/_disabled/ |
+ | `assets` | tool | **tool** [fetch_assets.py](../.claude/skills/video-clone/scripts/fetch_assets.py) — only reuse-licensed sources; every download is recorded with its licence<br>**prompt** [SKILL.md](../.claude/skills/video-clone/SKILL.md) — characters, lyrics and reference footage rules |
+ | `compare-gate` | runtime | **runtime** [prompts.ts](../app/server/prompts.ts) — the final critic scores every shot against the reference; must-fix items go back to the builders<br>**runtime** [review.ts](../app/server/review.ts) — review → fix loop with a fresh reviewer each round, up to the quality mode’s limit<br>**tool** [compare.py](../.claude/skills/video-clone/scripts/compare.py) — side-by-side reference vs film, per shot |
+ | `look-after-render` | hook | **hook** [post-tool-use.mts](../.claude/harness/hooks/post-tool-use.mts) — after a film render: contact sheet + black/frozen scan handed to the agent<br>**hook** [stop.mts](../.claude/harness/hooks/stop.mts) — an agent that rendered and never read an image is sent back once<br>**runtime** [prompts.ts](../app/server/prompts.ts) — reviewers that did not build the shot judge it from consecutive frames, with before/after crops as evidence |
