@@ -1242,10 +1242,10 @@ index d783712..ddc55c9 100644
          const f = await turn(id, 'fix_chunk', { chunk: c, bad, round, message: load(id).userNote }, [`out/check/shots/${c.id}.fixes.json`], { session: key, who: key });
 diff --git a/app/server/prompt-only-job.test.ts b/app/server/prompt-only-job.test.ts
 new file mode 100644
-index 0000000..4b038ec
+index 0000000..6a2e301
 --- /dev/null
 +++ b/app/server/prompt-only-job.test.ts
-@@ -0,0 +1,22 @@
+@@ -0,0 +1,24 @@
 +import assert from 'node:assert/strict';
 +import { mkdtempSync, rmSync } from 'node:fs';
 +import { tmpdir } from 'node:os';
@@ -1255,6 +1255,7 @@ index 0000000..4b038ec
 +const TMP = mkdtempSync(join(tmpdir(), 'reelmimic-prompt-only-'));
 +process.env.REELMIMIC_PROJECTS = TMP;
 +const J = await import('./jobs.ts');
++const { isShortFilm } = await import('./short.ts');
 +
 +test('a prompt-only job stores no reference, a duration and a locked style', () => {
 +  const job = J.createJob({
@@ -1265,6 +1266,7 @@ index 0000000..4b038ec
 +  assert.equal(job.durationS, 10);
 +  assert.equal(job.stylePreset, 'minecraft-3d');
 +  assert.equal(J.load('prompt-only').reference.type, 'none');
++  assert.equal(isShortFilm('prompt-only'), true);
 +});
 +
 +after(() => rmSync(TMP, { recursive: true, force: true }));
@@ -1591,15 +1593,15 @@ index 0000000..4cb48d3
 +});
 diff --git a/app/server/short.ts b/app/server/short.ts
 new file mode 100644
-index 0000000..7c440a6
+index 0000000..48d895f
 --- /dev/null
 +++ b/app/server/short.ts
-@@ -0,0 +1,31 @@
+@@ -0,0 +1,33 @@
 +// Short-film fast lane. A 10 s film should not run the full 30–60 s production
 +// shape: one combined cast review, one shot per builder, and smaller pre-production
 +// sheets. The lane is automatic for <=15 s and can be disabled with SHORT_LANE=0.
 +import { join } from 'node:path';
-+import { dirOf, readJSON } from './store.ts';
++import { dirOf, load, readJSON } from './store.ts';
 +
 +export const SHORT_LANE = process.env.SHORT_LANE !== '0';
 +export const SHORT_MAX_S = +(process.env.SHORT_MAX_S || 15);
@@ -1613,7 +1615,9 @@ index 0000000..7c440a6
 +}
 +
 +export function isShortFilm(id: string): boolean {
-+  const d = planDuration(id);
++  let requested = 0;
++  try { requested = load(id).durationS || 0; } catch {}
++  const d = planDuration(id) || requested;
 +  return SHORT_LANE && d > 0 && d <= SHORT_MAX_S;
 +}
 +
