@@ -4,6 +4,20 @@ All notable changes to Flick are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project uses
 [Semantic Versioning](https://semver.org/).
 
+## [0.7.0] - 2026-12-01
+
+### Added
+
+- Minecraft-style 3D lane: original blocky characters, pixel/block materials, hard shadows, warm key light and bokeh
+- HyperFrames + Three.js composition template, validated with `hyperframes lint` / `check`
+- `minecraft-demo/` 4-second clip and still
+- Verified repos: three.js, skinview3d, prismarine-viewer, postprocessing
+- `docs/minecraft-3d.md`
+
+### Changed
+
+- The 2D-first rule now has one 3D exception: `minecraft-3d`. Other 3D references still use 2D.
+
 ## [0.6.0] - 2026-11-30
 
 ### Added
