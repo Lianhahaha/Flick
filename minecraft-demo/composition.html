@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=1920, height=1080" />
+<title>Minecraft 3D — blocky character</title>
+<style>
+  html, body { margin: 0; background: #080b18; overflow: hidden; }
+  #root { width: 100%; height: 100%; }
+  #three-layer { width: 100%; height: 100%; display: block; }
+</style>
+</head>
+<body>
+<div id="root" data-composition-id="minecraft" data-start="0" data-width="1920" data-height="1080" data-duration="4" data-no-timeline>
+  <canvas id="three-layer"></canvas>
+</div>
+<script type="module">
+import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.181.2/+esm';
+
+const W = 1920, H = 1080;
+const canvas = document.getElementById('three-layer');
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, preserveDrawingBuffer: true });
+renderer.setSize(W, H, false);
+renderer.setPixelRatio(1);
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.05;
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x090d20);
+scene.fog = new THREE.FogExp2(0x090d20, 0.035);
+
+const camera = new THREE.PerspectiveCamera(32, W / H, 0.1, 100);
+camera.position.set(0, 2.55, 7.2);
+camera.lookAt(0, 2.15, 0);
+
+scene.add(new THREE.HemisphereLight(0x9db8ff, 0x1a1020, 1.4));
+const key = new THREE.DirectionalLight(0xffd6b0, 4.2);
+key.position.set(-3.5, 6, 4);
+key.castShadow = true;
+key.shadow.mapSize.set(1024, 1024);
+scene.add(key);
+const rim = new THREE.PointLight(0x6f8cff, 18, 20);
+rim.position.set(3.5, 3.5, -2.5);
+scene.add(rim);
+
+const g = new THREE.Group();
+scene.add(g);
+const mat = (color, rough = .75, metal = 0) => new THREE.MeshStandardMaterial({ color, roughness: rough, metalness: metal });
+const box = (w, h, d, color, x, y, z, parent = g, rough = .75) => {
+  const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat(color, rough));
+  m.position.set(x, y, z); m.castShadow = true; m.receiveShadow = true; parent.add(m); return m;
+};
+
+// Original blocky character. No Mojang assets or skins.
+box(1.85, 1.55, .9, 0xe2be2c, 0, 1.25, 0);
+box(1.95, .22, .95, 0xf4d64a, 0, .52, 0);
+for (const x of [-.42, .42]) {
+  const b = new THREE.Mesh(new THREE.CylinderGeometry(.19, .19, .08, 24), mat(0x203a8a, .55));
+  b.rotation.x = Math.PI / 2; b.position.set(x, 1.55, .49); b.castShadow = true; g.add(b);
+}
+box(.08, 1.05, .04, 0xf3efe3, -.06, 1.1, .47);
+box(.08, 1.05, .04, 0xf3efe3, .24, 1.1, .47);
+box(.5, .3, .5, 0xd39a7a, 0, 2.12, 0);
+const head = box(1.32, 1.32, 1.24, 0xe7b08d, 0, 2.85, 0, g, .82);
+
+const hair = 0x35231d;
+box(1.5, .38, 1.4, hair, 0, 3.55, -.02);
+box(.52, .62, .55, hair, -.65, 3.2, .25);
+box(.52, .62, .55, hair, .65, 3.2, .25);
+box(.55, .5, .55, hair, -.55, 3.25, -.55);
+box(.55, .5, .55, hair, .55, 3.25, -.55);
+box(1.45, .45, .45, hair, 0, 3.0, -.66);
+
+box(.34, .22, .03, 0xf7f4ea, -.31, 2.93, .635);
+box(.34, .22, .03, 0xf7f4ea, .31, 2.93, .635);
+const eyes = [
+  box(.15, .18, .04, 0x17141a, -.27, 2.93, .655),
+  box(.15, .18, .04, 0x17141a, .27, 2.93, .655),
+];
+box(.42, .08, .04, 0x2a1a18, -.32, 3.12, .655).rotation.z = .08;
+box(.42, .08, .04, 0x2a1a18, .32, 3.12, .655).rotation.z = -.08;
+box(.18, .24, .18, 0xd59b7c, 0, 2.75, .67);
+const mouth = box(.55, .07, .04, 0x3a1c1a, 0, 2.55, .66);
+box(.4, .05, .04, 0xf0c5a8, .03, 2.61, .665);
+for (const x of [-.72, .72]) box(.08, .3, .35, 0xe7b08d, x, 2.86, 0);
+
+for (const [x] of [[-1.12], [1.12]]) {
+  box(.48, 1.15, .55, 0xe2be2c, x, 1.4, 0);
+  box(.44, .42, .5, 0xe7b08d, x, .68, 0);
+}
+box(.7, 1.0, .7, 0x22222c, -.44, .05, 0);
+box(.7, 1.0, .7, 0x22222c, .44, .05, 0);
+
+const bokeh = new THREE.Group(); scene.add(bokeh);
+const rand = (() => { let s = 123456789; return () => { s |= 0; s = (s + 0x6D2B79F5) | 0; let t = Math.imul(s ^ (s >>> 15), 1 | s); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; })();
+const colors = [0x6d7cff, 0xff9b6d, 0x6de2ff, 0xb36dff, 0xffe08a];
+for (let i = 0; i < 34; i++) {
+  const s = .06 + rand() * .18;
+  const m = new THREE.Mesh(new THREE.SphereGeometry(s, 12, 12), new THREE.MeshBasicMaterial({ color: colors[i % colors.length], transparent: true, opacity: .18 + rand() * .25 }));
+  m.position.set((rand() - .5) * 14, 1 + rand() * 5, -4 - rand() * 6);
+  bokeh.add(m);
+}
+
+function renderAt(t) {
+  g.position.y = Math.sin(t * 1.8) * .025;
+  g.rotation.y = Math.sin(t * .5) * .05;
+  head.rotation.y = Math.sin(t * .8) * .05;
+  const blink = (t % 3.4) > 3.2 ? .08 : 1;
+  for (const e of eyes) e.scale.y = blink;
+  mouth.scale.y = .6 + Math.abs(Math.sin(t * 5.2)) * 1.5;
+  bokeh.rotation.y = t * .01;
+  renderer.render(scene, camera);
+}
+
+addEventListener('hf-seek', (event) => renderAt(event.detail.time));
+renderAt(window.__hfThreeTime || 0);
+</script>
+</body>
+</html>
