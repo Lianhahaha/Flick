@@ -1,7 +1,7 @@
 From be2abe9bf55463592132c95322483472807595f8 Mon Sep 17 00:00:00 2001
 From: Lianhahaha <itsmecalcheese@gmail.com>
 Date: Wed, 2 Dec 2026 11:06:18 +0800
-Subject: [PATCH 01/13] feat(web): add a crash boundary and a not-found state
+Subject: [PATCH 01/14] feat(web): add a crash boundary and a not-found state
 
 A render error used to leave a blank page, and a deleted project kept its skeleton forever. Both now explain what happened and offer reload / back to projects. Copy is added to the English dictionary.
 ---
@@ -124,7 +124,7 @@ index b11fe91..0a684bc 100644
 From 099a1543e67954f2c0c24b2f284c15a6eaffc7c8 Mon Sep 17 00:00:00 2001
 From: Lianhahaha <itsmecalcheese@gmail.com>
 Date: Wed, 2 Dec 2026 11:10:29 +0800
-Subject: [PATCH 02/13] fix(web): keep the hero and composer inside a phone
+Subject: [PATCH 02/14] fix(web): keep the hero and composer inside a phone
  viewport
 
 The gradient headline clipped at 390 px, the status pill collapsed to three unlabeled dots, and the send button sat above the agent picker. The mobile layout now wraps the headline, hides the desktop-only status pill, puts send beside the agent picker, and gives the reference drop zone more room.
@@ -169,7 +169,7 @@ index 0a684bc..529d75d 100644
 From 71ef02d7b496d0e7e2ab95511e514fea9a531c8a Mon Sep 17 00:00:00 2001
 From: Lianhahaha <itsmecalcheese@gmail.com>
 Date: Wed, 2 Dec 2026 11:12:41 +0800
-Subject: [PATCH 03/13] feat(web): load the project list with skeletons and an
+Subject: [PATCH 03/14] feat(web): load the project list with skeletons and an
  empty state
 
 The home page used to jump when the list arrived and showed nothing at all on a fresh install. It now reserves the space with three skeleton cards and explains how to start the first film.
@@ -217,7 +217,7 @@ index eaadc64..f3d4291 100644
 From a9f6f40bf6542b0737119046606eec94f0155da9 Mon Sep 17 00:00:00 2001
 From: Lianhahaha <itsmecalcheese@gmail.com>
 Date: Wed, 2 Dec 2026 11:18:24 +0800
-Subject: [PATCH 04/13] feat(web): add a product footer with version, docs and
+Subject: [PATCH 04/14] feat(web): add a product footer with version, docs and
  license
 
 The footer shows the build version, states that projects stay on this machine, and links the README, source and MIT license. Version comes from app/package.json at build time, so it cannot drift from the release.
@@ -322,7 +322,7 @@ index 3fd1fde..a10e870 100644
 From 5fa916630cf40c143b28da292d381342d0e3c4d5 Mon Sep 17 00:00:00 2001
 From: Lianhahaha <itsmecalcheese@gmail.com>
 Date: Wed, 2 Dec 2026 11:21:30 +0800
-Subject: [PATCH 05/13] feat(web): say prompt-only is a first-class way to
+Subject: [PATCH 05/14] feat(web): say prompt-only is a first-class way to
  start
 
 The hero only described the reference-video path, and every example prompt assumed a reference. The copy now explains both paths and includes a no-reference Minecraft example.
@@ -381,7 +381,7 @@ index 1ecc451..2cad7a3 100644
 From 108d98f1a7efa60c0dc6efecf1d027b24a850904 Mon Sep 17 00:00:00 2001
 From: Lianhahaha <itsmecalcheese@gmail.com>
 Date: Wed, 2 Dec 2026 11:25:19 +0800
-Subject: [PATCH 06/13] feat(web): add an app icon and production page metadata
+Subject: [PATCH 06/14] feat(web): add an app icon and production page metadata
 
 Adds the brand favicon, a description, Open Graph tags, a light/dark theme colour and viewport-fit for notched phones. Title now names the product instead of a bare wordmark.
 ---
@@ -443,7 +443,7 @@ index 0000000..057fa06
 From b333843fbf1667c48bd990443192e6ce67800dee Mon Sep 17 00:00:00 2001
 From: Lianhahaha <itsmecalcheese@gmail.com>
 Date: Wed, 2 Dec 2026 11:29:46 +0800
-Subject: [PATCH 07/13] feat(web): add a focus ring, Escape handling and a stop
+Subject: [PATCH 07/14] feat(web): add a focus ring, Escape handling and a stop
  confirmation
 
 Keyboard users get a consistent accent focus ring, the language menu closes on Escape, and Stop now asks for a second click within four seconds instead of cancelling a running production immediately.
@@ -525,7 +525,7 @@ index c15aff3..fb97ed6 100644
 From f0a6bb6eb030d91f9a0f7cc3897dd1c8ca7e13b2 Mon Sep 17 00:00:00 2001
 From: Lianhahaha <itsmecalcheese@gmail.com>
 Date: Wed, 2 Dec 2026 11:33:32 +0800
-Subject: [PATCH 08/13] feat(web): show the locked art style on project cards
+Subject: [PATCH 08/14] feat(web): show the locked art style on project cards
 
 Project cards now carry the style name and swatch, so a shelf with several films is scannable before opening one. Long titles also get a hover title.
 ---
@@ -582,7 +582,7 @@ index fb97ed6..5a39148 100644
 From c5be45600441448bac25278867e5ca1d74d2f582 Mon Sep 17 00:00:00 2001
 From: Lianhahaha <itsmecalcheese@gmail.com>
 Date: Wed, 2 Dec 2026 11:37:18 +0800
-Subject: [PATCH 09/13] feat(web): block starting a film with an offline
+Subject: [PATCH 09/14] feat(web): block starting a film with an offline
  director
 
 Send used to stay enabled when the selected CLI was not installed, creating a project that could never run. The composer now requires the chosen agent to be connected and says which one is missing.
@@ -634,7 +634,7 @@ index 9bd6d02..a204b24 100644
 From 5b854b4d9ee93c68ff2aa39ae3867bf655671a21 Mon Sep 17 00:00:00 2001
 From: Lianhahaha <itsmecalcheese@gmail.com>
 Date: Wed, 2 Dec 2026 18:32:50 +0800
-Subject: [PATCH 10/13] fix(web): raise secondary text contrast in both themes
+Subject: [PATCH 10/14] fix(web): raise secondary text contrast in both themes
 
 Muted labels and hints sat below a 4.5:1 contrast ratio, especially on the light theme and on dark-theme faint text. Both ramp values are lifted without collapsing the hierarchy.
 ---
@@ -674,7 +674,7 @@ index 5a39148..ac2b02c 100644
 From ac35b22b89454f7e7819054493aa7d2deca91506 Mon Sep 17 00:00:00 2001
 From: Lianhahaha <itsmecalcheese@gmail.com>
 Date: Wed, 2 Dec 2026 18:40:01 +0800
-Subject: [PATCH 11/13] feat(web): remember the brief and the chosen director
+Subject: [PATCH 11/14] feat(web): remember the brief and the chosen director
 
 A reload or a crash used to wipe an in-progress brief. The draft and the last agent choice now survive in localStorage; the draft is cleared once a project starts.
 ---
@@ -713,7 +713,7 @@ index 7572ec3..a4c544f 100644
 From 0922083a739aa3e06cf8f02485aa1da76d78c573 Mon Sep 17 00:00:00 2001
 From: Lianhahaha <itsmecalcheese@gmail.com>
 Date: Wed, 2 Dec 2026 18:49:28 +0800
-Subject: [PATCH 12/13] feat(web): make the project tabs keyboard-complete
+Subject: [PATCH 12/14] feat(web): make the project tabs keyboard-complete
 
 Tabs now use roving tabindex, arrow/Home/End keys, aria-controls and a tabpanel landmark, and the current step is exposed with aria-current.
 ---
@@ -766,7 +766,7 @@ index 1f6b9da..4f1681e 100644
 From 92e8bf413845388c484381c3c380e71d8025a3ed Mon Sep 17 00:00:00 2001
 From: Lianhahaha <itsmecalcheese@gmail.com>
 Date: Wed, 2 Dec 2026 19:08:49 +0800
-Subject: [PATCH 13/13] chore: ignore Playwright MCP artifacts
+Subject: [PATCH 13/14] chore: ignore Playwright MCP artifacts
 
 ---
  .gitignore | 2 ++
@@ -782,6 +782,90 @@ index b1000a5..413e3b7 100644
  .pytest_cache/
 +
 +.playwright-mcp/
+-- 
+2.54.0.windows.1
+
+
+From 827c4795c108fbed128b28252ff9d09f13da7109 Mon Sep 17 00:00:00 2001
+From: Lianhahaha <itsmecalcheese@gmail.com>
+Date: Wed, 2 Dec 2026 19:48:36 +0800
+Subject: [PATCH 14/14] feat(web): show when the local server drops the stream
+
+The project page used to freeze silently if the server restarted or the machine slept. The event stream now reports its state and a compact banner explains that retrying is automatic and files are safe.
+---
+ app/web/src/Project.tsx | 5 +++--
+ app/web/src/api.ts      | 2 +-
+ app/web/src/i18n.ts     | 1 +
+ app/web/src/styles.css  | 1 +
+ 4 files changed, 6 insertions(+), 3 deletions(-)
+
+diff --git a/app/web/src/Project.tsx b/app/web/src/Project.tsx
+index 4f1681e..ec16d4c 100644
+--- a/app/web/src/Project.tsx
++++ b/app/web/src/Project.tsx
+@@ -30,7 +30,7 @@ type FileUrl = (p: string) => string;
+ type Zoom = (src: string) => void;
+ export function Project({ id }: { id: string }) {
+   const [s, setS] = useState<SnapshotView | null>(null), [v, setV] = useState(0), [tag, setTag] = useState<Tag | null>(null), [zoom, setZoom] = useState<string | null>(null), [tab, setTab] = useState<string | null>(null);
+-  const [missing, setMissing] = useState(false);
++  const [missing, setMissing] = useState(false), [online, setOnline] = useState(true);
+   const lastStage = useRef<Stage | null>(null);
+   useEffect(() => {
+     let t: ReturnType<typeof setTimeout> | undefined, alive = true;
+@@ -38,7 +38,7 @@ export function Project({ id }: { id: string }) {
+     load();
+     // also reload when the stream (re)opens: whatever changed while it was down (a restart marking the job interrupted) arrives no other way
+     const soon = () => { clearTimeout(t); t = setTimeout(load, 350); };
+-    const off = api.events(id, soon, soon);
++    const off = api.events(id, soon, () => { setOnline(true); soon(); }, () => setOnline(false));
+     return () => { alive = false; off(); clearTimeout(t); };
+   }, [id]);
+   useEffect(() => { const k = (e: KeyboardEvent) => e.key === 'Escape' && setZoom(null); addEventListener('keydown', k); return () => removeEventListener('keydown', k); }, []);
+@@ -84,6 +84,7 @@ export function Project({ id }: { id: string }) {
+         <div className="grow"><h1>{s.plan?.title || job.title}</h1>{s.plan?.title && <div className="brief-line">{s.plan.logline || s.brief}</div>}</div>
+         <div className="p-head-r">{job.stylePreset && job.stylePreset !== 'auto' && <span className="tool-chip on" title="Locked art direction"><I n="film" />{(document.documentElement.lang || '').toLowerCase().startsWith('en') ? STYLE_PRESETS.find((p) => p.id === job.stylePreset)?.labelEn : STYLE_PRESETS.find((p) => p.id === job.stylePreset)?.label || job.stylePreset}</span>}{s.quality && <QualityButton id={id} q={s.quality} stage={job.stage} durS={s.plan?.format?.duration_s} />}{s.rounds && <RoundsButton id={id} r={s.rounds} pauses={s.quality !== 'fast'} />}<Status stage={job.stage} /></div>
+       </div>
++      {!online && <div className="offline-bar" role="status"><i className="dot bad" /><b>伺服器連線中斷</b><span className="small muted">正在重試，專案檔案還在。畫面會在連線恢復後自動更新。</span></div>}
+       <div className="progress">
+         {STEPS.map((x, i) => {
+           const done = i < idx || job.stage === 'done', cur = i === idx && job.stage !== 'done';
+diff --git a/app/web/src/api.ts b/app/web/src/api.ts
+index 8766519..65e9d8c 100644
+--- a/app/web/src/api.ts
++++ b/app/web/src/api.ts
+@@ -25,7 +25,7 @@ export const api = {
+   resume: (id: string) => fetch(`/api/projects/${id}/resume`, { method: 'POST' }).then(j<Ok>),
+   cancel: (id: string) => fetch(`/api/projects/${id}/cancel`, { method: 'POST' }).then(j<Ok>),
+   // onOpen also runs when the browser reconnects on its own (server restart, laptop sleep): events from the gap are not resent
+-  events: (id: string, fn: (ev: ServerEvent) => void, onOpen?: () => void) => { const es = new EventSource(`/api/projects/${id}/events`); es.onmessage = (m: MessageEvent<string>) => fn(JSON.parse(m.data) as ServerEvent); if (onOpen) es.onopen = onOpen; return () => es.close(); },
++  events: (id: string, fn: (ev: ServerEvent) => void, onOpen?: () => void, onError?: () => void) => { const es = new EventSource(`/api/projects/${id}/events`); es.onmessage = (m: MessageEvent<string>) => fn(JSON.parse(m.data) as ServerEvent); if (onOpen) es.onopen = onOpen; if (onError) es.onerror = onError; return () => es.close(); },
+   // encode each path segment ('#' would start the fragment, '%' makes a malformed URI); agents on Windows may write '\' as separator
+   file: (id: string, p: string, bust?: number) => `/files/${id}/${p.split(/[\\/]/).map(encodeURIComponent).join('/')}${bust ? `?v=${bust}` : ''}`,
+ };
+diff --git a/app/web/src/i18n.ts b/app/web/src/i18n.ts
+index a204b24..30e6621 100644
+--- a/app/web/src/i18n.ts
++++ b/app/web/src/i18n.ts
+@@ -64,6 +64,7 @@ const EN: Record<string, string> = {
+   '修改企劃': 'Revising plan', '生產中': 'Producing', '等你提供': 'Needs your input', '評審中': 'Reviewing', '修改中': 'Revising', '完成': 'Done', '需要處理': 'Needs attention',
+   '確定停止': 'Confirm stop', '確定停止這次生產': 'Confirm stopping production',
+   '未連線；請先安裝或切換到其他 AI 導演。': 'is not connected — install it or pick another director.',
++  '伺服器連線中斷': 'Server connection lost', '正在重試，專案檔案還在。畫面會在連線恢復後自動更新。': 'Retrying — your project files are safe. This view updates itself when the connection returns.',
+   // progress & tabs
+   '參考片': 'Reference', '風格拆解': 'Style', '生產': 'Production', '成品': 'Final', '生產線': 'Production line', '企劃': 'Plan', '參考片拆解': 'Reference analysis',
+   '待確認': 'Needs approval', '停止': 'Stop', '過程即時顯示在右側對話': 'Live progress is shown in the conversation on the right',
+diff --git a/app/web/src/styles.css b/app/web/src/styles.css
+index ac2b02c..1b36c82 100644
+--- a/app/web/src/styles.css
++++ b/app/web/src/styles.css
+@@ -595,6 +595,7 @@ h1, h2, h3 { font-family: var(--font-display); margin: 0; letter-spacing: -.022e
+ .needs-thumbs img { height: 92px; border-radius: 10px; cursor: zoom-in; box-shadow: var(--shadow-1); }
+ .card.empty { display: flex; gap: 14px; align-items: center; }
+ .crash .card.empty { margin-top: 72px; }
++.offline-bar { display: flex; align-items: center; gap: 10px; margin: 0 0 14px; padding: 10px 14px; border-radius: var(--r); background: var(--red-soft); font-size: 13.5px; flex-wrap: wrap; }
+ .crash-msg { margin: 10px 0 14px; padding: 10px 12px; border-radius: 12px; background: var(--fill-2); color: var(--label-2); font: 12.5px/1.55 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; white-space: pre-wrap; overflow: auto; max-height: 160px; }
+ @media (max-width: 720px) { .tabs { top: 60px; } .tabs button { padding: 0 10px; font-size: 13px; } }
+ 
 -- 
 2.54.0.windows.1
 
