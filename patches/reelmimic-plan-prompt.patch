@@ -14,34 +14,34 @@ index 193ad2e..dd0af04 100644
 --- a/app/server/prompts.ts
 +++ b/app/server/prompts.ts
 @@ -224,6 +224,29 @@ ${WOW}
-    σ╛îΘ¥ó ${p.shortFilm ? '1' : '2ΓÇô3'} σ╝╡ out/check/style_<n>.jpg∩╝êσ░ìµçëσô¬Σ╕ÇΘÅíπÇüΦªüΦí¿τÅ╛Σ╗ÇΘ║╝∩╝ëπÇéΦºÆΦë▓Φêçτ┤áµ¥ÉσÑ╜Σ║åΣ╣ïσ╛îΣ╜áµ£âµÄÑΦæùτò½πÇé
- 8. open_questions σÅ¬µö╛τ£ƒτÜäΘ£ÇΦªüΣ╜┐τö¿ΦÇàµ▒║σ«ÜτÜäΣ║ï∩╝êµ£ÇσñÜ 4 σÇï∩╝ë∩╝îτ╝║τ┤áµ¥ÉτÜäΣ║ïσ»½σ£¿ required_inputsπÇüΣ╕ìΦªüσÅ¬σ»½σ£¿σòÅΘíîΦúíπÇé`,
+    後面 ${p.shortFilm ? '1' : '2–3'} 張 out/check/style_<n>.jpg（對應哪一鏡、要表現什麼）。角色與素材好了之後你會接著畫。
+ 8. open_questions 只放真的需要使用者決定的事（最多 4 個），缺素材的事寫在 required_inputs、不要只寫在問題裡。`,
  
 +  // Prompt-only: no analysis report, no reference peak matching, no fingerprint.
 +  plan_prompt: (p) => `${HEADER(p)}
 +
-+## µ¡ÑΘ⌐ƒ∩╝ÜσÄƒσë╡σëìΦú╜Σ╝üσèâ∩╝êµ▓Æµ£ëσÅâΦÇâτëç∩╝ë
-+Σ╜┐τö¿ΦÇàΘ£Çµ▒é∩╝êbrief.md∩╝ë∩╝Ü
++## 步驟：原創前製企劃（沒有參考片）
++使用者需求（brief.md）：
 +${p.brief}
-+Σ╜┐τö¿ΦÇàµÅÉΣ╛¢τÜäµ¬öµíê∩╝êinputs/∩╝ë∩╝Ü${p.inputs.length ? p.inputs.join('πÇü') : 'µ▓Æµ£ë'}
-+σà¿τëçΘò╖σ║ª∩╝Ü${p.durationS || 10}sπÇé
++使用者提供的檔案（inputs/）：${p.inputs.length ? p.inputs.join('、') : '沒有'}
++全片長度：${p.durationS || 10}s。
 +
-+1. Φ«Ç style/STYLE_BIBLE.mdπÇülayout/shotcards.jsonπÇüanalysis/route.jsonπÇüengine τÜä SKILL.md ΦêçΘó¿µá╝µ¬öτÜäπÇîΦú╜Σ╜£ΘáÉΦ¿¡πÇìπÇîσ╖▓τƒÑτÜäσ¥æπÇìπÇé
-+   µ▓Æµ£ë analysis/report.jsonπÇüproxyπÇüpeaks µêû fingerprint∩╝¢**Σ╕ìΦªü**Φ╖æ analyze.py / fingerprint.py / compare.pyπÇé
-+2. σ»½σÄƒσë╡ plan.json∩╝êCONTRACT.md µá╝σ╝Å∩╝ë∩╝Ü
-+   - titleπÇüversionπÇüformat: { "duration_s": ${p.durationS || 10}, "fps": 24, "aspect": "16:9" }
-+   - loglineπÇülookπÇücharacters∩╝êµ»ÅσÇïΦºÆΦë▓τ╡ª idπÇünameπÇüΘÇáσ₧ïπÇüµ»öΣ╛ïπÇüΘàìΦë▓πÇüµ£¼τëçτö¿σê░τÜäΦí¿µâà/σº┐σïó∩╝îfile µîçσÉæ build/assets/cast/<id>.js∩╝ë
-+   - shots∩╝Ü4ΓÇô6 ΘÅí∩╝îσ░ìµçë layout/shotcards.json τÜäσìí∩╝êµ»ÅΘÅíσ»½ "layout": "L1"πÇüstart_sπÇüduration_sπÇüactionπÇücameraπÇütransitionπÇüreads∩╝ë∩╝¢
-+     **Σ╕ìΦªüσ»½ ref_shot / ref_what**∩╝îΣ╕ìΦªüσÆîΣ╗╗Σ╜òσÅâΦÇâτëçσ░ìτàºπÇé
-+   - peaks: []πÇéΘÇÖµÿ»σÄƒσë╡τëç∩╝îΣ╕ìΘ£ÇΦªüσÅâΦÇâτëçΘ½ÿµ╜«σ░ìτàºπÇé
-+   - required_inputs∩╝êµ▓Æµ£ëσ░▒τ⌐║ΘÖúσêù∩╝ëπÇüassets∩╝êpurpose/kind/status∩╝ëπÇé
-+   - style_frames: ["out/check/style_1.jpg"]∩╝êΘÇÖΣ╕ÇΦ╝¬σàêσ»½ΦªÅµá╝∩╝îΣ╣ïσ╛îµëìτò½∩╝ëπÇé
-+3. σ»½ STORYBOARD.md∩╝ÜloglineπÇüΣ╕ûτòîΦºÇπÇüΦë▓σ╜⌐σ╝ºτ╖ÜπÇüΦºÆΦë▓µâàτ╖Æσ╝ºτ╖ÜπÇüΘÇÉΘÅíΦí¿πÇüµ»ÅΘÅíτÜäΦºÇτ£╛Φ«Çσê░Σ╗ÇΘ║╝πÇüτ╡Éσ░╛σæ╝µçëπÇé
-+   σÉîΣ╕Çσá┤µÖ»∩╝ïµ⌐ƒΣ╜ìΣ╕ìΦ╢àΘüÄτëçΘò╖ 40%∩╝¢Θûïσá┤ 3 τºÆσàºΦªüµ£ëΘëñσ¡É∩╝¢µ£Çσ╛îΣ╕ÇµïìΦªüµö╢σ¢₧µâàτ╖ÆπÇé
-+4. open_questions σÅ¬µö╛τ£ƒτÜäΘ£ÇΦªüΣ╜┐τö¿ΦÇàµ▒║σ«ÜτÜäΣ║ï∩╝êµ£ÇσñÜ 4 σÇï∩╝ëπÇé`,
++1. 讀 style/STYLE_BIBLE.md、layout/shotcards.json、analysis/route.json、engine 的 SKILL.md 與風格檔的「製作預設」「已知的坑」。
++   沒有 analysis/report.json、proxy、peaks 或 fingerprint；**不要**跑 analyze.py / fingerprint.py / compare.py。
++2. 寫原創 plan.json（CONTRACT.md 格式）：
++   - title、version、format: { "duration_s": ${p.durationS || 10}, "fps": 24, "aspect": "16:9" }
++   - logline、look、characters（每個角色給 id、name、造型、比例、配色、本片用到的表情/姿勢，file 指向 build/assets/cast/<id>.js）
++   - shots：4–6 鏡，對應 layout/shotcards.json 的卡（每鏡寫 "layout": "L1"、start_s、duration_s、action、camera、transition、reads）；
++     **不要寫 ref_shot / ref_what**，不要和任何參考片對照。
++   - peaks: []。這是原創片，不需要參考片高潮對照。
++   - required_inputs（沒有就空陣列）、assets（purpose/kind/status）。
++   - style_frames: ["out/check/style_1.jpg"]（這一輪先寫規格，之後才畫）。
++3. 寫 STORYBOARD.md：logline、世界觀、色彩弧線、角色情緒弧線、逐鏡表、每鏡的觀眾讀到什麼、結尾呼應。
++   同一場景＋機位不超過片長 40%；開場 3 秒內要有鉤子；最後一拍要收回情緒。
++4. open_questions 只放真的需要使用者決定的事（最多 4 個）。`,
 +
    // ---------- pre-production helpers that run in parallel after the plan core ----------
-   pre_cast: (p) => `${HEADER(p, 'ΦºÆΦë▓Φ¿¡Φ¿ê')}
+   pre_cast: (p) => `${HEADER(p, '角色設計')}
  
 diff --git a/app/server/types.ts b/app/server/types.ts
 index cb69893..801228b 100644
@@ -95,7 +95,7 @@ index 9bf768e..a0ffd06 100644
    // Prompt-only projects have no reference length; stamp the requested length so
    // the short-film lane and the renderer agree on the duration.
 @@ -69,6 +69,15 @@ export async function preProduction(id: string) {
-   if (work.length) chat(id, 'system', L(id, `Σ╝üσèâµá╕σ┐âσ«îµêÉ∩╝î${chars.length ? `${chars.length} σÇïΦºÆΦë▓` : ''}${chars.length && needAssets ? 'σÆî' : ''}${needAssets ? 'τ┤áµ¥É' : ''}σÉîµÖéΦú╜Σ╜£Σ╕¡`,
+   if (work.length) chat(id, 'system', L(id, `企劃核心完成，${chars.length ? `${chars.length} 個角色` : ''}${chars.length && needAssets ? '和' : ''}${needAssets ? '素材' : ''}同時製作中`,
      `Plan core done. Now drafting ${[chars.length ? `${chars.length} character${chars.length > 1 ? 's' : ''}` : '', needAssets ? 'the assets' : ''].filter(Boolean).join(' and ')} in parallel`));
    const results = await Promise.all(work);   // a failed helper is not fatal: the director finishes that part next
 +  // Prompt-only shorts: the plan and cast are enough to approve. Building a full
@@ -104,7 +104,7 @@ index 9bf768e..a0ffd06 100644
 +    plan.style_frames = [];
 +    writeFileSync(join(d, 'plan.json'), JSON.stringify(plan, null, 1));
 +    setStage(id, 'plan_review');
-+    chat(id, 'system', L(id, 'τƒ¡τëç∩╝êτäíσÅâΦÇâτëç∩╝ë∩╝ÜΦ╖│ΘüÄΘü╕ΘàìτÜäΘó¿µá╝σ«ÜΦ¬┐σ£û∩╝îΣ╝üσèâτ¢┤µÄÑΘÇ▓σ»⌐µá╕πÇé', 'Prompt-only short: skipped the optional style-frame build; the plan is ready for review.'));
++    chat(id, 'system', L(id, '短片（無參考片）：跳過選配的風格定調圖，企劃直接進審核。', 'Prompt-only short: skipped the optional style-frame build; the plan is ready for review.'));
 +    return flushNotes(id);
 +  }
    if (!(await step(id, 'planning', 'plan_frames', { results }, ['plan.json'], 'plan_review'))) return false;
@@ -129,20 +129,20 @@ index 4605d44..c27f822 100644
 --- a/app/server/prompt-only.test.ts
 +++ b/app/server/prompt-only.test.ts
 @@ -23,6 +23,14 @@ test('the plan prompt uses the requested duration and no reference matching', ()
-   assert.match(text, /plan\.peaks σ»½ \[\]/);
+   assert.match(text, /plan\.peaks 寫 \[\]/);
  });
  
 +test('the original-plan prompt has no reference steps', () => {
 +  const text = prompts.plan_prompt(base);
-+  assert.match(text, /σÄƒσë╡σëìΦú╜Σ╝üσèâ/);
++  assert.match(text, /原創前製企劃/);
 +  assert.match(text, /"duration_s": 10/);
-+  assert.match(text, /Σ╕ìΦªüσ»½ ref_shot/);
-+  assert.doesNotMatch(text, /analyze\.py σ╖▓Φ╖æσ«î/);
++  assert.match(text, /不要寫 ref_shot/);
++  assert.doesNotMatch(text, /analyze\.py 已跑完/);
 +});
 +
  test('the plan-frames prompt skips key-vs-reference', () => {
    const text = prompts.plan_frames({ ...base, results: [] });
-   assert.match(text, /Σ╕ìΦªüσüÜ key_\*_vs_ref/);
+   assert.match(text, /不要做 key_\*_vs_ref/);
 -- 
 2.54.0.windows.1
 

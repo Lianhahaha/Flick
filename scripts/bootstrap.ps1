@@ -68,7 +68,7 @@ if (-not $SkipReelMimic) {
   if (Test-Path (Join-Path $Root "reelmimic\.git")) {
     Write-Host "  exists: reelmimic"
   } else {
-    & git clone --depth 1 https://github.com/edenfunf/reelmimic.git (Join-Path $Root "reelmimic")
+    & git -c core.eol=lf clone --depth 1 https://github.com/edenfunf/reelmimic.git (Join-Path $Root "reelmimic")
     if ($LASTEXITCODE -ne 0) { throw "git clone reelmimic failed" }
   }
 }

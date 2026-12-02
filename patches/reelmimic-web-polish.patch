@@ -34,12 +34,12 @@ index ad9b112..13c6616 100644
    useEffect(() => { if (s && lastStage.current && lastStage.current !== s.job.stage) setTab(null); if (s) lastStage.current = s.job.stage; }, [s?.job.stage]);
 +  if (!s && missing) return (
 +    <main className="page">
-+      <a className="back" href="#/"><I n="back" s={2.2} />σ░êµíê</a>
++      <a className="back" href="#/"><I n="back" s={2.2} />專案</a>
 +      <div className="card empty" role="alert">
 +        <div className="grow">
-+          <h2>µë╛Σ╕ìσê░ΘÇÖσÇïσ░êµíê</h2>
-+          <p className="small muted">σ«âσÅ»Φâ╜σ╖▓Φó½τº╗σïòµêûσê¬ΘÖñπÇéσ¢₧σê░σ░êµíêσêùΦí¿∩╝îµêûΘûïΣ╕ÇσÇïµû░τÜäπÇé</p>
-+          <a className="btn primary" href="#/">σ¢₧σê░σ░êµíê</a>
++          <h2>找不到這個專案</h2>
++          <p className="small muted">它可能已被移動或刪除。回到專案列表，或開一個新的。</p>
++          <a className="btn primary" href="#/">回到專案</a>
 +        </div>
 +      </div>
 +    </main>
@@ -54,12 +54,12 @@ index cd88e48..eaadc64 100644
 @@ -18,6 +18,9 @@ export let lang: Lang = LANGS.some((l) => l.id === store.get('lang')) ? store.ge
  const EN: Record<string, string> = {
    // shell & home
-   'σ╖▓ΘÇúτ╖ÜτÜä AI σ░Äµ╝ö': 'Connected AI directors', 'σêçµÅ¢σñûΦºÇ': 'Toggle appearance', 'Σ╗ïΘ¥óΦ¬₧Φ¿Ç': 'Language',
-+  'ΘÇÖσÇïτò½Θ¥óσç║Θî»Σ║å': 'This view crashed', 'σ░êµíêµ¬öµíêΘéäσ£¿∩╝îΘçìµû░Φ╝ëσàÑσ░▒Φâ╜µÄÑσ¢₧σÄ╗πÇéσªéµ₧£Σ╕Çτ¢┤τÖ╝τöƒ∩╝îµèèΣ╕ïΘ¥óτÜäΦ¿èµü»Φ▓╝σê░ issueπÇé': 'Your project files are safe ΓÇö reload to reconnect. If it keeps happening, paste the message below into an issue.',
-+  'Θçìµû░Φ╝ëσàÑ': 'Reload', 'σ¢₧σê░σ░êµíê': 'Back to projects', 'µë╛Σ╕ìσê░ΘÇÖσÇïσ░êµíê': 'Project not found',
-+  'σ«âσÅ»Φâ╜σ╖▓Φó½τº╗σïòµêûσê¬ΘÖñπÇéσ¢₧σê░σ░êµíêσêùΦí¿∩╝îµêûΘûïΣ╕ÇσÇïµû░τÜäπÇé': 'It may have been moved or deleted. Go back to the project list, or start a new one.',
-   'Σ╕ƒΣ╕Çµö»σû£µ¡íτÜäσ╜▒τëç∩╝î': 'Drop in a video you love,', 'σüÜσç║σÉîµ¿úΘó¿µá╝τÜäµû░Σ╜£σôüπÇé': 'get a new one in the same style.',
-   'AI σ░Äµ╝öµïåΦºúσ«âτÜäσë¬µ│òΦêçτò½Θ¥óΦ¬₧Φ¿Ç∩╝îσÆîΣ╜áΣ╕ÇΦ╡╖µèèΦà│µ£¼πÇüΘüïΘÅíπÇüτ┤áµ¥Éµâ│µ╕àµÑÜ∩╝îµá╕σçåσ╛îµëìΘûïσºïτöƒµêÉ∩╝îµ»ÅΣ╕Çµ«╡Θâ╜µ¬óµƒÑΘüÄµëìΣ║ñΣ╗╢πÇé':
+   '已連線的 AI 導演': 'Connected AI directors', '切換外觀': 'Toggle appearance', '介面語言': 'Language',
++  '這個畫面出錯了': 'This view crashed', '專案檔案還在，重新載入就能接回去。如果一直發生，把下面的訊息貼到 issue。': 'Your project files are safe — reload to reconnect. If it keeps happening, paste the message below into an issue.',
++  '重新載入': 'Reload', '回到專案': 'Back to projects', '找不到這個專案': 'Project not found',
++  '它可能已被移動或刪除。回到專案列表，或開一個新的。': 'It may have been moved or deleted. Go back to the project list, or start a new one.',
+   '丟一支喜歡的影片，': 'Drop in a video you love,', '做出同樣風格的新作品。': 'get a new one in the same style.',
+   'AI 導演拆解它的剪法與畫面語言，和你一起把腳本、運鏡、素材想清楚，核准後才開始生成，每一段都檢查過才交件。':
      'An AI director breaks down its editing and visual language, works out the script, camera and assets with you, starts rendering only after you approve, and checks every segment before delivering.',
 diff --git a/app/web/src/main.tsx b/app/web/src/main.tsx
 index ddfe639..ef3bc9c 100644
@@ -86,12 +86,12 @@ index ddfe639..ef3bc9c 100644
 +      <main className="page crash">
 +        <div className="card empty" role="alert">
 +          <div className="grow">
-+            <h2>ΘÇÖσÇïτò½Θ¥óσç║Θî»Σ║å</h2>
-+            <p className="small muted">σ░êµíêµ¬öµíêΘéäσ£¿∩╝îΘçìµû░Φ╝ëσàÑσ░▒Φâ╜µÄÑσ¢₧σÄ╗πÇéσªéµ₧£Σ╕Çτ¢┤τÖ╝τöƒ∩╝îµèèΣ╕ïΘ¥óτÜäΦ¿èµü»Φ▓╝σê░ issueπÇé</p>
++            <h2>這個畫面出錯了</h2>
++            <p className="small muted">專案檔案還在，重新載入就能接回去。如果一直發生，把下面的訊息貼到 issue。</p>
 +            <pre className="crash-msg">{this.state.error.message || String(this.state.error)}</pre>
 +            <div className="row">
-+              <button className="btn primary" onClick={() => location.reload()}>Θçìµû░Φ╝ëσàÑ</button>
-+              <a className="btn" href="#/">σ¢₧σê░σ░êµíê</a>
++              <button className="btn primary" onClick={() => location.reload()}>重新載入</button>
++              <a className="btn" href="#/">回到專案</a>
 +            </div>
 +          </div>
 +        </div>
@@ -187,29 +187,29 @@ index 666c9ad..977495d 100644
        <Composer agents={agents} />
        <div className="how">{HOW.map(([ico, t, d]) => <div key={t}><i><I n={ico} /></i><b>{t}</b><span>{d}</span></div>)}</div>
 +      {!list && <section>
-+        <div className="section-title"><h2>σ░êµíê</h2></div>
++        <div className="section-title"><h2>專案</h2></div>
 +        <div className="plist">{[0, 1, 2].map((i) => <div key={i} className="pcard"><div className="skeleton" style={{ aspectRatio: '16 / 9', borderRadius: 0 }} /><div className="meta"><div className="skeleton" style={{ height: 14, width: '70%' }} /><div className="skeleton" style={{ height: 11, width: '45%', marginTop: 8 }} /></div></div>)}</div>
 +      </section>}
 +      {list && list.length === 0 && <section>
-+        <div className="section-title"><h2>σ░êµíê</h2></div>
-+        <div className="card empty"><div><b>Θéäµ▓Æµ£ëσ░êµíê</b><div className="small muted">τö¿Σ╕èΘ¥óτÜäΦí¿σû«Θûïσºïτ¼¼Σ╕Çµö»τëçπÇéµá╕σçåΣ╝üσèâσëìΣ╕ìµ£âΘûïσºïτöƒµêÉπÇé</div></div></div>
++        <div className="section-title"><h2>專案</h2></div>
++        <div className="card empty"><div><b>還沒有專案</b><div className="small muted">用上面的表單開始第一支片。核准企劃前不會開始生成。</div></div></div>
 +      </section>}
        {list && list.length > 0 && <section>
-         <div className="section-title"><h2>σ░êµíê</h2><span className="small faint">{list.length}</span></div>
+         <div className="section-title"><h2>專案</h2><span className="small faint">{list.length}</span></div>
          <div className="plist">{list.map((p, i) => (
 diff --git a/app/web/src/i18n.ts b/app/web/src/i18n.ts
 index eaadc64..f3d4291 100644
 --- a/app/web/src/i18n.ts
 +++ b/app/web/src/i18n.ts
 @@ -50,7 +50,7 @@ const EN: Record<string, string> = {
-   'Θü╕Φú╜Σ╜£µèÇΦâ╜': 'Pick a production skill', 'σêñµû╖τò½Θó¿∩╝îΣ║ñτ╡ªσ░ìµçëτÜäΦú╜Σ╜£ skill': 'Identify the look and hand it to the matching skill',
-   'σëìΦú╜Σ╝üσèâ': 'Pre-production', 'σêåΘÅíπÇüΘüïΘÅíπÇüτ┤áµ¥ÉπÇüσ«ÜΦ¬┐τò½Θ¥ó∩╝îσÆîΣ╜áΣ╛åσ¢₧σ░ìτäª': 'Storyboard, camera, assets and style frames, refined with you',
-   'Θù£σìíσ»⌐µƒÑ': 'Gated review', 'ΦºÆΦë▓πÇüµ»ÅΣ╕Çµ«╡Θâ╜σì│µÖéµ¬óµƒÑ∩╝îΘüÄΘù£µëìσ╛ÇΣ╕ïσüÜ': 'Characters and every segment are checked as they are made',
--  'σ░êµíê': 'Projects', 'σë¢σë¢': 'just now',
-+  'σ░êµíê': 'Projects', 'σë¢σë¢': 'just now', 'Θéäµ▓Æµ£ëσ░êµíê': 'No projects yet', 'τö¿Σ╕èΘ¥óτÜäΦí¿σû«Θûïσºïτ¼¼Σ╕Çµö»τëçπÇéµá╕σçåΣ╝üσèâσëìΣ╕ìµ£âΘûïσºïτöƒµêÉπÇé': 'Start your first film with the form above. Nothing renders until you approve the plan.',
-   'σÆîσÅâΦÇâτëçτÜäτ¢╕Σ╝╝σ║ª': 'Similarity to the reference', 'µò┤Θ½öΦë▓Φ¬┐': 'Palette', 'τ»ÇσÑÅσ»åσ║ª': 'Pace', 'ΘÇÉΘÅíΦë▓σ╜⌐': 'Colour per shot',
-   'σë¬µÄÑσ░ìµïì': 'Cuts on the beat', 'τò½Θ¥óµºïµêÉ': 'Composition', 'σ╝╡σè¢Φ╡╖Σ╝Å': 'Tension arc', 'Θ½ÿµ╜«σ╜óτïÇ': 'Climax shape',
-   'ΘÇÉµá╝ΘçÅµ╕¼σÆîσÅâΦÇâτëçµ£ëσñÜσâÅ∩╝ê0ΓÇô100∩╝îΦ╢èΘ½ÿΦ╢èσâÅ∩╝ë∩╝ÜΘó¿µá╝∩╝¥τ£ïΦ╡╖Σ╛åπÇüσïòΦ╡╖Σ╛åσâÅΣ╕ìσâÅ∩╝¢τ╡Éµºï∩╝¥µ£ëµ▓Æµ£ëτàºσÅâΦÇâµ«╡ΦÉ╜τÜäΦ╡╖Σ╝ÅΦ╡░πÇéΘÇÖΣ╕ìµÿ»σôüΦ│¬σêåµò╕ΓÇöΓÇöµÅ¢σ¬Æµ¥ÉπÇüµÅ¢Φë▓Φ¬┐ΘÇÖΘí₧σê╗µäÅτÜäΣ╕ìσÉîΣ╣ƒµ£âΦ«ôσ«âΦ«èΣ╜Ä∩╝¢σôüΦ│¬τ£ïΣ╕èΘ¥óτÜäτì¿τ½ïΦ⌐òσ»⌐πÇé':
+   '選製作技能': 'Pick a production skill', '判斷畫風，交給對應的製作 skill': 'Identify the look and hand it to the matching skill',
+   '前製企劃': 'Pre-production', '分鏡、運鏡、素材、定調畫面，和你來回對焦': 'Storyboard, camera, assets and style frames, refined with you',
+   '關卡審查': 'Gated review', '角色、每一段都即時檢查，過關才往下做': 'Characters and every segment are checked as they are made',
+-  '專案': 'Projects', '剛剛': 'just now',
++  '專案': 'Projects', '剛剛': 'just now', '還沒有專案': 'No projects yet', '用上面的表單開始第一支片。核准企劃前不會開始生成。': 'Start your first film with the form above. Nothing renders until you approve the plan.',
+   '和參考片的相似度': 'Similarity to the reference', '整體色調': 'Palette', '節奏密度': 'Pace', '逐鏡色彩': 'Colour per shot',
+   '剪接對拍': 'Cuts on the beat', '畫面構成': 'Composition', '張力起伏': 'Tension arc', '高潮形狀': 'Climax shape',
+   '逐格量測和參考片有多像（0–100，越高越像）：風格＝看起來、動起來像不像；結構＝有沒有照參考段落的起伏走。這不是品質分數——換媒材、換色調這類刻意的不同也會讓它變低；品質看上面的獨立評審。':
 -- 
 2.54.0.windows.1
 
@@ -247,12 +247,12 @@ index 977495d..7d2fddc 100644
 --- a/app/web/src/App.tsx
 +++ b/app/web/src/App.tsx
 @@ -42,6 +42,14 @@ export default function App() {
-         <button className="icon-btn" onClick={toggle} aria-label="σêçµÅ¢σñûΦºÇ"><I n={theme === 'dark' ? 'sun' : 'moon'} /></button>
+         <button className="icon-btn" onClick={toggle} aria-label="切換外觀"><I n={theme === 'dark' ? 'sun' : 'moon'} /></button>
        </header>
        {r.page === 'home' ? <Home agents={agents} /> : <Project key={r.id} id={r.id} />}
 +      <footer className="foot">
 +        <span className="foot-brand">ReelMimic <span className="faint">v{__APP_VERSION__}</span></span>
-+        <span className="foot-note">µ£¼µ⌐ƒσä¬σàê ┬╖ Σ╜áτÜäµ¬öµíêτòÖσ£¿ΘÇÖσÅ░Θ¢╗Φàª</span>
++        <span className="foot-note">本機優先 · 你的檔案留在這台電腦</span>
 +        <span className="sp" />
 +        <a href="https://github.com/edenfunf/reelmimic#readme" target="_blank" rel="noreferrer">Docs</a>
 +        <a href="https://github.com/edenfunf/reelmimic" target="_blank" rel="noreferrer">GitHub</a>
@@ -266,13 +266,13 @@ index f3d4291..1ecc451 100644
 --- a/app/web/src/i18n.ts
 +++ b/app/web/src/i18n.ts
 @@ -51,6 +51,7 @@ const EN: Record<string, string> = {
-   'σëìΦú╜Σ╝üσèâ': 'Pre-production', 'σêåΘÅíπÇüΘüïΘÅíπÇüτ┤áµ¥ÉπÇüσ«ÜΦ¬┐τò½Θ¥ó∩╝îσÆîΣ╜áΣ╛åσ¢₧σ░ìτäª': 'Storyboard, camera, assets and style frames, refined with you',
-   'Θù£σìíσ»⌐µƒÑ': 'Gated review', 'ΦºÆΦë▓πÇüµ»ÅΣ╕Çµ«╡Θâ╜σì│µÖéµ¬óµƒÑ∩╝îΘüÄΘù£µëìσ╛ÇΣ╕ïσüÜ': 'Characters and every segment are checked as they are made',
-   'σ░êµíê': 'Projects', 'σë¢σë¢': 'just now', 'Θéäµ▓Æµ£ëσ░êµíê': 'No projects yet', 'τö¿Σ╕èΘ¥óτÜäΦí¿σû«Θûïσºïτ¼¼Σ╕Çµö»τëçπÇéµá╕σçåΣ╝üσèâσëìΣ╕ìµ£âΘûïσºïτöƒµêÉπÇé': 'Start your first film with the form above. Nothing renders until you approve the plan.',
-+  'µ£¼µ⌐ƒσä¬σàê ┬╖ Σ╜áτÜäµ¬öµíêτòÖσ£¿ΘÇÖσÅ░Θ¢╗Φàª': 'Local-first ┬╖ your files stay on this machine',
-   'σÆîσÅâΦÇâτëçτÜäτ¢╕Σ╝╝σ║ª': 'Similarity to the reference', 'µò┤Θ½öΦë▓Φ¬┐': 'Palette', 'τ»ÇσÑÅσ»åσ║ª': 'Pace', 'ΘÇÉΘÅíΦë▓σ╜⌐': 'Colour per shot',
-   'σë¬µÄÑσ░ìµïì': 'Cuts on the beat', 'τò½Θ¥óµºïµêÉ': 'Composition', 'σ╝╡σè¢Φ╡╖Σ╝Å': 'Tension arc', 'Θ½ÿµ╜«σ╜óτïÇ': 'Climax shape',
-   'ΘÇÉµá╝ΘçÅµ╕¼σÆîσÅâΦÇâτëçµ£ëσñÜσâÅ∩╝ê0ΓÇô100∩╝îΦ╢èΘ½ÿΦ╢èσâÅ∩╝ë∩╝ÜΘó¿µá╝∩╝¥τ£ïΦ╡╖Σ╛åπÇüσïòΦ╡╖Σ╛åσâÅΣ╕ìσâÅ∩╝¢τ╡Éµºï∩╝¥µ£ëµ▓Æµ£ëτàºσÅâΦÇâµ«╡ΦÉ╜τÜäΦ╡╖Σ╝ÅΦ╡░πÇéΘÇÖΣ╕ìµÿ»σôüΦ│¬σêåµò╕ΓÇöΓÇöµÅ¢σ¬Æµ¥ÉπÇüµÅ¢Φë▓Φ¬┐ΘÇÖΘí₧σê╗µäÅτÜäΣ╕ìσÉîΣ╣ƒµ£âΦ«ôσ«âΦ«èΣ╜Ä∩╝¢σôüΦ│¬τ£ïΣ╕èΘ¥óτÜäτì¿τ½ïΦ⌐òσ»⌐πÇé':
+   '前製企劃': 'Pre-production', '分鏡、運鏡、素材、定調畫面，和你來回對焦': 'Storyboard, camera, assets and style frames, refined with you',
+   '關卡審查': 'Gated review', '角色、每一段都即時檢查，過關才往下做': 'Characters and every segment are checked as they are made',
+   '專案': 'Projects', '剛剛': 'just now', '還沒有專案': 'No projects yet', '用上面的表單開始第一支片。核准企劃前不會開始生成。': 'Start your first film with the form above. Nothing renders until you approve the plan.',
++  '本機優先 · 你的檔案留在這台電腦': 'Local-first · your files stay on this machine',
+   '和參考片的相似度': 'Similarity to the reference', '整體色調': 'Palette', '節奏密度': 'Pace', '逐鏡色彩': 'Colour per shot',
+   '剪接對拍': 'Cuts on the beat', '畫面構成': 'Composition', '張力起伏': 'Tension arc', '高潮形狀': 'Climax shape',
+   '逐格量測和參考片有多像（0–100，越高越像）：風格＝看起來、動起來像不像；結構＝有沒有照參考段落的起伏走。這不是品質分數——換媒材、換色調這類刻意的不同也會讓它變低；品質看上面的獨立評審。':
 diff --git a/app/web/src/styles.css b/app/web/src/styles.css
 index 529d75d..c15aff3 100644
 --- a/app/web/src/styles.css
@@ -339,17 +339,17 @@ index 7d2fddc..6629fbb 100644
  }
  
  // ---------- home ----------
--const SUGGEST = ['σüÜΣ╕Çµö»Θí₧Σ╝╝Θó¿µá╝τÜä 30 τºÆσ╜▒τëç∩╝îΣ╕╗Φ╗╕µÿ»µä¢µâà∩╝îΦªüµ£ëσÑ╜τ¼æτÜäσÅìΦ╜ë', 'σÉîµ¿úτÜäσë¬µ│ò∩╝îµö╣µêÉΣ╗ïτ┤╣µêæσÇæτÜäµû░ App', 'Σ┐¥τòÖτ»ÇσÑÅσÆîΦ╜ëσá┤∩╝îΣ╕╗ΘíîµÅ¢µêÉΦª¬µâà∩╝îτ¢┤σ╝Å 9:16', 'µèèµêæτÜäσ░ÅµòàΣ║ïτò½µêÉ Q τëêµ╝½τò½∩╝îτ¼¼Σ╕ÇΣ║║τ¿▒µùüτÖ╜'];
-+const SUGGEST = ['σüÜΣ╕Çµö»Θí₧Σ╝╝Θó¿µá╝τÜä 30 τºÆσ╜▒τëç∩╝îΣ╕╗Φ╗╕µÿ»µä¢µâà∩╝îΦªüµ£ëσÑ╜τ¼æτÜäσÅìΦ╜ë', 'σÉîµ¿úτÜäσë¬µ│ò∩╝îµö╣µêÉΣ╗ïτ┤╣µêæσÇæτÜäµû░ App', 'Σ┐¥τòÖτ»ÇσÑÅσÆîΦ╜ëσá┤∩╝îΣ╕╗ΘíîµÅ¢µêÉΦª¬µâà∩╝îτ¢┤σ╝Å 9:16', 'µ▓Æµ£ëσÅâΦÇâτëç∩╝ÜMinecraft 3DπÇü10 τºÆπÇüΘ¢¿σñ£τÜäτ┤ÖΘ╢┤'];
- const HOW: [IconName, string, string][] = [['scan', 'µïåΦºúΘó¿µá╝', 'σë¬µ│òπÇüτ»ÇσÑÅπÇüΦ╜ëσá┤πÇüτò½Θ¥óΦ¬₧Φ¿ÇΘÇÉΘÅíΘçÅµ╕¼'], ['wand', 'Θü╕Φú╜Σ╜£µèÇΦâ╜', 'σêñµû╖τò½Θó¿∩╝îΣ║ñτ╡ªσ░ìµçëτÜäΦú╜Σ╜£ skill'], ['film', 'σëìΦú╜Σ╝üσèâ', 'σêåΘÅíπÇüΘüïΘÅíπÇüτ┤áµ¥ÉπÇüσ«ÜΦ¬┐τò½Θ¥ó∩╝îσÆîΣ╜áΣ╛åσ¢₧σ░ìτäª'], ['check', 'Θù£σìíσ»⌐µƒÑ', 'ΦºÆΦë▓πÇüµ»ÅΣ╕Çµ«╡Θâ╜σì│µÖéµ¬óµƒÑ∩╝îΘüÄΘù£µëìσ╛ÇΣ╕ïσüÜ']];
+-const SUGGEST = ['做一支類似風格的 30 秒影片，主軸是愛情，要有好笑的反轉', '同樣的剪法，改成介紹我們的新 App', '保留節奏和轉場，主題換成親情，直式 9:16', '把我的小故事畫成 Q 版漫畫，第一人稱旁白'];
++const SUGGEST = ['做一支類似風格的 30 秒影片，主軸是愛情，要有好笑的反轉', '同樣的剪法，改成介紹我們的新 App', '保留節奏和轉場，主題換成親情，直式 9:16', '沒有參考片：Minecraft 3D、10 秒、雨夜的紙鶴'];
+ const HOW: [IconName, string, string][] = [['scan', '拆解風格', '剪法、節奏、轉場、畫面語言逐鏡量測'], ['wand', '選製作技能', '判斷畫風，交給對應的製作 skill'], ['film', '前製企劃', '分鏡、運鏡、素材、定調畫面，和你來回對焦'], ['check', '關卡審查', '角色、每一段都即時檢查，過關才往下做']];
  
  function Home({ agents }: { agents?: Partial<AgentStatus> }) {
 @@ -81,7 +81,7 @@ function Home({ agents }: { agents?: Partial<AgentStatus> }) {
        <section className="hero fade-in">
          <Orb size={64} />
-         <h1>Σ╕ƒΣ╕Çµö»σû£µ¡íτÜäσ╜▒τëç∩╝î<br /><span className="grad">σüÜσç║σÉîµ¿úΘó¿µá╝τÜäµû░Σ╜£σôüπÇé</span></h1>
--        <p>AI σ░Äµ╝öµïåΦºúσ«âτÜäσë¬µ│òΦêçτò½Θ¥óΦ¬₧Φ¿Ç∩╝îσÆîΣ╜áΣ╕ÇΦ╡╖µèèΦà│µ£¼πÇüΘüïΘÅíπÇüτ┤áµ¥Éµâ│µ╕àµÑÜ∩╝îµá╕σçåσ╛îµëìΘûïσºïτöƒµêÉ∩╝îµ»ÅΣ╕Çµ«╡Θâ╜µ¬óµƒÑΘüÄµëìΣ║ñΣ╗╢πÇé</p>
-+        <p>µ£ëσÅâΦÇâτëç∩╝îAI σ░Äµ╝öµ£âµïåΦºúσ«âτÜäσë¬µ│òΦêçτò½Θ¥óΦ¬₧Φ¿Ç∩╝¢µ▓Æµ£ëσÅâΦÇâτëç∩╝îσ░▒σ»½Σ╕Çµ«╡ briefπÇüΘÄûσ«Üτò½Θó¿πÇéΦà│µ£¼πÇüΘüïΘÅíπÇüτ┤áµ¥ÉΘâ╜σàêσÆîΣ╜áσ░ìτäª∩╝îµá╕σçåσ╛îµëìΘûïσºïτöƒµêÉ∩╝îµ»ÅΣ╕Çµ«╡Θâ╜µ¬óµƒÑΘüÄµëìΣ║ñΣ╗╢πÇé</p>
+         <h1>丟一支喜歡的影片，<br /><span className="grad">做出同樣風格的新作品。</span></h1>
+-        <p>AI 導演拆解它的剪法與畫面語言，和你一起把腳本、運鏡、素材想清楚，核准後才開始生成，每一段都檢查過才交件。</p>
++        <p>有參考片，AI 導演會拆解它的剪法與畫面語言；沒有參考片，就寫一段 brief、鎖定畫風。腳本、運鏡、素材都先和你對焦，核准後才開始生成，每一段都檢查過才交件。</p>
        </section>
        <Composer agents={agents} />
        <div className="how">{HOW.map(([ico, t, d]) => <div key={t}><i><I n={ico} /></i><b>{t}</b><span>{d}</span></div>)}</div>
@@ -358,22 +358,22 @@ index 1ecc451..2cad7a3 100644
 --- a/app/web/src/i18n.ts
 +++ b/app/web/src/i18n.ts
 @@ -24,6 +24,8 @@ const EN: Record<string, string> = {
-   'Σ╕ƒΣ╕Çµö»σû£µ¡íτÜäσ╜▒τëç∩╝î': 'Drop in a video you love,', 'σüÜσç║σÉîµ¿úΘó¿µá╝τÜäµû░Σ╜£σôüπÇé': 'get a new one in the same style.',
-   'AI σ░Äµ╝öµïåΦºúσ«âτÜäσë¬µ│òΦêçτò½Θ¥óΦ¬₧Φ¿Ç∩╝îσÆîΣ╜áΣ╕ÇΦ╡╖µèèΦà│µ£¼πÇüΘüïΘÅíπÇüτ┤áµ¥Éµâ│µ╕àµÑÜ∩╝îµá╕σçåσ╛îµëìΘûïσºïτöƒµêÉ∩╝îµ»ÅΣ╕Çµ«╡Θâ╜µ¬óµƒÑΘüÄµëìΣ║ñΣ╗╢πÇé':
+   '丟一支喜歡的影片，': 'Drop in a video you love,', '做出同樣風格的新作品。': 'get a new one in the same style.',
+   'AI 導演拆解它的剪法與畫面語言，和你一起把腳本、運鏡、素材想清楚，核准後才開始生成，每一段都檢查過才交件。':
      'An AI director breaks down its editing and visual language, works out the script, camera and assets with you, starts rendering only after you approve, and checks every segment before delivering.',
-+  'µ£ëσÅâΦÇâτëç∩╝îAI σ░Äµ╝öµ£âµïåΦºúσ«âτÜäσë¬µ│òΦêçτò½Θ¥óΦ¬₧Φ¿Ç∩╝¢µ▓Æµ£ëσÅâΦÇâτëç∩╝îσ░▒σ»½Σ╕Çµ«╡ briefπÇüΘÄûσ«Üτò½Θó¿πÇéΦà│µ£¼πÇüΘüïΘÅíπÇüτ┤áµ¥ÉΘâ╜σàêσÆîΣ╜áσ░ìτäª∩╝îµá╕σçåσ╛îµëìΘûïσºïτöƒµêÉ∩╝îµ»ÅΣ╕Çµ«╡Θâ╜µ¬óµƒÑΘüÄµëìΣ║ñΣ╗╢πÇé':
-+    'With a reference, the AI director breaks down its editing and visual language. Without one, write a brief and lock an art style. Script, camera and assets are settled with you first ΓÇö nothing renders until you approve, and every segment is checked before delivery.',
-   'µïûσàÑσÅâΦÇâσ╜▒τëç∩╝îµêûΘ╗₧µôèΘü╕µôç': 'Drop a reference video here, or click to choose',
-   'mp4 / mov / webm∩╝îµëïµ⌐ƒΦ₧óσ╣òΘîäσ╜▒Σ╣ƒσÅ»Σ╗Ñ∩╝êµ£âΦç¬σïòΦúüµÄëΣ╗ïΘ¥ó∩╝ë': 'mp4 / mov / webm ΓÇö phone screen recordings work too (the UI is cropped automatically)',
-   'Φ▓╝ΘÇúτ╡É': 'Paste link', 'Φ▓╝Σ╕è YouTube µêûσ╜▒τëçΘÇúτ╡É': 'Paste a YouTube or video link', 'σÅûµ╢ê': 'Cancel',
++  '有參考片，AI 導演會拆解它的剪法與畫面語言；沒有參考片，就寫一段 brief、鎖定畫風。腳本、運鏡、素材都先和你對焦，核准後才開始生成，每一段都檢查過才交件。':
++    'With a reference, the AI director breaks down its editing and visual language. Without one, write a brief and lock an art style. Script, camera and assets are settled with you first — nothing renders until you approve, and every segment is checked before delivery.',
+   '拖入參考影片，或點擊選擇': 'Drop a reference video here, or click to choose',
+   'mp4 / mov / webm，手機螢幕錄影也可以（會自動裁掉介面）': 'mp4 / mov / webm — phone screen recordings work too (the UI is cropped automatically)',
+   '貼連結': 'Paste link', '貼上 YouTube 或影片連結': 'Paste a YouTube or video link', '取消': 'Cancel',
 @@ -46,6 +48,7 @@ const EN: Record<string, string> = {
-   'σÉîµ¿úτÜäσë¬µ│ò∩╝îµö╣µêÉΣ╗ïτ┤╣µêæσÇæτÜäµû░ App': 'Same editing, but introducing our new app',
-   'Σ┐¥τòÖτ»ÇσÑÅσÆîΦ╜ëσá┤∩╝îΣ╕╗ΘíîµÅ¢µêÉΦª¬µâà∩╝îτ¢┤σ╝Å 9:16': 'Keep the rhythm and transitions, make it about family, vertical 9:16',
-   'µèèµêæτÜäσ░ÅµòàΣ║ïτò½µêÉ Q τëêµ╝½τò½∩╝îτ¼¼Σ╕ÇΣ║║τ¿▒µùüτÖ╜': 'Draw my little story as a chibi comic with first-person narration',
-+  'µ▓Æµ£ëσÅâΦÇâτëç∩╝ÜMinecraft 3DπÇü10 τºÆπÇüΘ¢¿σñ£τÜäτ┤ÖΘ╢┤': 'No reference: a 10-second Minecraft 3D short about a paper crane in the rain',
-   'µïåΦºúΘó¿µá╝': 'Break down the style', 'σë¬µ│òπÇüτ»ÇσÑÅπÇüΦ╜ëσá┤πÇüτò½Θ¥óΦ¬₧Φ¿ÇΘÇÉΘÅíΘçÅµ╕¼': 'Cuts, pacing, transitions and visual language measured shot by shot',
-   'Θü╕Φú╜Σ╜£µèÇΦâ╜': 'Pick a production skill', 'σêñµû╖τò½Θó¿∩╝îΣ║ñτ╡ªσ░ìµçëτÜäΦú╜Σ╜£ skill': 'Identify the look and hand it to the matching skill',
-   'σëìΦú╜Σ╝üσèâ': 'Pre-production', 'σêåΘÅíπÇüΘüïΘÅíπÇüτ┤áµ¥ÉπÇüσ«ÜΦ¬┐τò½Θ¥ó∩╝îσÆîΣ╜áΣ╛åσ¢₧σ░ìτäª': 'Storyboard, camera, assets and style frames, refined with you',
+   '同樣的剪法，改成介紹我們的新 App': 'Same editing, but introducing our new app',
+   '保留節奏和轉場，主題換成親情，直式 9:16': 'Keep the rhythm and transitions, make it about family, vertical 9:16',
+   '把我的小故事畫成 Q 版漫畫，第一人稱旁白': 'Draw my little story as a chibi comic with first-person narration',
++  '沒有參考片：Minecraft 3D、10 秒、雨夜的紙鶴': 'No reference: a 10-second Minecraft 3D short about a paper crane in the rain',
+   '拆解風格': 'Break down the style', '剪法、節奏、轉場、畫面語言逐鏡量測': 'Cuts, pacing, transitions and visual language measured shot by shot',
+   '選製作技能': 'Pick a production skill', '判斷畫風，交給對應的製作 skill': 'Identify the look and hand it to the matching skill',
+   '前製企劃': 'Pre-production', '分鏡、運鏡、素材、定調畫面，和你來回對焦': 'Storyboard, camera, assets and style frames, refined with you',
 -- 
 2.54.0.windows.1
 
@@ -401,7 +401,7 @@ index f2832ec..d2b3b8f 100644
 -<meta name="viewport" content="width=device-width, initial-scale=1" />
 -<title>ReelMimic</title>
 +<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-+<title>ReelMimic ΓÇö AI film studio</title>
++<title>ReelMimic — AI film studio</title>
 +<meta name="description" content="A local-first AI film studio: clone a reference's editing and visual language, or write a brief and lock an art direction. Plan, approve, then render." />
 +<meta name="color-scheme" content="light dark" />
 +<meta name="theme-color" media="(prefers-color-scheme: light)" content="#F2F2F5" />
@@ -486,11 +486,11 @@ index 13c6616..1f6b9da 100644
    const { live } = useMemo(() => buildThread(job), [job.log?.[job.log.length - 1]?.ts, job.stage]);
    const since = live.length ? Math.min(...live.map((b) => new Date(b.start).getTime())) : new Date(job.updatedAt!).getTime();
 @@ -131,7 +133,7 @@ function LiveBanner({ id, job }: { id: string; job: Job }) {
-         <span className={`idle ${idle > 180000 ? 'warn' : ''}`}>{idle > 180000 ? `no output for ${clock(idle)}` : `active ┬╖ ${clock(idle)} since last output`}</span>
+         <span className={`idle ${idle > 180000 ? 'warn' : ''}`}>{idle > 180000 ? `no output for ${clock(idle)}` : `active · ${clock(idle)} since last output`}</span>
          <span className={`cap ${capWarn || capLeft <= 0 ? 'warn' : ''}`}>{cap}</span>
        </div>
--      <button className="btn sm danger" onClick={() => api.cancel(id)}><I n="stop" />σü£µ¡ó</button>
-+      <button className={`btn sm ${stop ? 'danger' : 'plain'}`} onClick={() => { if (stop) api.cancel(id); else setStop(true); }} aria-label={stop ? 'τó║σ«Üσü£µ¡óΘÇÖµ¼íτöƒτöó' : 'σü£µ¡ó'}>{stop ? <><I n="stop" />τó║σ«Üσü£µ¡ó</> : <><I n="stop" />σü£µ¡ó</>}</button>
+-      <button className="btn sm danger" onClick={() => api.cancel(id)}><I n="stop" />停止</button>
++      <button className={`btn sm ${stop ? 'danger' : 'plain'}`} onClick={() => { if (stop) api.cancel(id); else setStop(true); }} aria-label={stop ? '確定停止這次生產' : '停止'}>{stop ? <><I n="stop" />確定停止</> : <><I n="stop" />停止</>}</button>
      </div>
    );
  }
@@ -500,12 +500,12 @@ index 2cad7a3..9bd6d02 100644
 +++ b/app/web/src/i18n.ts
 @@ -62,6 +62,7 @@ const EN: Record<string, string> = {
    // status
-   'µÄÆΘÜèΣ╕¡': 'Queued', 'µïåΦºúΣ╕¡': 'Analyzing', 'σêñµû╖Θó¿µá╝': 'Styling', 'Θó¿µá╝σ«îµêÉ': 'Styled', 'Σ╝üσèâΣ╕¡': 'Planning', 'τ¡ëΣ╜áτó║Φ¬ìΣ╝üσèâ': 'Awaiting your approval',
-   'Σ┐«µö╣Σ╝üσèâ': 'Revising plan', 'τöƒτöóΣ╕¡': 'Producing', 'τ¡ëΣ╜áµÅÉΣ╛¢': 'Needs your input', 'Φ⌐òσ»⌐Σ╕¡': 'Reviewing', 'Σ┐«µö╣Σ╕¡': 'Revising', 'σ«îµêÉ': 'Done', 'Θ£ÇΦªüΦÖòτÉå': 'Needs attention',
-+  'τó║σ«Üσü£µ¡ó': 'Confirm stop', 'τó║σ«Üσü£µ¡óΘÇÖµ¼íτöƒτöó': 'Confirm stopping production',
+   '排隊中': 'Queued', '拆解中': 'Analyzing', '判斷風格': 'Styling', '風格完成': 'Styled', '企劃中': 'Planning', '等你確認企劃': 'Awaiting your approval',
+   '修改企劃': 'Revising plan', '生產中': 'Producing', '等你提供': 'Needs your input', '評審中': 'Reviewing', '修改中': 'Revising', '完成': 'Done', '需要處理': 'Needs attention',
++  '確定停止': 'Confirm stop', '確定停止這次生產': 'Confirm stopping production',
    // progress & tabs
-   'σÅâΦÇâτëç': 'Reference', 'Θó¿µá╝µïåΦºú': 'Style', 'τöƒτöó': 'Production', 'µêÉσôü': 'Final', 'τöƒτöóτ╖Ü': 'Production line', 'Σ╝üσèâ': 'Plan', 'σÅâΦÇâτëçµïåΦºú': 'Reference analysis',
-   'σ╛àτó║Φ¬ì': 'Needs approval', 'σü£µ¡ó': 'Stop', 'ΘüÄτ¿ïσì│µÖéΘí»τñ║σ£¿σÅ│σü┤σ░ìΦ⌐▒': 'Live progress is shown in the conversation on the right',
+   '參考片': 'Reference', '風格拆解': 'Style', '生產': 'Production', '成品': 'Final', '生產線': 'Production line', '企劃': 'Plan', '參考片拆解': 'Reference analysis',
+   '待確認': 'Needs approval', '停止': 'Stop', '過程即時顯示在右側對話': 'Live progress is shown in the conversation on the right',
 diff --git a/app/web/src/styles.css b/app/web/src/styles.css
 index c15aff3..fb97ed6 100644
 --- a/app/web/src/styles.css
@@ -538,8 +538,8 @@ index f0795fd..2396180 100644
 --- a/app/web/src/App.tsx
 +++ b/app/web/src/App.tsx
 @@ -78,6 +78,14 @@ function LangMenu() {
- const SUGGEST = ['σüÜΣ╕Çµö»Θí₧Σ╝╝Θó¿µá╝τÜä 30 τºÆσ╜▒τëç∩╝îΣ╕╗Φ╗╕µÿ»µä¢µâà∩╝îΦªüµ£ëσÑ╜τ¼æτÜäσÅìΦ╜ë', 'σÉîµ¿úτÜäσë¬µ│ò∩╝îµö╣µêÉΣ╗ïτ┤╣µêæσÇæτÜäµû░ App', 'Σ┐¥τòÖτ»ÇσÑÅσÆîΦ╜ëσá┤∩╝îΣ╕╗ΘíîµÅ¢µêÉΦª¬µâà∩╝îτ¢┤σ╝Å 9:16', 'µ▓Æµ£ëσÅâΦÇâτëç∩╝ÜMinecraft 3DπÇü10 τºÆπÇüΘ¢¿σñ£τÜäτ┤ÖΘ╢┤'];
- const HOW: [IconName, string, string][] = [['scan', 'µïåΦºúΘó¿µá╝', 'σë¬µ│òπÇüτ»ÇσÑÅπÇüΦ╜ëσá┤πÇüτò½Θ¥óΦ¬₧Φ¿ÇΘÇÉΘÅíΘçÅµ╕¼'], ['wand', 'Θü╕Φú╜Σ╜£µèÇΦâ╜', 'σêñµû╖τò½Θó¿∩╝îΣ║ñτ╡ªσ░ìµçëτÜäΦú╜Σ╜£ skill'], ['film', 'σëìΦú╜Σ╝üσèâ', 'σêåΘÅíπÇüΘüïΘÅíπÇüτ┤áµ¥ÉπÇüσ«ÜΦ¬┐τò½Θ¥ó∩╝îσÆîΣ╜áΣ╛åσ¢₧σ░ìτäª'], ['check', 'Θù£σìíσ»⌐µƒÑ', 'ΦºÆΦë▓πÇüµ»ÅΣ╕Çµ«╡Θâ╜σì│µÖéµ¬óµƒÑ∩╝îΘüÄΘù£µëìσ╛ÇΣ╕ïσüÜ']];
+ const SUGGEST = ['做一支類似風格的 30 秒影片，主軸是愛情，要有好笑的反轉', '同樣的剪法，改成介紹我們的新 App', '保留節奏和轉場，主題換成親情，直式 9:16', '沒有參考片：Minecraft 3D、10 秒、雨夜的紙鶴'];
+ const HOW: [IconName, string, string][] = [['scan', '拆解風格', '剪法、節奏、轉場、畫面語言逐鏡量測'], ['wand', '選製作技能', '判斷畫風，交給對應的製作 skill'], ['film', '前製企劃', '分鏡、運鏡、素材、定調畫面，和你來回對焦'], ['check', '關卡審查', '角色、每一段都即時檢查，過關才往下做']];
  
 +function StyleTag({ id }: { id?: StylePresetId }) {
 +  if (!id || id === 'auto') return null;
@@ -556,8 +556,8 @@ index f0795fd..2396180 100644
          <div className="plist">{list.map((p, i) => (
            <a key={p.id} className="pcard fade-in" onMouseEnter={(e) => { const v = e.currentTarget.querySelector('video'); if (v) { v.currentTime = 3; v.play().catch(() => {}); } }} onMouseLeave={(e) => e.currentTarget.querySelector('video')?.pause()} style={{ animationDelay: `${Math.min(i, 8) * 40}ms` }} href={`#/p/${p.id}`}>
              <div className="th" style={{ backgroundImage: p.thumb ? `url("${api.file(p.id, p.thumb)}")` : undefined }}>{p.stage === 'done' && <video muted loop playsInline preload="none" src={api.file(p.id, 'out/video.mp4')} onError={(e) => e.currentTarget.remove()} />}<Status stage={p.stage} /></div>
--            <div className="meta"><b>{p.title}</b><div className="small faint" style={{ marginTop: 2 }}>{AGENT_LABEL[p.agent]} ┬╖ {ago(p.updatedAt)}{p.needs ? ` ┬╖ ${p.needs} Θáàσ╛àΣ╜áµÅÉΣ╛¢` : ''}</div></div>
-+            <div className="meta"><b title={p.title}>{p.title}</b><div className="small faint pmeta" style={{ marginTop: 2 }}><StyleTag id={p.stylePreset} />{AGENT_LABEL[p.agent]} ┬╖ {ago(p.updatedAt)}{p.needs ? ` ┬╖ ${p.needs} Θáàσ╛àΣ╜áµÅÉΣ╛¢` : ''}</div></div>
+-            <div className="meta"><b>{p.title}</b><div className="small faint" style={{ marginTop: 2 }}>{AGENT_LABEL[p.agent]} · {ago(p.updatedAt)}{p.needs ? ` · ${p.needs} 項待你提供` : ''}</div></div>
++            <div className="meta"><b title={p.title}>{p.title}</b><div className="small faint pmeta" style={{ marginTop: 2 }}><StyleTag id={p.stylePreset} />{AGENT_LABEL[p.agent]} · {ago(p.updatedAt)}{p.needs ? ` · ${p.needs} 項待你提供` : ''}</div></div>
            </a>))}</div>
        </section>}
      </main>
@@ -602,7 +602,7 @@ index 2396180..7572ec3 100644
 -  const ok = (promptOnly || file || validUrl) && brief.trim() && !busy && (!promptOnly || stylePreset !== 'auto');
 +  const agentReady = !agents || !!agents[agent];
 +  const ok = (promptOnly || file || validUrl) && brief.trim() && !busy && agentReady && (!promptOnly || stylePreset !== 'auto');
-   const setVideo = (f: File | null | undefined) => { if (f && f.type.startsWith('video/')) { setFile(f); setUrl(''); setLinkMode(false); setErr(''); } else if (f) setErr('Φ½ïΘü╕µôçσ╜▒τëçµ¬ö∩╝êmp4 / mov / webm∩╝ë'); };
+   const setVideo = (f: File | null | undefined) => { if (f && f.type.startsWith('video/')) { setFile(f); setUrl(''); setLinkMode(false); setErr(''); } else if (f) setErr('請選擇影片檔（mp4 / mov / webm）'); };
    const submit = async () => {
      if (!ok) return; setBusy(true); setErr('');
 @@ -268,7 +269,8 @@ function Composer({ agents }: { agents?: Partial<AgentStatus> }) {
@@ -611,8 +611,8 @@ index 2396180..7572ec3 100644
        </div>
 -      {err ? <div className="small" style={{ color: 'var(--red)', textAlign: 'center', marginTop: 12 }}>{err}</div>
 +      {err ? <div className="small" role="alert" style={{ color: 'var(--red)', textAlign: 'center', marginTop: 12 }}>{err}</div>
-+        : !agentReady ? <div className="small" role="alert" style={{ color: 'var(--orange)', textAlign: 'center', marginTop: 12 }}><b>{AGENT_LABEL[agent]}</b> <span>µ£¬ΘÇúτ╖Ü∩╝¢Φ½ïσàêσ«ëΦú¥µêûσêçµÅ¢σê░σà╢Σ╗û AI σ░Äµ╝öπÇé</span></div>
-         : <div className="small faint" style={{ textAlign: 'center', marginTop: 12 }}><span>{en ? styleInfo.labelEn : styleInfo.label}</span> ┬╖ <span>{QUALITY_INFO[quality].label}</span> <span>{estimate(quality)}</span> ┬╖ <span>σàêµïåΦºúΦêçΣ╝üσèâ∩╝îΣ╜áµá╕σçåσëìΣ╕ìµ£âΘûïσºïτöƒµêÉ</span> ┬╖ <span>Ctrl+Enter ΘÇüσç║</span></div>}
++        : !agentReady ? <div className="small" role="alert" style={{ color: 'var(--orange)', textAlign: 'center', marginTop: 12 }}><b>{AGENT_LABEL[agent]}</b> <span>未連線；請先安裝或切換到其他 AI 導演。</span></div>
+         : <div className="small faint" style={{ textAlign: 'center', marginTop: 12 }}><span>{en ? styleInfo.labelEn : styleInfo.label}</span> · <span>{QUALITY_INFO[quality].label}</span> <span>{estimate(quality)}</span> · <span>先拆解與企劃，你核准前不會開始生成</span> · <span>Ctrl+Enter 送出</span></div>}
        <div className="suggest">{SUGGEST.map((x) => <button key={x} onClick={() => setBrief(x)}>{x}</button>)}</div>
      </>
 diff --git a/app/web/src/i18n.ts b/app/web/src/i18n.ts
@@ -620,13 +620,13 @@ index 9bd6d02..a204b24 100644
 --- a/app/web/src/i18n.ts
 +++ b/app/web/src/i18n.ts
 @@ -63,6 +63,7 @@ const EN: Record<string, string> = {
-   'µÄÆΘÜèΣ╕¡': 'Queued', 'µïåΦºúΣ╕¡': 'Analyzing', 'σêñµû╖Θó¿µá╝': 'Styling', 'Θó¿µá╝σ«îµêÉ': 'Styled', 'Σ╝üσèâΣ╕¡': 'Planning', 'τ¡ëΣ╜áτó║Φ¬ìΣ╝üσèâ': 'Awaiting your approval',
-   'Σ┐«µö╣Σ╝üσèâ': 'Revising plan', 'τöƒτöóΣ╕¡': 'Producing', 'τ¡ëΣ╜áµÅÉΣ╛¢': 'Needs your input', 'Φ⌐òσ»⌐Σ╕¡': 'Reviewing', 'Σ┐«µö╣Σ╕¡': 'Revising', 'σ«îµêÉ': 'Done', 'Θ£ÇΦªüΦÖòτÉå': 'Needs attention',
-   'τó║σ«Üσü£µ¡ó': 'Confirm stop', 'τó║σ«Üσü£µ¡óΘÇÖµ¼íτöƒτöó': 'Confirm stopping production',
-+  'µ£¬ΘÇúτ╖Ü∩╝¢Φ½ïσàêσ«ëΦú¥µêûσêçµÅ¢σê░σà╢Σ╗û AI σ░Äµ╝öπÇé': 'is not connected ΓÇö install it or pick another director.',
+   '排隊中': 'Queued', '拆解中': 'Analyzing', '判斷風格': 'Styling', '風格完成': 'Styled', '企劃中': 'Planning', '等你確認企劃': 'Awaiting your approval',
+   '修改企劃': 'Revising plan', '生產中': 'Producing', '等你提供': 'Needs your input', '評審中': 'Reviewing', '修改中': 'Revising', '完成': 'Done', '需要處理': 'Needs attention',
+   '確定停止': 'Confirm stop', '確定停止這次生產': 'Confirm stopping production',
++  '未連線；請先安裝或切換到其他 AI 導演。': 'is not connected — install it or pick another director.',
    // progress & tabs
-   'σÅâΦÇâτëç': 'Reference', 'Θó¿µá╝µïåΦºú': 'Style', 'τöƒτöó': 'Production', 'µêÉσôü': 'Final', 'τöƒτöóτ╖Ü': 'Production line', 'Σ╝üσèâ': 'Plan', 'σÅâΦÇâτëçµïåΦºú': 'Reference analysis',
-   'σ╛àτó║Φ¬ì': 'Needs approval', 'σü£µ¡ó': 'Stop', 'ΘüÄτ¿ïσì│µÖéΘí»τñ║σ£¿σÅ│σü┤σ░ìΦ⌐▒': 'Live progress is shown in the conversation on the right',
+   '參考片': 'Reference', '風格拆解': 'Style', '生產': 'Production', '成品': 'Final', '生產線': 'Production line', '企劃': 'Plan', '參考片拆解': 'Reference analysis',
+   '待確認': 'Needs approval', '停止': 'Stop', '過程即時顯示在右側對話': 'Live progress is shown in the conversation on the right',
 -- 
 2.54.0.windows.1
 
@@ -738,7 +738,7 @@ index 1f6b9da..4f1681e 100644
 +  };
    return (
      <main className="page">
-       <a className="back" href="#/"><I n="back" s={2.2} />σ░êµíê</a>
+       <a className="back" href="#/"><I n="back" s={2.2} />專案</a>
 @@ -79,7 +87,7 @@ export function Project({ id }: { id: string }) {
        <div className="progress">
          {STEPS.map((x, i) => {
@@ -758,7 +758,7 @@ index 1f6b9da..4f1681e 100644
 +          <div key={cur} className="fade-in" role={cur ? 'tabpanel' : undefined} id={cur ? `panel-${cur}` : undefined} aria-labelledby={cur ? `tab-${cur}` : undefined}>
              {cur === 'result' && <Result s={s} file={file} onZoom={onZoom} />}
              {cur === 'pipe' && <Pipeline s={s} file={file} onZoom={onZoom} />}
-             {cur === 'pipe' && !job.pipeline?.phase && s.checks.length > 0 && <div className="card"><div className="card-h"><h2>σ»⌐µƒÑσ╜▒µá╝</h2></div><div className="gallery">{s.checks.slice(0, 12).map((c) => <img key={c} className="shot-img" src={file(c)} onClick={() => onZoom(file(c))} />)}</div></div>}
+             {cur === 'pipe' && !job.pipeline?.phase && s.checks.length > 0 && <div className="card"><div className="card-h"><h2>審查影格</h2></div><div className="gallery">{s.checks.slice(0, 12).map((c) => <img key={c} className="shot-img" src={file(c)} onClick={() => onZoom(file(c))} />)}</div></div>}
 -- 
 2.54.0.windows.1
 

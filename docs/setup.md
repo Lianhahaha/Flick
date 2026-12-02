@@ -85,6 +85,12 @@ cd app
 npm run build
 ```
 
+The patch series expects LF line endings. On Windows, clone with
+`git -c core.eol=lf clone …` (the bootstrap script does this) or set
+`git config core.eol lf` before the checkout; otherwise Git's CRLF
+conversion makes context lines differ and `git apply` reports
+`patch does not apply`.
+
 Restart the server. The header should show a green **OpenCode** pill, and the
 composer should offer **OpenCode**.
 
