@@ -1,7 +1,7 @@
 From be2abe9bf55463592132c95322483472807595f8 Mon Sep 17 00:00:00 2001
 From: Lianhahaha <itsmecalcheese@gmail.com>
 Date: Wed, 2 Dec 2026 11:06:18 +0800
-Subject: [PATCH 01/12] feat(web): add a crash boundary and a not-found state
+Subject: [PATCH 01/13] feat(web): add a crash boundary and a not-found state
 
 A render error used to leave a blank page, and a deleted project kept its skeleton forever. Both now explain what happened and offer reload / back to projects. Copy is added to the English dictionary.
 ---
@@ -124,7 +124,7 @@ index b11fe91..0a684bc 100644
 From 099a1543e67954f2c0c24b2f284c15a6eaffc7c8 Mon Sep 17 00:00:00 2001
 From: Lianhahaha <itsmecalcheese@gmail.com>
 Date: Wed, 2 Dec 2026 11:10:29 +0800
-Subject: [PATCH 02/12] fix(web): keep the hero and composer inside a phone
+Subject: [PATCH 02/13] fix(web): keep the hero and composer inside a phone
  viewport
 
 The gradient headline clipped at 390 px, the status pill collapsed to three unlabeled dots, and the send button sat above the agent picker. The mobile layout now wraps the headline, hides the desktop-only status pill, puts send beside the agent picker, and gives the reference drop zone more room.
@@ -169,7 +169,7 @@ index 0a684bc..529d75d 100644
 From 71ef02d7b496d0e7e2ab95511e514fea9a531c8a Mon Sep 17 00:00:00 2001
 From: Lianhahaha <itsmecalcheese@gmail.com>
 Date: Wed, 2 Dec 2026 11:12:41 +0800
-Subject: [PATCH 03/12] feat(web): load the project list with skeletons and an
+Subject: [PATCH 03/13] feat(web): load the project list with skeletons and an
  empty state
 
 The home page used to jump when the list arrived and showed nothing at all on a fresh install. It now reserves the space with three skeleton cards and explains how to start the first film.
@@ -217,7 +217,7 @@ index eaadc64..f3d4291 100644
 From a9f6f40bf6542b0737119046606eec94f0155da9 Mon Sep 17 00:00:00 2001
 From: Lianhahaha <itsmecalcheese@gmail.com>
 Date: Wed, 2 Dec 2026 11:18:24 +0800
-Subject: [PATCH 04/12] feat(web): add a product footer with version, docs and
+Subject: [PATCH 04/13] feat(web): add a product footer with version, docs and
  license
 
 The footer shows the build version, states that projects stay on this machine, and links the README, source and MIT license. Version comes from app/package.json at build time, so it cannot drift from the release.
@@ -322,7 +322,7 @@ index 3fd1fde..a10e870 100644
 From 5fa916630cf40c143b28da292d381342d0e3c4d5 Mon Sep 17 00:00:00 2001
 From: Lianhahaha <itsmecalcheese@gmail.com>
 Date: Wed, 2 Dec 2026 11:21:30 +0800
-Subject: [PATCH 05/12] feat(web): say prompt-only is a first-class way to
+Subject: [PATCH 05/13] feat(web): say prompt-only is a first-class way to
  start
 
 The hero only described the reference-video path, and every example prompt assumed a reference. The copy now explains both paths and includes a no-reference Minecraft example.
@@ -381,7 +381,7 @@ index 1ecc451..2cad7a3 100644
 From 108d98f1a7efa60c0dc6efecf1d027b24a850904 Mon Sep 17 00:00:00 2001
 From: Lianhahaha <itsmecalcheese@gmail.com>
 Date: Wed, 2 Dec 2026 11:25:19 +0800
-Subject: [PATCH 06/12] feat(web): add an app icon and production page metadata
+Subject: [PATCH 06/13] feat(web): add an app icon and production page metadata
 
 Adds the brand favicon, a description, Open Graph tags, a light/dark theme colour and viewport-fit for notched phones. Title now names the product instead of a bare wordmark.
 ---
@@ -443,7 +443,7 @@ index 0000000..057fa06
 From b333843fbf1667c48bd990443192e6ce67800dee Mon Sep 17 00:00:00 2001
 From: Lianhahaha <itsmecalcheese@gmail.com>
 Date: Wed, 2 Dec 2026 11:29:46 +0800
-Subject: [PATCH 07/12] feat(web): add a focus ring, Escape handling and a stop
+Subject: [PATCH 07/13] feat(web): add a focus ring, Escape handling and a stop
  confirmation
 
 Keyboard users get a consistent accent focus ring, the language menu closes on Escape, and Stop now asks for a second click within four seconds instead of cancelling a running production immediately.
@@ -525,7 +525,7 @@ index c15aff3..fb97ed6 100644
 From f0a6bb6eb030d91f9a0f7cc3897dd1c8ca7e13b2 Mon Sep 17 00:00:00 2001
 From: Lianhahaha <itsmecalcheese@gmail.com>
 Date: Wed, 2 Dec 2026 11:33:32 +0800
-Subject: [PATCH 08/12] feat(web): show the locked art style on project cards
+Subject: [PATCH 08/13] feat(web): show the locked art style on project cards
 
 Project cards now carry the style name and swatch, so a shelf with several films is scannable before opening one. Long titles also get a hover title.
 ---
@@ -582,7 +582,7 @@ index fb97ed6..5a39148 100644
 From c5be45600441448bac25278867e5ca1d74d2f582 Mon Sep 17 00:00:00 2001
 From: Lianhahaha <itsmecalcheese@gmail.com>
 Date: Wed, 2 Dec 2026 11:37:18 +0800
-Subject: [PATCH 09/12] feat(web): block starting a film with an offline
+Subject: [PATCH 09/13] feat(web): block starting a film with an offline
  director
 
 Send used to stay enabled when the selected CLI was not installed, creating a project that could never run. The composer now requires the chosen agent to be connected and says which one is missing.
@@ -634,7 +634,7 @@ index 9bd6d02..a204b24 100644
 From 5b854b4d9ee93c68ff2aa39ae3867bf655671a21 Mon Sep 17 00:00:00 2001
 From: Lianhahaha <itsmecalcheese@gmail.com>
 Date: Wed, 2 Dec 2026 18:32:50 +0800
-Subject: [PATCH 10/12] fix(web): raise secondary text contrast in both themes
+Subject: [PATCH 10/13] fix(web): raise secondary text contrast in both themes
 
 Muted labels and hints sat below a 4.5:1 contrast ratio, especially on the light theme and on dark-theme faint text. Both ramp values are lifted without collapsing the hierarchy.
 ---
@@ -674,7 +674,7 @@ index 5a39148..ac2b02c 100644
 From ac35b22b89454f7e7819054493aa7d2deca91506 Mon Sep 17 00:00:00 2001
 From: Lianhahaha <itsmecalcheese@gmail.com>
 Date: Wed, 2 Dec 2026 18:40:01 +0800
-Subject: [PATCH 11/12] feat(web): remember the brief and the chosen director
+Subject: [PATCH 11/13] feat(web): remember the brief and the chosen director
 
 A reload or a crash used to wipe an in-progress brief. The draft and the last agent choice now survive in localStorage; the draft is cleared once a project starts.
 ---
@@ -713,7 +713,7 @@ index 7572ec3..a4c544f 100644
 From 0922083a739aa3e06cf8f02485aa1da76d78c573 Mon Sep 17 00:00:00 2001
 From: Lianhahaha <itsmecalcheese@gmail.com>
 Date: Wed, 2 Dec 2026 18:49:28 +0800
-Subject: [PATCH 12/12] feat(web): make the project tabs keyboard-complete
+Subject: [PATCH 12/13] feat(web): make the project tabs keyboard-complete
 
 Tabs now use roving tabindex, arrow/Home/End keys, aria-controls and a tabpanel landmark, and the current step is exposed with aria-current.
 ---
@@ -759,6 +759,29 @@ index 1f6b9da..4f1681e 100644
              {cur === 'result' && <Result s={s} file={file} onZoom={onZoom} />}
              {cur === 'pipe' && <Pipeline s={s} file={file} onZoom={onZoom} />}
              {cur === 'pipe' && !job.pipeline?.phase && s.checks.length > 0 && <div className="card"><div className="card-h"><h2>σ»⌐µƒÑσ╜▒µá╝</h2></div><div className="gallery">{s.checks.slice(0, 12).map((c) => <img key={c} className="shot-img" src={file(c)} onClick={() => onZoom(file(c))} />)}</div></div>}
+-- 
+2.54.0.windows.1
+
+
+From 92e8bf413845388c484381c3c380e71d8025a3ed Mon Sep 17 00:00:00 2001
+From: Lianhahaha <itsmecalcheese@gmail.com>
+Date: Wed, 2 Dec 2026 19:08:49 +0800
+Subject: [PATCH 13/13] chore: ignore Playwright MCP artifacts
+
+---
+ .gitignore | 2 ++
+ 1 file changed, 2 insertions(+)
+
+diff --git a/.gitignore b/.gitignore
+index b1000a5..413e3b7 100644
+--- a/.gitignore
++++ b/.gitignore
+@@ -44,3 +44,5 @@ Thumbs.db
+ .claude/skills/remotion-upgrade/
+ .claude/skills/media-use/audio/assets/sfx/*.mp3
+ .pytest_cache/
++
++.playwright-mcp/
 -- 
 2.54.0.windows.1
 
