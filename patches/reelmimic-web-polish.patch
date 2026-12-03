@@ -1,7 +1,7 @@
 From be2abe9bf55463592132c95322483472807595f8 Mon Sep 17 00:00:00 2001
 From: Lianhahaha <itsmecalcheese@gmail.com>
 Date: Wed, 2 Dec 2026 11:06:18 +0800
-Subject: [PATCH 01/19] feat(web): add a crash boundary and a not-found state
+Subject: [PATCH 01/20] feat(web): add a crash boundary and a not-found state
 
 A render error used to leave a blank page, and a deleted project kept its skeleton forever. Both now explain what happened and offer reload / back to projects. Copy is added to the English dictionary.
 ---
@@ -124,7 +124,7 @@ index b11fe91..0a684bc 100644
 From 099a1543e67954f2c0c24b2f284c15a6eaffc7c8 Mon Sep 17 00:00:00 2001
 From: Lianhahaha <itsmecalcheese@gmail.com>
 Date: Wed, 2 Dec 2026 11:10:29 +0800
-Subject: [PATCH 02/19] fix(web): keep the hero and composer inside a phone
+Subject: [PATCH 02/20] fix(web): keep the hero and composer inside a phone
  viewport
 
 The gradient headline clipped at 390 px, the status pill collapsed to three unlabeled dots, and the send button sat above the agent picker. The mobile layout now wraps the headline, hides the desktop-only status pill, puts send beside the agent picker, and gives the reference drop zone more room.
@@ -169,7 +169,7 @@ index 0a684bc..529d75d 100644
 From 71ef02d7b496d0e7e2ab95511e514fea9a531c8a Mon Sep 17 00:00:00 2001
 From: Lianhahaha <itsmecalcheese@gmail.com>
 Date: Wed, 2 Dec 2026 11:12:41 +0800
-Subject: [PATCH 03/19] feat(web): load the project list with skeletons and an
+Subject: [PATCH 03/20] feat(web): load the project list with skeletons and an
  empty state
 
 The home page used to jump when the list arrived and showed nothing at all on a fresh install. It now reserves the space with three skeleton cards and explains how to start the first film.
@@ -217,7 +217,7 @@ index eaadc64..f3d4291 100644
 From a9f6f40bf6542b0737119046606eec94f0155da9 Mon Sep 17 00:00:00 2001
 From: Lianhahaha <itsmecalcheese@gmail.com>
 Date: Wed, 2 Dec 2026 11:18:24 +0800
-Subject: [PATCH 04/19] feat(web): add a product footer with version, docs and
+Subject: [PATCH 04/20] feat(web): add a product footer with version, docs and
  license
 
 The footer shows the build version, states that projects stay on this machine, and links the README, source and MIT license. Version comes from app/package.json at build time, so it cannot drift from the release.
@@ -322,7 +322,7 @@ index 3fd1fde..a10e870 100644
 From 5fa916630cf40c143b28da292d381342d0e3c4d5 Mon Sep 17 00:00:00 2001
 From: Lianhahaha <itsmecalcheese@gmail.com>
 Date: Wed, 2 Dec 2026 11:21:30 +0800
-Subject: [PATCH 05/19] feat(web): say prompt-only is a first-class way to
+Subject: [PATCH 05/20] feat(web): say prompt-only is a first-class way to
  start
 
 The hero only described the reference-video path, and every example prompt assumed a reference. The copy now explains both paths and includes a no-reference Minecraft example.
@@ -381,7 +381,7 @@ index 1ecc451..2cad7a3 100644
 From 108d98f1a7efa60c0dc6efecf1d027b24a850904 Mon Sep 17 00:00:00 2001
 From: Lianhahaha <itsmecalcheese@gmail.com>
 Date: Wed, 2 Dec 2026 11:25:19 +0800
-Subject: [PATCH 06/19] feat(web): add an app icon and production page metadata
+Subject: [PATCH 06/20] feat(web): add an app icon and production page metadata
 
 Adds the brand favicon, a description, Open Graph tags, a light/dark theme colour and viewport-fit for notched phones. Title now names the product instead of a bare wordmark.
 ---
@@ -443,7 +443,7 @@ index 0000000..057fa06
 From b333843fbf1667c48bd990443192e6ce67800dee Mon Sep 17 00:00:00 2001
 From: Lianhahaha <itsmecalcheese@gmail.com>
 Date: Wed, 2 Dec 2026 11:29:46 +0800
-Subject: [PATCH 07/19] feat(web): add a focus ring, Escape handling and a stop
+Subject: [PATCH 07/20] feat(web): add a focus ring, Escape handling and a stop
  confirmation
 
 Keyboard users get a consistent accent focus ring, the language menu closes on Escape, and Stop now asks for a second click within four seconds instead of cancelling a running production immediately.
@@ -525,7 +525,7 @@ index c15aff3..fb97ed6 100644
 From f0a6bb6eb030d91f9a0f7cc3897dd1c8ca7e13b2 Mon Sep 17 00:00:00 2001
 From: Lianhahaha <itsmecalcheese@gmail.com>
 Date: Wed, 2 Dec 2026 11:33:32 +0800
-Subject: [PATCH 08/19] feat(web): show the locked art style on project cards
+Subject: [PATCH 08/20] feat(web): show the locked art style on project cards
 
 Project cards now carry the style name and swatch, so a shelf with several films is scannable before opening one. Long titles also get a hover title.
 ---
@@ -582,7 +582,7 @@ index fb97ed6..5a39148 100644
 From c5be45600441448bac25278867e5ca1d74d2f582 Mon Sep 17 00:00:00 2001
 From: Lianhahaha <itsmecalcheese@gmail.com>
 Date: Wed, 2 Dec 2026 11:37:18 +0800
-Subject: [PATCH 09/19] feat(web): block starting a film with an offline
+Subject: [PATCH 09/20] feat(web): block starting a film with an offline
  director
 
 Send used to stay enabled when the selected CLI was not installed, creating a project that could never run. The composer now requires the chosen agent to be connected and says which one is missing.
@@ -634,7 +634,7 @@ index 9bd6d02..a204b24 100644
 From 5b854b4d9ee93c68ff2aa39ae3867bf655671a21 Mon Sep 17 00:00:00 2001
 From: Lianhahaha <itsmecalcheese@gmail.com>
 Date: Wed, 2 Dec 2026 18:32:50 +0800
-Subject: [PATCH 10/19] fix(web): raise secondary text contrast in both themes
+Subject: [PATCH 10/20] fix(web): raise secondary text contrast in both themes
 
 Muted labels and hints sat below a 4.5:1 contrast ratio, especially on the light theme and on dark-theme faint text. Both ramp values are lifted without collapsing the hierarchy.
 ---
@@ -674,7 +674,7 @@ index 5a39148..ac2b02c 100644
 From ac35b22b89454f7e7819054493aa7d2deca91506 Mon Sep 17 00:00:00 2001
 From: Lianhahaha <itsmecalcheese@gmail.com>
 Date: Wed, 2 Dec 2026 18:40:01 +0800
-Subject: [PATCH 11/19] feat(web): remember the brief and the chosen director
+Subject: [PATCH 11/20] feat(web): remember the brief and the chosen director
 
 A reload or a crash used to wipe an in-progress brief. The draft and the last agent choice now survive in localStorage; the draft is cleared once a project starts.
 ---
@@ -713,7 +713,7 @@ index 7572ec3..a4c544f 100644
 From 0922083a739aa3e06cf8f02485aa1da76d78c573 Mon Sep 17 00:00:00 2001
 From: Lianhahaha <itsmecalcheese@gmail.com>
 Date: Wed, 2 Dec 2026 18:49:28 +0800
-Subject: [PATCH 12/19] feat(web): make the project tabs keyboard-complete
+Subject: [PATCH 12/20] feat(web): make the project tabs keyboard-complete
 
 Tabs now use roving tabindex, arrow/Home/End keys, aria-controls and a tabpanel landmark, and the current step is exposed with aria-current.
 ---
@@ -766,7 +766,7 @@ index 1f6b9da..4f1681e 100644
 From 92e8bf413845388c484381c3c380e71d8025a3ed Mon Sep 17 00:00:00 2001
 From: Lianhahaha <itsmecalcheese@gmail.com>
 Date: Wed, 2 Dec 2026 19:08:49 +0800
-Subject: [PATCH 13/19] chore: ignore Playwright MCP artifacts
+Subject: [PATCH 13/20] chore: ignore Playwright MCP artifacts
 
 ---
  .gitignore | 2 ++
@@ -789,7 +789,7 @@ index b1000a5..413e3b7 100644
 From 827c4795c108fbed128b28252ff9d09f13da7109 Mon Sep 17 00:00:00 2001
 From: Lianhahaha <itsmecalcheese@gmail.com>
 Date: Wed, 2 Dec 2026 19:48:36 +0800
-Subject: [PATCH 14/19] feat(web): show when the local server drops the stream
+Subject: [PATCH 14/20] feat(web): show when the local server drops the stream
 
 The project page used to freeze silently if the server restarted or the machine slept. The event stream now reports its state and a compact banner explains that retrying is automatic and files are safe.
 ---
@@ -873,7 +873,7 @@ index ac2b02c..1b36c82 100644
 From 78d4609ab6176ff7d8ef1d6d8796fbcff7bbbeaa Mon Sep 17 00:00:00 2001
 From: Lianhahaha <itsmecalcheese@gmail.com>
 Date: Wed, 2 Dec 2026 20:09:10 +0800
-Subject: [PATCH 15/19] fix(web): stack the project header and live timer on
+Subject: [PATCH 15/20] fix(web): stack the project header and live timer on
  phones
 
 The style/quality/rounds chips pushed the Producing badge off the screen, and the live timer stayed right-aligned in a narrow column. Both now wrap into full-width rows, and the phase strip scrolls without a visible scrollbar.
@@ -905,7 +905,7 @@ index 1b36c82..72f6927 100644
 From eead0b1062cce7e69a19926bb00b527b6a6c0adb Mon Sep 17 00:00:00 2001
 From: Lianhahaha <itsmecalcheese@gmail.com>
 Date: Thu, 3 Dec 2026 10:45:45 +0800
-Subject: [PATCH 16/19] fix(store): accept a job.json written with a BOM
+Subject: [PATCH 16/20] fix(store): accept a job.json written with a BOM
 
 Windows editors and PowerShell add a UTF-8 BOM; readJSON already stripped it but load() did not, so the server failed to resume with 'Unexpected token'. load now uses the same guard.
 ---
@@ -932,7 +932,7 @@ index ab7f841..0491aef 100644
 From aa98d17e64a571195a0f5ae202702120489891dd Mon Sep 17 00:00:00 2001
 From: Lianhahaha <itsmecalcheese@gmail.com>
 Date: Thu, 3 Dec 2026 18:38:06 +0800
-Subject: [PATCH 17/19] feat(critique): keep the review readable in the
+Subject: [PATCH 17/20] feat(critique): keep the review readable in the
  interface language
 
 The critic prompt hard-coded Chinese score names, and projects kept them as data keys, so an English interface still showed a Chinese review. Scores now use stable English ids with a Chinese legend in the prompt, the interface maps both ids and legacy Chinese keys to translated labels, and the prompt requires every human-readable artifact (reviews, fixes, critique, chat, notes) in the user's language.
@@ -1031,7 +1031,7 @@ index 30e6621..1a900fe 100644
 From 7cea0898a7718d341ca2a0a418d18910b55f6938 Mon Sep 17 00:00:00 2001
 From: Lianhahaha <itsmecalcheese@gmail.com>
 Date: Thu, 3 Dec 2026 18:40:44 +0800
-Subject: [PATCH 18/19] fix(plan): let the camera annotation translate as parts
+Subject: [PATCH 18/20] fix(plan): let the camera annotation translate as parts
 
 The plan joined move, lens, subject fill and pace into one string, so the translation table never matched its whole-node templates and an English interface still showed Chinese in the shot list. Each part is now its own text node.
 ---
@@ -1066,7 +1066,7 @@ index 9e3371e..ea56870 100644
 From 0fc8246b2812670d3a445eb71c3ad0ba2af74bfd Mon Sep 17 00:00:00 2001
 From: Lianhahaha <itsmecalcheese@gmail.com>
 Date: Thu, 3 Dec 2026 18:43:56 +0800
-Subject: [PATCH 19/19] fix(critic): write the report in the interface language
+Subject: [PATCH 19/20] fix(critic): write the report in the interface language
 
 The critic was the one prompt that did not go through the shared header, so its report stayed Chinese even for an English project, and it also hard-coded a Chinese reply instruction. It now carries the language rule and two tests pin the English report and stable score ids.
 ---
@@ -1111,6 +1111,31 @@ index 5ee54d6..66a4d8b 100644
  
  你只能讀、量、看，並寫 out/check/critique.json 與 critique.md；不要修改其他檔案。每個鏡頭在製作時已經過鏡頭審查（他們只抓瑕疵）。
  **你的工作是判斷這支片能不能讓人起雞皮疙瘩、有沒有到參考片的水準**，不是確認「沒有錯」。
+-- 
+2.54.0.windows.1
+
+
+From b6662cd4080d6b19513d95b23ad65d7c03f5a191 Mon Sep 17 00:00:00 2001
+From: Lianhahaha <itsmecalcheese@gmail.com>
+Date: Thu, 3 Dec 2026 18:49:49 +0800
+Subject: [PATCH 20/20] chore(release): 0.9.1
+
+---
+ app/package.json | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+
+diff --git a/app/package.json b/app/package.json
+index c135ec5..4b3c956 100644
+--- a/app/package.json
++++ b/app/package.json
+@@ -1,6 +1,6 @@
+ {
+   "name": "reelmimic",
+-  "version": "0.9.0",
++  "version": "0.9.1",
+   "private": true,
+   "type": "module",
+   "scripts": {
 -- 
 2.54.0.windows.1
 
