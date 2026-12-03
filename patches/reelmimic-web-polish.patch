@@ -1,7 +1,7 @@
 From be2abe9bf55463592132c95322483472807595f8 Mon Sep 17 00:00:00 2001
 From: Lianhahaha <itsmecalcheese@gmail.com>
 Date: Wed, 2 Dec 2026 11:06:18 +0800
-Subject: [PATCH 01/23] feat(web): add a crash boundary and a not-found state
+Subject: [PATCH 01/28] feat(web): add a crash boundary and a not-found state
 
 A render error used to leave a blank page, and a deleted project kept its skeleton forever. Both now explain what happened and offer reload / back to projects. Copy is added to the English dictionary.
 ---
@@ -124,7 +124,7 @@ index b11fe91..0a684bc 100644
 From 099a1543e67954f2c0c24b2f284c15a6eaffc7c8 Mon Sep 17 00:00:00 2001
 From: Lianhahaha <itsmecalcheese@gmail.com>
 Date: Wed, 2 Dec 2026 11:10:29 +0800
-Subject: [PATCH 02/23] fix(web): keep the hero and composer inside a phone
+Subject: [PATCH 02/28] fix(web): keep the hero and composer inside a phone
  viewport
 
 The gradient headline clipped at 390 px, the status pill collapsed to three unlabeled dots, and the send button sat above the agent picker. The mobile layout now wraps the headline, hides the desktop-only status pill, puts send beside the agent picker, and gives the reference drop zone more room.
@@ -169,7 +169,7 @@ index 0a684bc..529d75d 100644
 From 71ef02d7b496d0e7e2ab95511e514fea9a531c8a Mon Sep 17 00:00:00 2001
 From: Lianhahaha <itsmecalcheese@gmail.com>
 Date: Wed, 2 Dec 2026 11:12:41 +0800
-Subject: [PATCH 03/23] feat(web): load the project list with skeletons and an
+Subject: [PATCH 03/28] feat(web): load the project list with skeletons and an
  empty state
 
 The home page used to jump when the list arrived and showed nothing at all on a fresh install. It now reserves the space with three skeleton cards and explains how to start the first film.
@@ -217,7 +217,7 @@ index eaadc64..f3d4291 100644
 From a9f6f40bf6542b0737119046606eec94f0155da9 Mon Sep 17 00:00:00 2001
 From: Lianhahaha <itsmecalcheese@gmail.com>
 Date: Wed, 2 Dec 2026 11:18:24 +0800
-Subject: [PATCH 04/23] feat(web): add a product footer with version, docs and
+Subject: [PATCH 04/28] feat(web): add a product footer with version, docs and
  license
 
 The footer shows the build version, states that projects stay on this machine, and links the README, source and MIT license. Version comes from app/package.json at build time, so it cannot drift from the release.
@@ -322,7 +322,7 @@ index 3fd1fde..a10e870 100644
 From 5fa916630cf40c143b28da292d381342d0e3c4d5 Mon Sep 17 00:00:00 2001
 From: Lianhahaha <itsmecalcheese@gmail.com>
 Date: Wed, 2 Dec 2026 11:21:30 +0800
-Subject: [PATCH 05/23] feat(web): say prompt-only is a first-class way to
+Subject: [PATCH 05/28] feat(web): say prompt-only is a first-class way to
  start
 
 The hero only described the reference-video path, and every example prompt assumed a reference. The copy now explains both paths and includes a no-reference Minecraft example.
@@ -381,7 +381,7 @@ index 1ecc451..2cad7a3 100644
 From 108d98f1a7efa60c0dc6efecf1d027b24a850904 Mon Sep 17 00:00:00 2001
 From: Lianhahaha <itsmecalcheese@gmail.com>
 Date: Wed, 2 Dec 2026 11:25:19 +0800
-Subject: [PATCH 06/23] feat(web): add an app icon and production page metadata
+Subject: [PATCH 06/28] feat(web): add an app icon and production page metadata
 
 Adds the brand favicon, a description, Open Graph tags, a light/dark theme colour and viewport-fit for notched phones. Title now names the product instead of a bare wordmark.
 ---
@@ -443,7 +443,7 @@ index 0000000..057fa06
 From b333843fbf1667c48bd990443192e6ce67800dee Mon Sep 17 00:00:00 2001
 From: Lianhahaha <itsmecalcheese@gmail.com>
 Date: Wed, 2 Dec 2026 11:29:46 +0800
-Subject: [PATCH 07/23] feat(web): add a focus ring, Escape handling and a stop
+Subject: [PATCH 07/28] feat(web): add a focus ring, Escape handling and a stop
  confirmation
 
 Keyboard users get a consistent accent focus ring, the language menu closes on Escape, and Stop now asks for a second click within four seconds instead of cancelling a running production immediately.
@@ -525,7 +525,7 @@ index c15aff3..fb97ed6 100644
 From f0a6bb6eb030d91f9a0f7cc3897dd1c8ca7e13b2 Mon Sep 17 00:00:00 2001
 From: Lianhahaha <itsmecalcheese@gmail.com>
 Date: Wed, 2 Dec 2026 11:33:32 +0800
-Subject: [PATCH 08/23] feat(web): show the locked art style on project cards
+Subject: [PATCH 08/28] feat(web): show the locked art style on project cards
 
 Project cards now carry the style name and swatch, so a shelf with several films is scannable before opening one. Long titles also get a hover title.
 ---
@@ -582,7 +582,7 @@ index fb97ed6..5a39148 100644
 From c5be45600441448bac25278867e5ca1d74d2f582 Mon Sep 17 00:00:00 2001
 From: Lianhahaha <itsmecalcheese@gmail.com>
 Date: Wed, 2 Dec 2026 11:37:18 +0800
-Subject: [PATCH 09/23] feat(web): block starting a film with an offline
+Subject: [PATCH 09/28] feat(web): block starting a film with an offline
  director
 
 Send used to stay enabled when the selected CLI was not installed, creating a project that could never run. The composer now requires the chosen agent to be connected and says which one is missing.
@@ -634,7 +634,7 @@ index 9bd6d02..a204b24 100644
 From 5b854b4d9ee93c68ff2aa39ae3867bf655671a21 Mon Sep 17 00:00:00 2001
 From: Lianhahaha <itsmecalcheese@gmail.com>
 Date: Wed, 2 Dec 2026 18:32:50 +0800
-Subject: [PATCH 10/23] fix(web): raise secondary text contrast in both themes
+Subject: [PATCH 10/28] fix(web): raise secondary text contrast in both themes
 
 Muted labels and hints sat below a 4.5:1 contrast ratio, especially on the light theme and on dark-theme faint text. Both ramp values are lifted without collapsing the hierarchy.
 ---
@@ -674,7 +674,7 @@ index 5a39148..ac2b02c 100644
 From ac35b22b89454f7e7819054493aa7d2deca91506 Mon Sep 17 00:00:00 2001
 From: Lianhahaha <itsmecalcheese@gmail.com>
 Date: Wed, 2 Dec 2026 18:40:01 +0800
-Subject: [PATCH 11/23] feat(web): remember the brief and the chosen director
+Subject: [PATCH 11/28] feat(web): remember the brief and the chosen director
 
 A reload or a crash used to wipe an in-progress brief. The draft and the last agent choice now survive in localStorage; the draft is cleared once a project starts.
 ---
@@ -713,7 +713,7 @@ index 7572ec3..a4c544f 100644
 From 0922083a739aa3e06cf8f02485aa1da76d78c573 Mon Sep 17 00:00:00 2001
 From: Lianhahaha <itsmecalcheese@gmail.com>
 Date: Wed, 2 Dec 2026 18:49:28 +0800
-Subject: [PATCH 12/23] feat(web): make the project tabs keyboard-complete
+Subject: [PATCH 12/28] feat(web): make the project tabs keyboard-complete
 
 Tabs now use roving tabindex, arrow/Home/End keys, aria-controls and a tabpanel landmark, and the current step is exposed with aria-current.
 ---
@@ -766,7 +766,7 @@ index 1f6b9da..4f1681e 100644
 From 92e8bf413845388c484381c3c380e71d8025a3ed Mon Sep 17 00:00:00 2001
 From: Lianhahaha <itsmecalcheese@gmail.com>
 Date: Wed, 2 Dec 2026 19:08:49 +0800
-Subject: [PATCH 13/23] chore: ignore Playwright MCP artifacts
+Subject: [PATCH 13/28] chore: ignore Playwright MCP artifacts
 
 ---
  .gitignore | 2 ++
@@ -789,7 +789,7 @@ index b1000a5..413e3b7 100644
 From 827c4795c108fbed128b28252ff9d09f13da7109 Mon Sep 17 00:00:00 2001
 From: Lianhahaha <itsmecalcheese@gmail.com>
 Date: Wed, 2 Dec 2026 19:48:36 +0800
-Subject: [PATCH 14/23] feat(web): show when the local server drops the stream
+Subject: [PATCH 14/28] feat(web): show when the local server drops the stream
 
 The project page used to freeze silently if the server restarted or the machine slept. The event stream now reports its state and a compact banner explains that retrying is automatic and files are safe.
 ---
@@ -873,7 +873,7 @@ index ac2b02c..1b36c82 100644
 From 78d4609ab6176ff7d8ef1d6d8796fbcff7bbbeaa Mon Sep 17 00:00:00 2001
 From: Lianhahaha <itsmecalcheese@gmail.com>
 Date: Wed, 2 Dec 2026 20:09:10 +0800
-Subject: [PATCH 15/23] fix(web): stack the project header and live timer on
+Subject: [PATCH 15/28] fix(web): stack the project header and live timer on
  phones
 
 The style/quality/rounds chips pushed the Producing badge off the screen, and the live timer stayed right-aligned in a narrow column. Both now wrap into full-width rows, and the phase strip scrolls without a visible scrollbar.
@@ -905,7 +905,7 @@ index 1b36c82..72f6927 100644
 From eead0b1062cce7e69a19926bb00b527b6a6c0adb Mon Sep 17 00:00:00 2001
 From: Lianhahaha <itsmecalcheese@gmail.com>
 Date: Thu, 3 Dec 2026 10:45:45 +0800
-Subject: [PATCH 16/23] fix(store): accept a job.json written with a BOM
+Subject: [PATCH 16/28] fix(store): accept a job.json written with a BOM
 
 Windows editors and PowerShell add a UTF-8 BOM; readJSON already stripped it but load() did not, so the server failed to resume with 'Unexpected token'. load now uses the same guard.
 ---
@@ -932,7 +932,7 @@ index ab7f841..0491aef 100644
 From aa98d17e64a571195a0f5ae202702120489891dd Mon Sep 17 00:00:00 2001
 From: Lianhahaha <itsmecalcheese@gmail.com>
 Date: Thu, 3 Dec 2026 18:38:06 +0800
-Subject: [PATCH 17/23] feat(critique): keep the review readable in the
+Subject: [PATCH 17/28] feat(critique): keep the review readable in the
  interface language
 
 The critic prompt hard-coded Chinese score names, and projects kept them as data keys, so an English interface still showed a Chinese review. Scores now use stable English ids with a Chinese legend in the prompt, the interface maps both ids and legacy Chinese keys to translated labels, and the prompt requires every human-readable artifact (reviews, fixes, critique, chat, notes) in the user's language.
@@ -1031,7 +1031,7 @@ index 30e6621..1a900fe 100644
 From 7cea0898a7718d341ca2a0a418d18910b55f6938 Mon Sep 17 00:00:00 2001
 From: Lianhahaha <itsmecalcheese@gmail.com>
 Date: Thu, 3 Dec 2026 18:40:44 +0800
-Subject: [PATCH 18/23] fix(plan): let the camera annotation translate as parts
+Subject: [PATCH 18/28] fix(plan): let the camera annotation translate as parts
 
 The plan joined move, lens, subject fill and pace into one string, so the translation table never matched its whole-node templates and an English interface still showed Chinese in the shot list. Each part is now its own text node.
 ---
@@ -1066,7 +1066,7 @@ index 9e3371e..ea56870 100644
 From 0fc8246b2812670d3a445eb71c3ad0ba2af74bfd Mon Sep 17 00:00:00 2001
 From: Lianhahaha <itsmecalcheese@gmail.com>
 Date: Thu, 3 Dec 2026 18:43:56 +0800
-Subject: [PATCH 19/23] fix(critic): write the report in the interface language
+Subject: [PATCH 19/28] fix(critic): write the report in the interface language
 
 The critic was the one prompt that did not go through the shared header, so its report stayed Chinese even for an English project, and it also hard-coded a Chinese reply instruction. It now carries the language rule and two tests pin the English report and stable score ids.
 ---
@@ -1118,7 +1118,7 @@ index 5ee54d6..66a4d8b 100644
 From b6662cd4080d6b19513d95b23ad65d7c03f5a191 Mon Sep 17 00:00:00 2001
 From: Lianhahaha <itsmecalcheese@gmail.com>
 Date: Thu, 3 Dec 2026 18:49:49 +0800
-Subject: [PATCH 20/23] chore(release): 0.9.1
+Subject: [PATCH 20/28] chore(release): 0.9.1
 
 ---
  app/package.json | 2 +-
@@ -1143,7 +1143,7 @@ index c135ec5..4b3c956 100644
 From af4350df3b3b787fa740d986adbb030a59b22f5d Mon Sep 17 00:00:00 2001
 From: Lianhahaha <itsmecalcheese@gmail.com>
 Date: Thu, 3 Dec 2026 19:12:56 +0800
-Subject: [PATCH 21/23] feat(turbo): add an under-an-hour draft lane
+Subject: [PATCH 21/28] feat(turbo): add an under-an-hour draft lane
 
 Turbo plans three 720p shots, skips the cast, shot and final reviews, lets each builder self-check with a 60-call budget, and caps setup/build/assembly turns. The project view marks self-checked segments, and quality estimates now scale to the chosen duration. Switching a finished Turbo film to Fast runs the full final review.
 ---
@@ -1624,7 +1624,7 @@ index f8584d7..79f7fac 100644
 From e54ddf517f7bed4bb5923367bd61148b17212ca8 Mon Sep 17 00:00:00 2001
 From: Lianhahaha <itsmecalcheese@gmail.com>
 Date: Thu, 3 Dec 2026 19:13:13 +0800
-Subject: [PATCH 22/23] docs: explain the Turbo draft lane and its trade-offs
+Subject: [PATCH 22/28] docs: explain the Turbo draft lane and its trade-offs
 
 ---
  docs/FAST-LANE.md | 21 +++++++++++++++++++++
@@ -1666,7 +1666,7 @@ index 40facee..0a4edb0 100644
 From a7e4f694b5515db0580cba18e90c658e7b53f006 Mon Sep 17 00:00:00 2001
 From: Lianhahaha <itsmecalcheese@gmail.com>
 Date: Thu, 3 Dec 2026 19:13:29 +0800
-Subject: [PATCH 23/23] chore(release): 0.10.0
+Subject: [PATCH 23/28] chore(release): 0.10.0
 
 ---
  app/package.json | 2 +-
@@ -1684,6 +1684,219 @@ index 4b3c956..e0c2b07 100644
    "private": true,
    "type": "module",
    "scripts": {
+-- 
+2.54.0.windows.1
+
+
+From fc4f58022ca0f6ae0de0a64651a538a2678acefb Mon Sep 17 00:00:00 2001
+From: Lianhahaha <itsmecalcheese@gmail.com>
+Date: Thu, 3 Dec 2026 20:26:43 +0800
+Subject: [PATCH 24/28] fix(api): accept turbo as a project quality
+
+The create-project route still had a hard-coded fast/standard/fine list, so a Turbo choice from the composer silently became Fast. It now uses the shared QUALITIES list.
+---
+ app/server/index.ts | 4 ++--
+ 1 file changed, 2 insertions(+), 2 deletions(-)
+
+diff --git a/app/server/index.ts b/app/server/index.ts
+index b8c15f8..253328c 100644
+--- a/app/server/index.ts
++++ b/app/server/index.ts
+@@ -8,7 +8,7 @@ import { join, extname, resolve, sep } from 'node:path';
+ import { createAgentCache } from './agents-cache.ts';
+ import { clearCustomApi, customApiStatus, saveCustomApi, syncCustomConfig } from './custom-api.ts';
+ import { rigRun, rigStatus, type RigAction } from './rig.ts';
+-import { STYLE_PRESET_IDS } from '../shared/types.ts';
++import { QUALITIES, STYLE_PRESET_IDS } from '../shared/types.ts';
+ import { L, chat } from './store.ts';
+ import * as J from './jobs.ts';
+ // Ctrl+C / kill: stop the agents first (the next start marks their turns interrupted, and Retry resumes them)
+@@ -84,7 +84,7 @@ app.post('/api/projects', upload.fields([{ name: 'reference', maxCount: 1 }, { n
+   let settings;
+   try { settings = Object.fromEntries(Object.entries(J.cleanRounds(req.body)).filter(([, v]) => v != null)); }
+   catch (e) { for (const f of Object.values(files || {}).flat()) try { unlinkSync(f.path); } catch {} return res.status(400).json({ error: (e as Error).message }); }
+-  const quality = ['fast', 'standard', 'fine'].includes(req.body.quality) ? req.body.quality : undefined;   // undefined → DEFAULT_QUALITY
++  const quality = QUALITIES.includes(req.body.quality) ? req.body.quality : undefined;   // undefined → DEFAULT_QUALITY
+   const stylePreset = STYLE_PRESET_IDS.includes(req.body.stylePreset) ? req.body.stylePreset : undefined;   // undefined → auto
+   if (promptOnly && (!stylePreset || stylePreset === 'auto')) return res.status(400).json({ error: 'Prompt-only projects need a locked Art style (not Auto)' });
+   if (promptOnly && ref) try { unlinkSync(ref.path); } catch {}
+-- 
+2.54.0.windows.1
+
+
+From 17c4063b9b90d4b0b47cf620b411239380adfc06 Mon Sep 17 00:00:00 2001
+From: Lianhahaha <itsmecalcheese@gmail.com>
+Date: Thu, 3 Dec 2026 20:26:43 +0800
+Subject: [PATCH 25/28] fix(turbo): scale the assembly cap with film length
+
+A 60 s film has six times the frames of a 10 s one; the 20-minute Turbo cap would cut its render off. Assembly now gets one minute per second of film, still capped by AGENT_TIMEOUT_MS.
+---
+ app/server/turn.ts | 7 +++++--
+ 1 file changed, 5 insertions(+), 2 deletions(-)
+
+diff --git a/app/server/turn.ts b/app/server/turn.ts
+index d9a327e..f4fca6d 100644
+--- a/app/server/turn.ts
++++ b/app/server/turn.ts
+@@ -49,11 +49,14 @@ export interface TurnResult { ok: boolean; why?: Why; text?: string; missing?: s
+ const LIMIT = /usage limit|rate limit|hit your limit|limit reached|quota|credit balance/i;
+ // A single agent turn cannot run forever. A stuck render or a provider that never answers used to sit for hours.
+ const TURN_TIMEOUT_MS = +(process.env.AGENT_TIMEOUT_MS || 45 * 60 * 1000);
+-// Turbo is the under-one-hour lane: a shot builder or the assembly gets 20 minutes, not the 45-minute global cap.
++// Turbo is the under-one-hour lane: setup and each shot builder get 20 minutes. Assembly scales with the film
++// (a 60 s film has six times the frames of a 10 s one), capped at 90 minutes.
+ const TURBO_TURN_MS = +(process.env.TURBO_TURN_MS || 20 * 60 * 1000);
+ export async function turn<P extends Phase>(id: string, phase: P, vars: StepVars[P], must: string[], { session = 'director', who }: TurnOpts = {}): Promise<TurnResult> {
+   const j = load(id), d = dirOf(id), userSignal = signalOf(id);
+-  const cap = qualityOf(j) === 'turbo' && (phase === 'setup' || phase === 'build_chunk' || phase === 'assemble') ? Math.min(TURN_TIMEOUT_MS, TURBO_TURN_MS) : TURN_TIMEOUT_MS;
++  const turbo = qualityOf(j) === 'turbo' && (phase === 'setup' || phase === 'build_chunk' || phase === 'assemble');
++  const turboCap = phase === 'assemble' ? Math.max(TURBO_TURN_MS, Math.min(90 * 60e3, (j.durationS || 10) * 60e3)) : TURBO_TURN_MS;
++  const cap = turbo ? Math.min(TURN_TIMEOUT_MS, turboCap) : TURN_TIMEOUT_MS;
+   const timeoutSignal = cap > 0 ? AbortSignal.timeout(cap) : new AbortController().signal;
+   const signal = AbortSignal.any([userSignal, timeoutSignal]);
+   const timedOut = () => timeoutSignal.aborted && !userSignal.aborted;
+-- 
+2.54.0.windows.1
+
+
+From 6a7d6de86e4e1501f2ecc3d4e7b7ed09b0bc5ba2 Mon Sep 17 00:00:00 2001
+From: Lianhahaha <itsmecalcheese@gmail.com>
+Date: Thu, 3 Dec 2026 20:28:37 +0800
+Subject: [PATCH 26/28] feat(turbo): scale shot count with film length
+
+Turbo now plans one shot per 10 seconds up to six, and splits the shot line into one shot per builder for long films too. A 60 s draft gets six parallel builders instead of three 20-second turns.
+---
+ app/server/production.ts |  4 ++--
+ app/server/prompts.ts    | 11 +++++++----
+ 2 files changed, 9 insertions(+), 6 deletions(-)
+
+diff --git a/app/server/production.ts b/app/server/production.ts
+index 74f0796..ad09a27 100644
+--- a/app/server/production.ts
++++ b/app/server/production.ts
+@@ -44,9 +44,9 @@ export async function production(id: string, { fresh = false } = {}): Promise<bo
+   const castP = castGate(id, prev);
+   if (!CONFIG.overlapCast && !(await castP)) return false;   // characters are final before any shot is built
+   const prod = readJSON<Production>(join(d, 'build', 'production.json')) || {};
+-  // Short films get one shot per builder so a chunk cannot grow into a 45-minute turn.
++  // Short films and Turbo get one shot per builder so a chunk cannot grow into a 45-minute turn.
+   // Never re-split a run that already has chunk progress: resuming must keep those IDs.
+-  if (isShortFilm(id) && !Object.keys(prev.chunks || {}).length && (prod.chunks || []).some((c) => (c.shots || []).length > 1)) {
++  if ((isShortFilm(id) || preset(id).turbo) && !Object.keys(prev.chunks || {}).length && (prod.chunks || []).some((c) => (c.shots || []).length > 1)) {
+     prod.chunks = (prod.chunks || []).flatMap((c) => c.shots.map((s, i) => ({ id: c.shots.length > 1 ? `${c.id}${String.fromCharCode(97 + i)}` : c.id, shots: [s] })));
+     writeFileSync(join(d, 'build', 'production.json'), JSON.stringify(prod, null, 1));
+   }
+diff --git a/app/server/prompts.ts b/app/server/prompts.ts
+index 840fd1f..f594bb5 100644
+--- a/app/server/prompts.ts
++++ b/app/server/prompts.ts
+@@ -91,6 +91,9 @@ const STYLE_DIRECTION = (p: BaseVars) => {
+ };
+ 
+ 
++// Turbo scales coverage with length: 3 shots for a 10 s film, one per 10 s up to six.
++const turboShots = (seconds: number) => Math.min(6, Math.max(3, Math.round(seconds / 10)));
++
+ // fine is the line that made v8z8p (every pose change checked frame by frame); fast keeps only what a viewer sees at once.
+ const FRAMES: Record<Quality, string> = {
+   fine: '姿勢或表情改變、角色出場／離場的那一刻前後 0.25 秒看成片的每一格',
+@@ -187,7 +190,7 @@ ${p.brief}
+ ${p.hasReference ? '' : `**沒有參考片。** 不要跑 analyze.py / fingerprint.py plan-check；plan.peaks 寫 []；不要寫 ref_shot/ref_what。
+ 用 brief + style/STYLE_BIBLE.md + layout/shotcards.json 寫原創分鏡；全片長度 ${p.durationS || 10}s，寫進 plan.format.duration_s。
+ 風格幀只做 style 圖，不要做「和參考片並排」的 key_vs_ref。`}
+-${p.quality === 'turbo' ? `**極速草稿**：最多 3 鏡、plan.format 寫 width 1280 / height 720、跳過風格定調圖；全片同一個場景，先交件。` : ''}
++${p.quality === 'turbo' ? `**極速草稿**：${turboShots(p.durationS || 10)} 鏡、plan.format 寫 width 1280 / height 720、跳過風格定調圖；全片同一個場景，先交件。` : ''}
+ 
+ 1. 讀 STYLE.md、style/STYLE_BIBLE.md、layout/shotcards.json、route.json、engine 的 SKILL.md、風格檔的「製作預設」「已知的坑」。
+    美術方向已鎖定時（stylePreset 不是 auto），STYLE_BIBLE.md 是硬規範：配色、線條、陰影、材質、鏡頭語言都照它，不要改畫風。
+@@ -234,14 +237,14 @@ ${p.quality === 'turbo' ? '極速：一個清楚的小高潮就好，不要為
+ ${p.brief}
+ 使用者提供的檔案（inputs/）：${p.inputs.length ? p.inputs.join('、') : '沒有'}
+ 全片長度：${p.durationS || 10}s。
+-${p.quality === 'turbo' ? `**極速草稿**：全片同一個場景、最多 3 鏡（每鏡 2.5–4 秒），不要大型新素材或複雜運鏡；這一輪沒有獨立審查，先交件。` : ''}
++${p.quality === 'turbo' ? `**極速草稿**：全片同一個場景、${turboShots(p.durationS || 10)} 鏡（長片每 10 秒 1 鏡），不要大型新素材或複雜運鏡；這一輪沒有獨立審查，先交件。` : ''}
+ 
+ 1. 讀 style/STYLE_BIBLE.md、layout/shotcards.json、analysis/route.json、engine 的 SKILL.md 與風格檔的「製作預設」「已知的坑」。
+    沒有 analysis/report.json、proxy、peaks 或 fingerprint；**不要**跑 analyze.py / fingerprint.py / compare.py。
+ 2. 寫原創 plan.json（CONTRACT.md 格式）：
+    - title、version、format: { "duration_s": ${p.durationS || 10}, "fps": 24, "aspect": "16:9"${p.quality === 'turbo' ? ', "width": 1280, "height": 720' : ''} }
+    - logline、look、characters（每個角色給 id、name、造型、比例、配色、本片用到的表情/姿勢，file 指向 build/assets/cast/<id>.js）
+-   - shots：${p.quality === 'turbo' ? '2–3 鏡（極速最多 3 鏡）' : '4–6 鏡'}，對應 layout/shotcards.json 的卡（每鏡寫 "layout": "L1"、start_s、duration_s、action、camera、transition、reads）；
++   - shots：${p.quality === 'turbo' ? `2–${turboShots(p.durationS || 10)} 鏡（極速長片每 10 秒 1 鏡）` : '4–6 鏡'}，對應 layout/shotcards.json 的卡（每鏡寫 "layout": "L1"、start_s、duration_s、action、camera、transition、reads）；
+      **不要寫 ref_shot / ref_what**，不要和任何參考片對照。
+    - peaks: []。這是原創片，不需要參考片高潮對照。
+    - required_inputs（沒有就空陣列）、assets（purpose/kind/status）。
+@@ -316,7 +319,7 @@ ${ENGINE(p)}
+    每個鏡頭各自一個檔案（painted-animation：src/scenes/<shot>.js；hyperframes：compositions/<shot>.html），總檔先把全部鏡頭的引用都掛好，
+    讓製作 agent 只需要改自己的鏡頭檔，不會互相衝突。
+ ${p.shortFilm ? '   短片快速線：只建 plan 會用到的 set／prop／FX，不要建完整素材庫；字幕、片尾與混音仍要做。' : ''}
+-${p.quality === 'turbo' ? '   極速：最多 60 個工具呼叫、15 分鐘；只做 production.json、共用檔與 chunk 計畫，不建完整素材庫、不重畫角色。' : ''}
++${p.quality === 'turbo' ? '   極速：最多 60 個工具呼叫、15 分鐘；只做 production.json、共用檔與 chunk 計畫，每個 chunk 只放 1 鏡，不建完整素材庫、不重畫角色。' : ''}
+ 1b. **運鏡與時間寫成 Motion Score**（docs/COMPILER.md 第 2 階段；鏡頭檔不再手寫運鏡與寫死的秒數）：
+    - python ${SKILL}/scripts/motion_score.py from-ref ${p.dir} → build/score/（film.json + shots/<shot>.json）：每鏡的運鏡從參考片對應鏡頭**實測轉移**
+      （同樣的時長、量、擬合出的緩動；from_ref 記錄來源）。
+-- 
+2.54.0.windows.1
+
+
+From a5f641e0b194fb4c74af62ee0ca29f72d86856a8 Mon Sep 17 00:00:00 2001
+From: Lianhahaha <itsmecalcheese@gmail.com>
+Date: Thu, 3 Dec 2026 20:29:09 +0800
+Subject: [PATCH 27/28] test(turbo): cover six-shot scaling for a minute
+
+---
+ app/server/prompt-only.test.ts | 3 ++-
+ 1 file changed, 2 insertions(+), 1 deletion(-)
+
+diff --git a/app/server/prompt-only.test.ts b/app/server/prompt-only.test.ts
+index 0a72378..c564736 100644
+--- a/app/server/prompt-only.test.ts
++++ b/app/server/prompt-only.test.ts
+@@ -32,9 +32,10 @@ test('the critic scores use stable English ids, not Chinese keys', () => {
+ 
+ test('turbo asks for three 720p shots and no style frames', () => {
+   const text = prompts.plan_prompt({ ...base, quality: 'turbo' });
+-  assert.match(text, /最多 3 鏡/);
++  assert.match(text, /3 鏡/);
+   assert.match(text, /"width": 1280/);
+   assert.match(text, /style_frames: \[\]/);
++  assert.match(prompts.plan_prompt({ ...base, quality: 'turbo', durationS: 60 }), /6 鏡/);
+ });
+ 
+ test('turbo gives the builder a hard tool budget', () => {
+-- 
+2.54.0.windows.1
+
+
+From 8e4e750b93ffce97eee493bb498161cfaa1c2a97 Mon Sep 17 00:00:00 2001
+From: Lianhahaha <itsmecalcheese@gmail.com>
+Date: Thu, 3 Dec 2026 20:49:51 +0800
+Subject: [PATCH 28/28] fix(turbo): give a one-minute film room to set up and
+ render
+
+Setup gets 30 minutes and assembly 90 for a 60 s Turbo draft; the 10 s lane keeps its 20-minute caps.
+---
+ app/server/turn.ts | 7 ++++++-
+ 1 file changed, 6 insertions(+), 1 deletion(-)
+
+diff --git a/app/server/turn.ts b/app/server/turn.ts
+index f4fca6d..d5ea7fd 100644
+--- a/app/server/turn.ts
++++ b/app/server/turn.ts
+@@ -55,7 +55,12 @@ const TURBO_TURN_MS = +(process.env.TURBO_TURN_MS || 20 * 60 * 1000);
+ export async function turn<P extends Phase>(id: string, phase: P, vars: StepVars[P], must: string[], { session = 'director', who }: TurnOpts = {}): Promise<TurnResult> {
+   const j = load(id), d = dirOf(id), userSignal = signalOf(id);
+   const turbo = qualityOf(j) === 'turbo' && (phase === 'setup' || phase === 'build_chunk' || phase === 'assemble');
+-  const turboCap = phase === 'assemble' ? Math.max(TURBO_TURN_MS, Math.min(90 * 60e3, (j.durationS || 10) * 60e3)) : TURBO_TURN_MS;
++  const seconds = j.durationS || 10;
++  const turboCap = phase === 'assemble'
++    ? Math.max(TURBO_TURN_MS, Math.min(90 * 60e3, seconds * 90e3))   // 1.5 min per second: 90 min for a minute
++    : phase === 'setup'
++      ? Math.max(TURBO_TURN_MS, Math.min(40 * 60e3, seconds * 30e3)) // 0.5 min per second: 30 min for a minute
++      : TURBO_TURN_MS;
+   const cap = turbo ? Math.min(TURN_TIMEOUT_MS, turboCap) : TURN_TIMEOUT_MS;
+   const timeoutSignal = cap > 0 ? AbortSignal.timeout(cap) : new AbortController().signal;
+   const signal = AbortSignal.any([userSignal, timeoutSignal]);
 -- 
 2.54.0.windows.1
 
