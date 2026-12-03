@@ -1,7 +1,7 @@
 From be2abe9bf55463592132c95322483472807595f8 Mon Sep 17 00:00:00 2001
 From: Lianhahaha <itsmecalcheese@gmail.com>
 Date: Wed, 2 Dec 2026 11:06:18 +0800
-Subject: [PATCH 01/20] feat(web): add a crash boundary and a not-found state
+Subject: [PATCH 01/23] feat(web): add a crash boundary and a not-found state
 
 A render error used to leave a blank page, and a deleted project kept its skeleton forever. Both now explain what happened and offer reload / back to projects. Copy is added to the English dictionary.
 ---
@@ -124,7 +124,7 @@ index b11fe91..0a684bc 100644
 From 099a1543e67954f2c0c24b2f284c15a6eaffc7c8 Mon Sep 17 00:00:00 2001
 From: Lianhahaha <itsmecalcheese@gmail.com>
 Date: Wed, 2 Dec 2026 11:10:29 +0800
-Subject: [PATCH 02/20] fix(web): keep the hero and composer inside a phone
+Subject: [PATCH 02/23] fix(web): keep the hero and composer inside a phone
  viewport
 
 The gradient headline clipped at 390 px, the status pill collapsed to three unlabeled dots, and the send button sat above the agent picker. The mobile layout now wraps the headline, hides the desktop-only status pill, puts send beside the agent picker, and gives the reference drop zone more room.
@@ -169,7 +169,7 @@ index 0a684bc..529d75d 100644
 From 71ef02d7b496d0e7e2ab95511e514fea9a531c8a Mon Sep 17 00:00:00 2001
 From: Lianhahaha <itsmecalcheese@gmail.com>
 Date: Wed, 2 Dec 2026 11:12:41 +0800
-Subject: [PATCH 03/20] feat(web): load the project list with skeletons and an
+Subject: [PATCH 03/23] feat(web): load the project list with skeletons and an
  empty state
 
 The home page used to jump when the list arrived and showed nothing at all on a fresh install. It now reserves the space with three skeleton cards and explains how to start the first film.
@@ -217,7 +217,7 @@ index eaadc64..f3d4291 100644
 From a9f6f40bf6542b0737119046606eec94f0155da9 Mon Sep 17 00:00:00 2001
 From: Lianhahaha <itsmecalcheese@gmail.com>
 Date: Wed, 2 Dec 2026 11:18:24 +0800
-Subject: [PATCH 04/20] feat(web): add a product footer with version, docs and
+Subject: [PATCH 04/23] feat(web): add a product footer with version, docs and
  license
 
 The footer shows the build version, states that projects stay on this machine, and links the README, source and MIT license. Version comes from app/package.json at build time, so it cannot drift from the release.
@@ -322,7 +322,7 @@ index 3fd1fde..a10e870 100644
 From 5fa916630cf40c143b28da292d381342d0e3c4d5 Mon Sep 17 00:00:00 2001
 From: Lianhahaha <itsmecalcheese@gmail.com>
 Date: Wed, 2 Dec 2026 11:21:30 +0800
-Subject: [PATCH 05/20] feat(web): say prompt-only is a first-class way to
+Subject: [PATCH 05/23] feat(web): say prompt-only is a first-class way to
  start
 
 The hero only described the reference-video path, and every example prompt assumed a reference. The copy now explains both paths and includes a no-reference Minecraft example.
@@ -381,7 +381,7 @@ index 1ecc451..2cad7a3 100644
 From 108d98f1a7efa60c0dc6efecf1d027b24a850904 Mon Sep 17 00:00:00 2001
 From: Lianhahaha <itsmecalcheese@gmail.com>
 Date: Wed, 2 Dec 2026 11:25:19 +0800
-Subject: [PATCH 06/20] feat(web): add an app icon and production page metadata
+Subject: [PATCH 06/23] feat(web): add an app icon and production page metadata
 
 Adds the brand favicon, a description, Open Graph tags, a light/dark theme colour and viewport-fit for notched phones. Title now names the product instead of a bare wordmark.
 ---
@@ -443,7 +443,7 @@ index 0000000..057fa06
 From b333843fbf1667c48bd990443192e6ce67800dee Mon Sep 17 00:00:00 2001
 From: Lianhahaha <itsmecalcheese@gmail.com>
 Date: Wed, 2 Dec 2026 11:29:46 +0800
-Subject: [PATCH 07/20] feat(web): add a focus ring, Escape handling and a stop
+Subject: [PATCH 07/23] feat(web): add a focus ring, Escape handling and a stop
  confirmation
 
 Keyboard users get a consistent accent focus ring, the language menu closes on Escape, and Stop now asks for a second click within four seconds instead of cancelling a running production immediately.
@@ -525,7 +525,7 @@ index c15aff3..fb97ed6 100644
 From f0a6bb6eb030d91f9a0f7cc3897dd1c8ca7e13b2 Mon Sep 17 00:00:00 2001
 From: Lianhahaha <itsmecalcheese@gmail.com>
 Date: Wed, 2 Dec 2026 11:33:32 +0800
-Subject: [PATCH 08/20] feat(web): show the locked art style on project cards
+Subject: [PATCH 08/23] feat(web): show the locked art style on project cards
 
 Project cards now carry the style name and swatch, so a shelf with several films is scannable before opening one. Long titles also get a hover title.
 ---
@@ -582,7 +582,7 @@ index fb97ed6..5a39148 100644
 From c5be45600441448bac25278867e5ca1d74d2f582 Mon Sep 17 00:00:00 2001
 From: Lianhahaha <itsmecalcheese@gmail.com>
 Date: Wed, 2 Dec 2026 11:37:18 +0800
-Subject: [PATCH 09/20] feat(web): block starting a film with an offline
+Subject: [PATCH 09/23] feat(web): block starting a film with an offline
  director
 
 Send used to stay enabled when the selected CLI was not installed, creating a project that could never run. The composer now requires the chosen agent to be connected and says which one is missing.
@@ -634,7 +634,7 @@ index 9bd6d02..a204b24 100644
 From 5b854b4d9ee93c68ff2aa39ae3867bf655671a21 Mon Sep 17 00:00:00 2001
 From: Lianhahaha <itsmecalcheese@gmail.com>
 Date: Wed, 2 Dec 2026 18:32:50 +0800
-Subject: [PATCH 10/20] fix(web): raise secondary text contrast in both themes
+Subject: [PATCH 10/23] fix(web): raise secondary text contrast in both themes
 
 Muted labels and hints sat below a 4.5:1 contrast ratio, especially on the light theme and on dark-theme faint text. Both ramp values are lifted without collapsing the hierarchy.
 ---
@@ -674,7 +674,7 @@ index 5a39148..ac2b02c 100644
 From ac35b22b89454f7e7819054493aa7d2deca91506 Mon Sep 17 00:00:00 2001
 From: Lianhahaha <itsmecalcheese@gmail.com>
 Date: Wed, 2 Dec 2026 18:40:01 +0800
-Subject: [PATCH 11/20] feat(web): remember the brief and the chosen director
+Subject: [PATCH 11/23] feat(web): remember the brief and the chosen director
 
 A reload or a crash used to wipe an in-progress brief. The draft and the last agent choice now survive in localStorage; the draft is cleared once a project starts.
 ---
@@ -713,7 +713,7 @@ index 7572ec3..a4c544f 100644
 From 0922083a739aa3e06cf8f02485aa1da76d78c573 Mon Sep 17 00:00:00 2001
 From: Lianhahaha <itsmecalcheese@gmail.com>
 Date: Wed, 2 Dec 2026 18:49:28 +0800
-Subject: [PATCH 12/20] feat(web): make the project tabs keyboard-complete
+Subject: [PATCH 12/23] feat(web): make the project tabs keyboard-complete
 
 Tabs now use roving tabindex, arrow/Home/End keys, aria-controls and a tabpanel landmark, and the current step is exposed with aria-current.
 ---
@@ -766,7 +766,7 @@ index 1f6b9da..4f1681e 100644
 From 92e8bf413845388c484381c3c380e71d8025a3ed Mon Sep 17 00:00:00 2001
 From: Lianhahaha <itsmecalcheese@gmail.com>
 Date: Wed, 2 Dec 2026 19:08:49 +0800
-Subject: [PATCH 13/20] chore: ignore Playwright MCP artifacts
+Subject: [PATCH 13/23] chore: ignore Playwright MCP artifacts
 
 ---
  .gitignore | 2 ++
@@ -789,7 +789,7 @@ index b1000a5..413e3b7 100644
 From 827c4795c108fbed128b28252ff9d09f13da7109 Mon Sep 17 00:00:00 2001
 From: Lianhahaha <itsmecalcheese@gmail.com>
 Date: Wed, 2 Dec 2026 19:48:36 +0800
-Subject: [PATCH 14/20] feat(web): show when the local server drops the stream
+Subject: [PATCH 14/23] feat(web): show when the local server drops the stream
 
 The project page used to freeze silently if the server restarted or the machine slept. The event stream now reports its state and a compact banner explains that retrying is automatic and files are safe.
 ---
@@ -873,7 +873,7 @@ index ac2b02c..1b36c82 100644
 From 78d4609ab6176ff7d8ef1d6d8796fbcff7bbbeaa Mon Sep 17 00:00:00 2001
 From: Lianhahaha <itsmecalcheese@gmail.com>
 Date: Wed, 2 Dec 2026 20:09:10 +0800
-Subject: [PATCH 15/20] fix(web): stack the project header and live timer on
+Subject: [PATCH 15/23] fix(web): stack the project header and live timer on
  phones
 
 The style/quality/rounds chips pushed the Producing badge off the screen, and the live timer stayed right-aligned in a narrow column. Both now wrap into full-width rows, and the phase strip scrolls without a visible scrollbar.
@@ -905,7 +905,7 @@ index 1b36c82..72f6927 100644
 From eead0b1062cce7e69a19926bb00b527b6a6c0adb Mon Sep 17 00:00:00 2001
 From: Lianhahaha <itsmecalcheese@gmail.com>
 Date: Thu, 3 Dec 2026 10:45:45 +0800
-Subject: [PATCH 16/20] fix(store): accept a job.json written with a BOM
+Subject: [PATCH 16/23] fix(store): accept a job.json written with a BOM
 
 Windows editors and PowerShell add a UTF-8 BOM; readJSON already stripped it but load() did not, so the server failed to resume with 'Unexpected token'. load now uses the same guard.
 ---
@@ -932,7 +932,7 @@ index ab7f841..0491aef 100644
 From aa98d17e64a571195a0f5ae202702120489891dd Mon Sep 17 00:00:00 2001
 From: Lianhahaha <itsmecalcheese@gmail.com>
 Date: Thu, 3 Dec 2026 18:38:06 +0800
-Subject: [PATCH 17/20] feat(critique): keep the review readable in the
+Subject: [PATCH 17/23] feat(critique): keep the review readable in the
  interface language
 
 The critic prompt hard-coded Chinese score names, and projects kept them as data keys, so an English interface still showed a Chinese review. Scores now use stable English ids with a Chinese legend in the prompt, the interface maps both ids and legacy Chinese keys to translated labels, and the prompt requires every human-readable artifact (reviews, fixes, critique, chat, notes) in the user's language.
@@ -1031,7 +1031,7 @@ index 30e6621..1a900fe 100644
 From 7cea0898a7718d341ca2a0a418d18910b55f6938 Mon Sep 17 00:00:00 2001
 From: Lianhahaha <itsmecalcheese@gmail.com>
 Date: Thu, 3 Dec 2026 18:40:44 +0800
-Subject: [PATCH 18/20] fix(plan): let the camera annotation translate as parts
+Subject: [PATCH 18/23] fix(plan): let the camera annotation translate as parts
 
 The plan joined move, lens, subject fill and pace into one string, so the translation table never matched its whole-node templates and an English interface still showed Chinese in the shot list. Each part is now its own text node.
 ---
@@ -1066,7 +1066,7 @@ index 9e3371e..ea56870 100644
 From 0fc8246b2812670d3a445eb71c3ad0ba2af74bfd Mon Sep 17 00:00:00 2001
 From: Lianhahaha <itsmecalcheese@gmail.com>
 Date: Thu, 3 Dec 2026 18:43:56 +0800
-Subject: [PATCH 19/20] fix(critic): write the report in the interface language
+Subject: [PATCH 19/23] fix(critic): write the report in the interface language
 
 The critic was the one prompt that did not go through the shared header, so its report stayed Chinese even for an English project, and it also hard-coded a Chinese reply instruction. It now carries the language rule and two tests pin the English report and stable score ids.
 ---
@@ -1118,7 +1118,7 @@ index 5ee54d6..66a4d8b 100644
 From b6662cd4080d6b19513d95b23ad65d7c03f5a191 Mon Sep 17 00:00:00 2001
 From: Lianhahaha <itsmecalcheese@gmail.com>
 Date: Thu, 3 Dec 2026 18:49:49 +0800
-Subject: [PATCH 20/20] chore(release): 0.9.1
+Subject: [PATCH 20/23] chore(release): 0.9.1
 
 ---
  app/package.json | 2 +-
@@ -1133,6 +1133,554 @@ index c135ec5..4b3c956 100644
    "name": "reelmimic",
 -  "version": "0.9.0",
 +  "version": "0.9.1",
+   "private": true,
+   "type": "module",
+   "scripts": {
+-- 
+2.54.0.windows.1
+
+
+From af4350df3b3b787fa740d986adbb030a59b22f5d Mon Sep 17 00:00:00 2001
+From: Lianhahaha <itsmecalcheese@gmail.com>
+Date: Thu, 3 Dec 2026 19:12:56 +0800
+Subject: [PATCH 21/23] feat(turbo): add an under-an-hour draft lane
+
+Turbo plans three 720p shots, skips the cast, shot and final reviews, lets each builder self-check with a 60-call budget, and caps setup/build/assembly turns. The project view marks self-checked segments, and quality estimates now scale to the chosen duration. Switching a finished Turbo film to Fast runs the full final review.
+---
+ app/server/cast.ts             |  6 ++++++
+ app/server/final.ts            |  6 ++++++
+ app/server/jobs.ts             |  4 ++--
+ app/server/pipeline.test.ts    | 14 ++++++++++++++
+ app/server/preprod.ts          |  8 +++++---
+ app/server/production.ts       | 11 +++++++++++
+ app/server/prompt-only.test.ts | 13 +++++++++++++
+ app/server/prompts.ts          | 31 ++++++++++++++++++-------------
+ app/server/store.ts            |  1 +
+ app/server/turn.ts             | 11 +++++++----
+ app/shared/types.ts            | 10 ++++++----
+ app/web/src/App.tsx            |  4 ++--
+ app/web/src/Project.tsx        |  8 ++++----
+ app/web/src/i18n.ts            |  6 ++++--
+ app/web/src/ui.tsx             |  1 +
+ 15 files changed, 100 insertions(+), 34 deletions(-)
+
+diff --git a/app/server/cast.ts b/app/server/cast.ts
+index 45c727f..1cc2a46 100644
+--- a/app/server/cast.ts
++++ b/app/server/cast.ts
+@@ -24,6 +24,12 @@ export async function castGate(id: string, prev: Pipeline): Promise<boolean> {
+   const parallel = chars.length > 1 && files.size === chars.length && chars.every((c) => existsSync(join(d, c.sheet)));
+   if (prev.cast?.pass) return true;
+   if (!(prod.characters || []).length) { pipe(id, (p) => { p.cast = { round: 0, pass: true, state: 'passed' }; }); return true; }   // no cast: nothing to review
++  // Turbo is a draft lane: the setup turn already rendered the sheet and the builder self-checks the character in shot.
++  if (preset(id).turbo) {
++    pipe(id, (p) => { p.cast = { round: 0, pass: true, state: 'passed', mode: 'turbo' }; });
++    chat(id, 'system', L(id, '極速：跳過角色關，角色由製作 agent 在鏡頭裡自檢。', 'Turbo: skipped the character gate; the shot builder self-checks the character'));
++    return true;
++  }
+   // A short film runs one combined cast review, not two per-character reviews plus a line-up.
+   if (shortCast(id)) { chat(id, 'system', L(id, '短片快速線：角色合併一次審查', 'Short-film lane: one combined cast review')); return castSerial(id, prev); }
+   if (!parallel) return castSerial(id, prev);
+diff --git a/app/server/final.ts b/app/server/final.ts
+index 0516fb0..e8810cf 100644
+--- a/app/server/final.ts
++++ b/app/server/final.ts
+@@ -51,6 +51,12 @@ async function fixSegments(id: string, local: Map<Chunk, Item[]>, round: number)
+ 
+ export async function finalPanel(id: string) {
+   const d = dirOf(id);
++  // Turbo ships after assembly. Switching the finished project to Fast clears this flag and runs the full final review.
++  if (preset(id).turbo) {
++    chat(id, 'system', L(id, '極速交件：跳過最後評審。想再修就切到 Fast，會從這支片接著評審與修正。', 'Turbo delivered without the final review. Switch to Fast to review and fix this film'));
++    setStage(id, 'done');
++    return;
++  }
+   let needs = 0, total = 0, prevMust = Infinity, converging = false;
+   const { end, last } = await reviewFix<MustFix>({
+     review: async (round) => {
+diff --git a/app/server/jobs.ts b/app/server/jobs.ts
+index ecb24e9..54b4808 100644
+--- a/app/server/jobs.ts
++++ b/app/server/jobs.ts
+@@ -97,8 +97,8 @@ export function setRounds(id: string, input: Record<string, unknown>) {
+ 
+ // Change the quality mode. Mid-production it applies from the next check (rounds and prompts read it every turn).
+ // A finished film moved to a stricter mode goes back to the final review under the new bar, fixing from this film.
+-const RANK: Record<Quality, number> = { fast: 0, standard: 1, fine: 2 };
+-const QUALITY_NAME: Record<Quality, [string, string]> = { fast: ['快速', 'Fast'], standard: ['標準', 'Standard'], fine: ['精緻', 'Fine'] };
++const RANK: Record<Quality, number> = { turbo: 0, fast: 1, standard: 2, fine: 3 };
++const QUALITY_NAME: Record<Quality, [string, string]> = { turbo: ['極速', 'Turbo'], fast: ['快速', 'Fast'], standard: ['標準', 'Standard'], fine: ['精緻', 'Fine'] };
+ export function setQuality(id: string, q: unknown): { upgrade: boolean } {
+   if (!QUALITIES.includes(q as Quality)) throw new Error(`quality must be one of ${QUALITIES.join(', ')}`);
+   const j = load(id), from = qualityOf(j), to = q as Quality;
+diff --git a/app/server/pipeline.test.ts b/app/server/pipeline.test.ts
+index d387545..efd438c 100644
+--- a/app/server/pipeline.test.ts
++++ b/app/server/pipeline.test.ts
+@@ -419,6 +419,20 @@ describe('quality modes', () => {
+     assert.match(j.chat.at(-1)!.text, /快速模式交件|Fast mode delivered/);
+   });
+ 
++  test('turbo: one builder pass per segment, no cast/shot/final review', async () => {
++    S = base({ castPass: () => false, shotPass: () => false, critique: () => ({ must: 5 }) });
++    const id = newProject('plan_review', { quality: 'turbo' });
++    await J.approve(id);
++    const j = J.load(id);
++    assert.equal(j.stage, 'done', j.error || '');
++    assert.ok(!calls.includes('cast_qa:serial'), 'turbo skips the character gate');
++    assert.ok(!calls.some((c) => c.startsWith('shot_qa')), 'turbo skips the shot reviewer');
++    assert.ok(!calls.includes('critique'), 'turbo skips the final critic');
++    assert.equal(calls.filter((c) => c.startsWith('build:')).length, 2);
++    assert.equal(j.pipeline.cast?.pass, true);
++    assert.equal(j.pipeline.chunks!.C1.selfReviewed, true);
++  });
++
+   test('fast: a shrinking list gets no extra rounds past the limit', async () => {
+     S = base({ critique: (r) => ({ must: [3, 1, 0][r - 1] ?? 0 }) });
+     const id = newProject('plan_review', { quality: 'fast' });
+diff --git a/app/server/preprod.ts b/app/server/preprod.ts
+index a0ffd06..0790b8e 100644
+--- a/app/server/preprod.ts
++++ b/app/server/preprod.ts
+@@ -4,7 +4,7 @@
+ import { existsSync, writeFileSync } from 'node:fs';
+ import { join } from 'node:path';
+ import { aborted, spawnTool } from './runner.ts';
+-import { CANCELLED, L, PY, ROOT, SCRIPTS, chat, diskWarning, dirOf, load, log, noPython, readJSON, setStage, update } from './store.ts';
++import { CANCELLED, L, PY, ROOT, SCRIPTS, chat, diskWarning, dirOf, load, log, noPython, preset, readJSON, setStage, update } from './store.ts';
+ import { step, turn } from './turn.ts';
+ import { isShortFilm } from './short.ts';import type { Plan } from '../shared/types.ts';
+ 
+@@ -71,11 +71,13 @@ export async function preProduction(id: string) {
+   const results = await Promise.all(work);   // a failed helper is not fatal: the director finishes that part next
+   // Prompt-only shorts: the plan and cast are enough to approve. Building a full
+   // voxel style frame here can eat the whole 45-minute planning turn.
+-  if (short && load(id).reference.type === 'none') {
++  if ((short && load(id).reference.type === 'none') || preset(id).turbo) {
+     plan.style_frames = [];
+     writeFileSync(join(d, 'plan.json'), JSON.stringify(plan, null, 1));
+     setStage(id, 'plan_review');
+-    chat(id, 'system', L(id, '短片（無參考片）：跳過選配的風格定調圖，企劃直接進審核。', 'Prompt-only short: skipped the optional style-frame build; the plan is ready for review.'));
++    chat(id, 'system', preset(id).turbo
++      ? L(id, '極速：跳過風格定調圖，企劃直接進審核。', 'Turbo: skipped the style-frame build; the plan is ready for review.')
++      : L(id, '短片（無參考片）：跳過選配的風格定調圖，企劃直接進審核。', 'Prompt-only short: skipped the optional style-frame build; the plan is ready for review.'));
+     return flushNotes(id);
+   }
+   if (!(await step(id, 'planning', 'plan_frames', { results }, ['plan.json'], 'plan_review'))) return false;
+diff --git a/app/server/production.ts b/app/server/production.ts
+index ddc55c9..74f0796 100644
+--- a/app/server/production.ts
++++ b/app/server/production.ts
+@@ -59,6 +59,17 @@ export async function production(id: string, { fresh = false } = {}): Promise<bo
+     const key = `builder-${c.id}`, set = (s: Partial<ChunkProgress>) => pipe(id, (p) => Object.assign(p.chunks![c.id], s));
+     if (load(id).pipeline.chunks?.[c.id]?.state === 'passed') return true;
+     const SH = join(d, 'out', 'check', 'shots'), shotFile = (sid: string, kind: string) => join(SH, `${sid}.${kind}.json`);
++    // Turbo: one builder pass, no independent reviewer, no fix loop. The builder renders its own stills and strip.
++    if (preset(id).turbo) {
++      if (fresh || !existsSync(join(SH, `${c.id}.done.json`))) {
++        set({ state: 'building' });
++        const b = await turn(id, 'build_chunk', { chunk: c }, [`out/check/shots/${c.id}.done.json`], { session: key, who: key });
++        if (!b.ok) { broken ??= b; set({ state: 'error' }); return false; }
++      }
++      set({ state: 'passed', open: 0, selfReviewed: true });
++      prerender(id, c);
++      return true;
++    }
+     // Every shot gets its own fresh reviewer as soon as the builder marks it done (<shot>.done.json), while the builder
+     // goes on with the next shot. Reviews still wait for the cast gate, and each one is a full review of that shot.
+     const reviews: Record<string, Promise<boolean>> = {}, results: Record<string, { entry: ShotEntry; needs: NeedRequest[]; verified: unknown[] }> = {};
+diff --git a/app/server/prompt-only.test.ts b/app/server/prompt-only.test.ts
+index 4761c4a..0a72378 100644
+--- a/app/server/prompt-only.test.ts
++++ b/app/server/prompt-only.test.ts
+@@ -30,6 +30,19 @@ test('the critic scores use stable English ids, not Chinese keys', () => {
+   assert.doesNotMatch(text, /"scores": \{ "高潮震撼"/);
+ });
+ 
++test('turbo asks for three 720p shots and no style frames', () => {
++  const text = prompts.plan_prompt({ ...base, quality: 'turbo' });
++  assert.match(text, /最多 3 鏡/);
++  assert.match(text, /"width": 1280/);
++  assert.match(text, /style_frames: \[\]/);
++});
++
++test('turbo gives the builder a hard tool budget', () => {
++  const text = prompts.build_chunk({ ...base, quality: 'turbo', chunk: { id: 'C1', shots: ['S1'] } });
++  assert.match(text, /最多 60 個工具呼叫/);
++  assert.match(text, /極速沒有獨立審查/);
++});
++
+ test('the plan prompt uses the requested duration and no reference matching', () => {
+   const text = prompts.plan(base);
+   assert.match(text, /沒有參考片/);
+diff --git a/app/server/prompts.ts b/app/server/prompts.ts
+index 66a4d8b..840fd1f 100644
+--- a/app/server/prompts.ts
++++ b/app/server/prompts.ts
+@@ -96,8 +96,10 @@ const FRAMES: Record<Quality, string> = {
+   fine: '姿勢或表情改變、角色出場／離場的那一刻前後 0.25 秒看成片的每一格',
+   standard: 'hero 鏡頭（plan.peaks）裡姿勢或表情改變、角色出場的那一刻前後 0.25 秒看成片的每一格（其他鏡頭看 12fps strip）',
+   fast: 'hero 鏡頭的爆點前後 0.25 秒看成片的每一格（其他鏡頭看 12fps strip）',
++  turbo: 'hero 鏡頭的爆點前後 0.25 秒看連續影格（其他鏡頭只抽 3 張 stills）',
+ };
+ const BAR = (p: BaseVars) => ({
++  turbo: '極速模式：只修一眼看得出的硬傷。這一輪沒有獨立審查，會先交件；要更嚴就升級到 Fast。',
+   fast: `品質模式：**快速**（使用者選了速度，之後可以升級再修）。blocker 只限觀眾用正常速度一眼就看得出的硬傷：角色和設定圖不像、身體部位斷開或浮空、穿模、
+ 破圖／黑格／閃格、字幕讀不出、主角找不到、高潮的爆點沒做出來；其他（一般鏡頭裡一格換姿勢、構圖或表演可以更好）一律標 polish。`,
+   standard: '品質模式：**標準**。一格就換姿勢在 hero 鏡頭（plan.peaks）裡是 blocker；其他鏡頭要正常速度看得出來才是 blocker。',
+@@ -185,6 +187,7 @@ ${p.brief}
+ ${p.hasReference ? '' : `**沒有參考片。** 不要跑 analyze.py / fingerprint.py plan-check；plan.peaks 寫 []；不要寫 ref_shot/ref_what。
+ 用 brief + style/STYLE_BIBLE.md + layout/shotcards.json 寫原創分鏡；全片長度 ${p.durationS || 10}s，寫進 plan.format.duration_s。
+ 風格幀只做 style 圖，不要做「和參考片並排」的 key_vs_ref。`}
++${p.quality === 'turbo' ? `**極速草稿**：最多 3 鏡、plan.format 寫 width 1280 / height 720、跳過風格定調圖；全片同一個場景，先交件。` : ''}
+ 
+ 1. 讀 STYLE.md、style/STYLE_BIBLE.md、layout/shotcards.json、route.json、engine 的 SKILL.md、風格檔的「製作預設」「已知的坑」。
+    美術方向已鎖定時（stylePreset 不是 auto），STYLE_BIBLE.md 是硬規範：配色、線條、陰影、材質、鏡頭語言都照它，不要改畫風。
+@@ -193,7 +196,7 @@ ${p.hasReference ? '' : `**沒有參考片。** 不要跑 analyze.py / fingerpri
+    - 參考片有歌詞字幕 → { "id": "lyrics", "kind": "lyrics", "label": "歌詞文字", "why": "卡拉 OK 字幕；貼上純文字即可，系統會自動對時" }
+    - 使用者要用自家角色、Logo、產品照 → kind image，label 寫清楚。
+    plan.json 寫 required_inputs 陣列（沒有就空陣列）。使用者沒提供前，核准按鈕會被擋住，使用者可以提供或選擇略過。
+-${WOW}
++${p.quality === 'turbo' ? '極速：一個清楚的小高潮就好，不要為它加新場景或新素材。' : WOW}
+ 3b. **先設計高潮，再排其他鏡頭**：讀 analysis/peaks.json，寫 plan.peaks（每個參考高潮對應一個，片長短可以只做 1 個）：
+    { "id": "P1", "ref_peak": "P1", "shots": ["S8","S9"], "build_from_s": 21.5, "hold_s": [23.6, 24.0], "hit_s": 24.0, "hold_after_s": 1.5,
+      "build": "…", "hit": "爆發那一格的畫面（主體、大小、構圖、色彩、密度）", "after": "…", "sound": "蓄力/安靜/撞擊/音樂落點",
+@@ -220,8 +223,7 @@ ${WOW}
+    **GPU 美術板**（朋友用 ComfyUI／Krita 生成時）：角色放 art/characters/<id>.png，背景放 art/backgrounds/<shot>.png；每個檔案都要在 art/manifest.json 記錄
+    { "file", "kind": "character|background|prop", "model", "license", "prompt", "seed", "shot", "notes" }。
+    授權不明或商業使用不允許的模型不要用；沒有 manifest 的美術板不得進正式鏡頭。
+-7. 風格定調畫面：這一輪不用做；在 plan.style_frames 先寫好要畫的畫面，**最前面是每個高潮的關鍵畫面對照圖 out/check/key_<n>_vs_ref.jpg**，
+-   後面 ${p.shortFilm ? '1' : '2–3'} 張 out/check/style_<n>.jpg（對應哪一鏡、要表現什麼）。角色與素材好了之後你會接著畫。
++7. 風格定調畫面：${p.quality === 'turbo' ? '極速不做，plan.style_frames 寫 []。' : `這一輪不用做；在 plan.style_frames 先寫好要畫的畫面，**最前面是每個高潮的關鍵畫面對照圖 out/check/key_<n>_vs_ref.jpg**，後面 ${p.shortFilm ? '1' : '2–3'} 張 out/check/style_<n>.jpg（對應哪一鏡、要表現什麼）。角色與素材好了之後你會接著畫。`}
+ 8. open_questions 只放真的需要使用者決定的事（最多 4 個），缺素材的事寫在 required_inputs、不要只寫在問題裡。`,
+ 
+   // Prompt-only: no analysis report, no reference peak matching, no fingerprint.
+@@ -232,17 +234,18 @@ ${WOW}
+ ${p.brief}
+ 使用者提供的檔案（inputs/）：${p.inputs.length ? p.inputs.join('、') : '沒有'}
+ 全片長度：${p.durationS || 10}s。
++${p.quality === 'turbo' ? `**極速草稿**：全片同一個場景、最多 3 鏡（每鏡 2.5–4 秒），不要大型新素材或複雜運鏡；這一輪沒有獨立審查，先交件。` : ''}
+ 
+ 1. 讀 style/STYLE_BIBLE.md、layout/shotcards.json、analysis/route.json、engine 的 SKILL.md 與風格檔的「製作預設」「已知的坑」。
+    沒有 analysis/report.json、proxy、peaks 或 fingerprint；**不要**跑 analyze.py / fingerprint.py / compare.py。
+ 2. 寫原創 plan.json（CONTRACT.md 格式）：
+-   - title、version、format: { "duration_s": ${p.durationS || 10}, "fps": 24, "aspect": "16:9" }
++   - title、version、format: { "duration_s": ${p.durationS || 10}, "fps": 24, "aspect": "16:9"${p.quality === 'turbo' ? ', "width": 1280, "height": 720' : ''} }
+    - logline、look、characters（每個角色給 id、name、造型、比例、配色、本片用到的表情/姿勢，file 指向 build/assets/cast/<id>.js）
+-   - shots：4–6 鏡，對應 layout/shotcards.json 的卡（每鏡寫 "layout": "L1"、start_s、duration_s、action、camera、transition、reads）；
++   - shots：${p.quality === 'turbo' ? '2–3 鏡（極速最多 3 鏡）' : '4–6 鏡'}，對應 layout/shotcards.json 的卡（每鏡寫 "layout": "L1"、start_s、duration_s、action、camera、transition、reads）；
+      **不要寫 ref_shot / ref_what**，不要和任何參考片對照。
+    - peaks: []。這是原創片，不需要參考片高潮對照。
+    - required_inputs（沒有就空陣列）、assets（purpose/kind/status）。
+-   - style_frames: ["out/check/style_1.jpg"]（這一輪先寫規格，之後才畫）。
++   - style_frames: ${p.quality === 'turbo' ? '[]（極速不做定調圖）' : '["out/check/style_1.jpg"]（這一輪先寫規格，之後才畫）'}。
+ 3. 寫 STORYBOARD.md：logline、世界觀、色彩弧線、角色情緒弧線、逐鏡表、每鏡的觀眾讀到什麼、結尾呼應。
+    同一場景＋機位不超過片長 40%；開場 3 秒內要有鉤子；最後一拍要收回情緒。
+ 4. open_questions 只放真的需要使用者決定的事（最多 4 個）。`,
+@@ -299,7 +302,7 @@ ${p.message}
+   setup: (p) => `${HEADER(p)}
+ ${ENGINE(p)}
+ 
+-## 步驟：製作準備（你是導演；接下來會有 ${p.config.builders} 個製作 agent 平行做鏡頭、每段做完立刻有獨立審查員檢查）
++## 步驟：製作準備（你是導演；接下來會有 ${p.config.builders} 個製作 agent 平行做鏡頭、${p.quality === 'turbo' ? '每段由製作 agent 自檢，沒有獨立審查' : '每段做完立刻有獨立審查員檢查'}）
+ 0. 前製已經做好的東西直接沿用、不要重做：build/ 的骨架、角色定義檔（plan.characters[].file）、assets/ 的素材、旁白草稿。
+ 1. 在 build/ 建好（或補齊）製作專案骨架：共用的東西先做好並鎖定（配色、字型、節拍表、共用道具、字幕層、背景），
+    全片規格一開始就定好、寫進共用檔（最後評審最常退回的就是這些）：
+@@ -313,6 +316,7 @@ ${ENGINE(p)}
+    每個鏡頭各自一個檔案（painted-animation：src/scenes/<shot>.js；hyperframes：compositions/<shot>.html），總檔先把全部鏡頭的引用都掛好，
+    讓製作 agent 只需要改自己的鏡頭檔，不會互相衝突。
+ ${p.shortFilm ? '   短片快速線：只建 plan 會用到的 set／prop／FX，不要建完整素材庫；字幕、片尾與混音仍要做。' : ''}
++${p.quality === 'turbo' ? '   極速：最多 60 個工具呼叫、15 分鐘；只做 production.json、共用檔與 chunk 計畫，不建完整素材庫、不重畫角色。' : ''}
+ 1b. **運鏡與時間寫成 Motion Score**（docs/COMPILER.md 第 2 階段；鏡頭檔不再手寫運鏡與寫死的秒數）：
+    - python ${SKILL}/scripts/motion_score.py from-ref ${p.dir} → build/score/（film.json + shots/<shot>.json）：每鏡的運鏡從參考片對應鏡頭**實測轉移**
+      （同樣的時長、量、擬合出的緩動；from_ref 記錄來源）。
+@@ -381,6 +385,7 @@ ${ENGINE(p)}
+ - 其他段落已經通過審查的話（out/check/shots/*.review.json 裡 pass 的鏡頭），先打開它們的 *_sheet.jpg 看一次：線寬、配色、角色大小、字幕樣式、鏡頭節奏跟它們一致，整支片才像同一個人做的。
+ - 同時有好幾個製作 agent 在渲染：預覽只渲染需要的幾格（stills/strip），不要反覆整段渲染，也不要開大量平行 worker。
+ ${p.shortFilm ? '- 短片快速線：這個分段只有 1 鏡；最多 2 張 stills + 1 個 12fps strip，不要做與本鏡無關的姿勢、不要逐格大圖、不要整段渲染。' : ''}
++${p.quality === 'turbo' ? '- **極速：最多 60 個工具呼叫、約 12 分鐘。** 先寫好鏡頭檔，再一次抽 3 張 stills（開頭／中點／結尾）＋1 條 12fps 動作 strip；只修一眼看得出的硬傷，然後交件。不要逐格掃描、不要和參考片並排、不要做獨立審查的工作。' : ''}
+ - 只改自己的鏡頭檔；共用檔（角色、配色、總檔）唯讀，發現共用檔有問題寫進 out/check/shots/${p.chunk.id}.done.json 的 notes，不要改。
+ - 角色一律呼叫共用角色定義，造型、比例、配色和設定圖一致；不准在鏡頭裡自己畫手臂、手、身體。
+ - **運鏡一律從 Motion Score 取**（production.json 的 score）：canvas 引擎 \`const c = Score.cam('S3', t); camBegin(c.x, c.y, c.zoom, c.rot)\`；
+@@ -390,12 +395,11 @@ ${p.shortFilm ? '- 短片快速線：這個分段只有 1 鏡；最多 2 張 sti
+ - **hero 鏡頭**（plan.shots 裡 "hero": true，屬於 plan.peaks）：照 plan.peaks 的 build/hit/after 做到格的層級；可以用特製姿勢、誇張變形、衝擊格、smear、
+   光芒、粒子、鏡頭震動（需要新的角色姿勢或變形臉就在 notes 寫 "status": "shared" 請導演加進共用角色定義，不要在鏡頭裡疊畫手臂或身體）。
+   做完用 clip_strip.py 把這段和參考高潮（analysis/peaks.json 的 from–to）並排成 out/check/shots/<shot>_peak_vs_ref.jpg，打開比：我們的爆點不如參考片震撼就繼續加，不要交。
+-${WOW}
+-- 每一鏡做完就渲染檢查（不要全部做完才看）：stills（開頭/中間/結尾）與**每個動作 12fps 的連續 strip**，存成 out/check/shots/<shot>_sheet.jpg，
+-  並把每個角色裁切成全解析度 out/check/shots/<shot>_crop_*.png，自己打開看。
+-${EYE(p)}
++${p.quality === 'turbo' ? '極速：把力氣放在主體大小、光與表情，不要加新素材或新鏡頭。' : WOW}
++- 每一鏡做完就渲染檢查（不要全部做完才看）：${p.quality === 'turbo' ? '抽 3 張 stills（開頭/中點/結尾）＋1 條 12fps 動作 strip，只修一眼看得出的硬傷，然後交件。' : 'stills（開頭/中間/結尾）與**每個動作 12fps 的連續 strip**，存成 out/check/shots/<shot>_sheet.jpg，並把每個角色裁切成全解析度 out/check/shots/<shot>_crop_*.png，自己打開看。'}
++${p.quality === 'turbo' ? '' : EYE(p)}
+ - **每一鏡做完、自己檢查過，就立刻寫 out/check/shots/<shot>.done.json**：{ "id": "S1", "sheet": "…", "crops": ["…"], "notes": "…" }，
+-  然後接著做下一鏡。寫出這個檔的那一刻，獨立審查員就會開始審這一鏡（你不用等）；之後不要再改已交出的鏡頭，除非是修正輪。
++  然後接著做下一鏡。${p.quality === 'turbo' ? '寫出這個檔就等於交件（極速沒有獨立審查）。' : '寫出這個檔的那一刻，獨立審查員就會開始審這一鏡（你不用等）；之後不要再改已交出的鏡頭，除非是修正輪。'}
+ - 全部做完寫 out/check/shots/${p.chunk.id}.done.json：{ "shots": [ { "id": "S1", "sheet": "…", "crops": ["…"], "notes": "…" } ] }`,
+ 
+   shot_qa: (p) => `${HEADER(p, '鏡頭審查員（獨立，沒參與製作）')}
+@@ -451,8 +455,9 @@ ${JSON.stringify(p.items, null, 1)}
+   assemble: (p) => `${HEADER(p)}
+ ${ENGINE(p)}
+ 
+-## 步驟：組裝成片（所有鏡頭段都已通過審查）
++## 步驟：組裝成片（${p.quality === 'turbo' ? '極速：鏡頭已自檢交件' : '所有鏡頭段都已通過審查'}）
+ ${p.hasReference ? '' : '**沒有參考片。** 不要跑 compare.py 或 peak_*_vs_ref；用 motion_check、plan、layout 與 style/STYLE_BIBLE.md 檢查接縫、節奏與質感。'}
++${p.quality === 'turbo' ? '**極速：只做接片、音軌、motion_check 與一次正式渲染。** 不要重新設計鏡頭、不要逐格掃描、不要開新的修正輪。' : ''}
+ 1. 讀 build/production.json 與各段 out/check/shots/*.fixes.json 裡 "status": "shared" 的項目，先修共用檔的問題。
+ 2. 接起全部鏡頭：轉場、配樂、音效、字幕（歌詞字幕只能用 analysis/lyrics/subs.lrc 或 inputs 的 LRC；沒有就不上歌詞字幕）。
+ 3. 正式渲染 out/video.mp4（render.mjs --frames 有快取：通過審查的段落多半已經在背景渲染好，只會重渲改過的鏡頭；不要刪 out/frames）；確認有音軌（ffprobe；沒有就把混音 mux 進去）。跑 python ${SKILL}/scripts/compare.py ${p.dir}；檢查每個接縫（前後 0.5 秒 strip）。
+diff --git a/app/server/store.ts b/app/server/store.ts
+index 0491aef..567b720 100644
+--- a/app/server/store.ts
++++ b/app/server/store.ts
+@@ -22,6 +22,7 @@ export const CONFIG: Config = {
+   // Quality modes (shared/types.ts). The prompts change with the mode too: what blocks, and where every frame is checked.
+   presets: {
+     // a round is one review: 2 = review, fix, review again
++    turbo: { castRounds: 1, chunkRounds: 1, finalRounds: 0, converge: 0, pauseAtLimit: false, turbo: true },
+     fast: { castRounds: 2, chunkRounds: 2, finalRounds: 1, converge: 0, pauseAtLimit: false },
+     standard: { castRounds: 2, chunkRounds: 3, finalRounds: 2, converge: 1, pauseAtLimit: true },
+     fine: { ...FINE, converge: 3, pauseAtLimit: true },
+diff --git a/app/server/turn.ts b/app/server/turn.ts
+index 769cf8e..d9a327e 100644
+--- a/app/server/turn.ts
++++ b/app/server/turn.ts
+@@ -49,9 +49,12 @@ export interface TurnResult { ok: boolean; why?: Why; text?: string; missing?: s
+ const LIMIT = /usage limit|rate limit|hit your limit|limit reached|quota|credit balance/i;
+ // A single agent turn cannot run forever. A stuck render or a provider that never answers used to sit for hours.
+ const TURN_TIMEOUT_MS = +(process.env.AGENT_TIMEOUT_MS || 45 * 60 * 1000);
++// Turbo is the under-one-hour lane: a shot builder or the assembly gets 20 minutes, not the 45-minute global cap.
++const TURBO_TURN_MS = +(process.env.TURBO_TURN_MS || 20 * 60 * 1000);
+ export async function turn<P extends Phase>(id: string, phase: P, vars: StepVars[P], must: string[], { session = 'director', who }: TurnOpts = {}): Promise<TurnResult> {
+   const j = load(id), d = dirOf(id), userSignal = signalOf(id);
+-  const timeoutSignal = TURN_TIMEOUT_MS > 0 ? AbortSignal.timeout(TURN_TIMEOUT_MS) : new AbortController().signal;
++  const cap = qualityOf(j) === 'turbo' && (phase === 'setup' || phase === 'build_chunk' || phase === 'assemble') ? Math.min(TURN_TIMEOUT_MS, TURBO_TURN_MS) : TURN_TIMEOUT_MS;
++  const timeoutSignal = cap > 0 ? AbortSignal.timeout(cap) : new AbortController().signal;
+   const signal = AbortSignal.any([userSignal, timeoutSignal]);
+   const timedOut = () => timeoutSignal.aborted && !userSignal.aborted;
+   const p = { dir: relative(ROOT, d).replace(/\\/g, '/'), brief: readText(join(d, 'brief.md')) || '', inputs: listFiles(id, 'inputs', /./), config: CONFIG, lang: j.lang || 'zh-TW', quality: qualityOf(j), stylePreset: stylePresetOf(j), shortFilm: isShortFilm(id), hasReference: j.reference.type !== 'none', durationS: j.durationS || 0, ...vars };
+@@ -75,7 +78,7 @@ export async function turn<P extends Phase>(id: string, phase: P, vars: StepVars
+     return signal.aborted ? null : res;
+   };
+   let r = await once((await livePrompts())[phase](p), sid);
+-  if (!r) return { ok: false, why: timedOut() ? 'timeout' : 'aborted' };
++  if (!r) return { ok: false, why: timedOut() ? 'timeout' : 'aborted', detail: timedOut() ? String(Math.round(cap / 60000)) : undefined };
+   let missing = must.filter((f, i) => !(mtime(join(d, f)) > before[i]));
+   // first turn after "retry": the interrupted turn may already have written everything, and the agent rightly
+   // changes nothing. Existing outputs count then, so the user isn't stuck retrying a finished step.
+@@ -94,7 +97,7 @@ export async function turn<P extends Phase>(id: string, phase: P, vars: StepVars
+   if (bad.length && r.sessionId) {
+     log(id, { type: 'error', text: `${label}: ${bad.join('; ')}`.slice(0, 400), who: label });
+     r = await once(fixFormat(p.dir, bad), r.sessionId);
+-    if (!r) return { ok: false, why: timedOut() ? 'timeout' : 'aborted' };
++    if (!r) return { ok: false, why: timedOut() ? 'timeout' : 'aborted', detail: timedOut() ? String(Math.round(cap / 60000)) : undefined };
+     bad = check();
+   }
+   if (bad.length) return { ok: false, why: 'invalid', text: r.text, detail: bad.slice(0, 6).join('; ') };
+@@ -109,7 +112,7 @@ export function fail(id: string, stageName: Stage, res: TurnResult) {
+   const d = res.detail || '';
+   const error = {
+     aborted: () => L(id, CANCELLED.zh, CANCELLED.en),
+-    timeout: () => L(id, `這一步超過 ${Math.round(TURN_TIMEOUT_MS / 60000)} 分鐘，已停止（可能是渲染卡住或 provider 沒回應）。檔案都還在，可以調高 AGENT_TIMEOUT_MS 或按「重試這一步」。`, `This step exceeded ${Math.round(TURN_TIMEOUT_MS / 60000)} minutes and was stopped (a stuck render or an unresponsive provider). Files are kept; raise AGENT_TIMEOUT_MS or click “Retry this step”.`),
++    timeout: () => { const m = res.detail || String(Math.round(TURN_TIMEOUT_MS / 60000)); return L(id, `這一步超過 ${m} 分鐘，已停止（可能是渲染卡住或 provider 沒回應）。檔案都還在，可以調高逾時設定或按「重試這一步」。`, `This step exceeded ${m} minutes and was stopped (a stuck render or an unresponsive provider). Files are kept; raise the timeout or click “Retry this step”.`); },
+     limit: () => L(id, `AI 帳號的用量到上限了，等額度恢復或換另一個 AI 導演再按「重試這一步」。原始訊息：${d}`, `Your AI account hit its usage limit. Wait until it resets (or switch to the other AI director), then click “Retry this step”. Message: ${d}`),
+     missing: () => L(id, `缺少輸出：${(res.missing || []).join(', ')}`, `Missing output: ${(res.missing || []).join(', ')}`),
+     invalid: () => L(id, `agent 寫的檔案格式不對（已請它重寫一次）：${d}`, `The agent's files don't follow the contract (it was asked to rewrite them once): ${d}`),
+diff --git a/app/shared/types.ts b/app/shared/types.ts
+index e9ffaae..872f60c 100644
+--- a/app/shared/types.ts
++++ b/app/shared/types.ts
+@@ -76,18 +76,19 @@ export type Rounds = Record<RoundKey, number>;
+ // Quality mode, chosen per project: how strictly reviewers check and how many fix rounds each gate gets.
+ // fast: only defects a viewer sees at once block, few rounds, never pauses at a limit (delivers and lists what is left);
+ // standard: per-frame checks on the climaxes; fine: per-frame checks on every pose change, the climaxes must beat the reference.
+-export const QUALITIES = ['fast', 'standard', 'fine'] as const;
++export const QUALITIES = ['turbo', 'fast', 'standard', 'fine'] as const;
+ export type Quality = (typeof QUALITIES)[number];
+ export interface QualityPreset extends Rounds {
+   converge: number;         // extra final-review rounds while the must-fix list keeps shrinking
+   pauseAtLimit: boolean;    // at a round limit: pause and ask the user (true) or carry on and list what is left (false)
++  turbo?: boolean;          // draft lane: no independent cast, shot or final review; the builder self-checks
+ }
+ // Minutes from plan approval to the finished film, for a 30 s film (scaled by length in the UI). From real runs:
+ // fine 167 and 222 min (6upkv, v8z8p); fast 79 min (hvuc0, same inputs as v8z8p); standard is an estimate until measured.
+-export const QUALITY_MINUTES: Record<Quality, [number, number]> = { fast: [60, 90], standard: [100, 150], fine: [170, 230] };
++export const QUALITY_MINUTES: Record<Quality, [number, number]> = { turbo: [45, 70], fast: [60, 90], standard: [100, 150], fine: [170, 230] };
+ // Which of those come from real runs (the others are shown as estimates). New projects default to the measured fast mode:
+ // fine-by-default made a 7 s film spend hours in the cast gate. Users can still choose standard/fine explicitly.
+-export const QUALITY_MEASURED: Record<Quality, boolean> = { fast: true, standard: false, fine: true };
++export const QUALITY_MEASURED: Record<Quality, boolean> = { turbo: false, fast: true, standard: false, fine: true };
+ export const DEFAULT_QUALITY: Quality = 'fast';
+ 
+ export interface Config extends Rounds {
+@@ -141,6 +142,7 @@ export interface ChunkProgress {
+   open?: number;
+   acceptedByUser?: boolean;
+   acceptedAtLimit?: boolean;   // fast mode: the round limit was reached and production carried on with `open` issues
++  selfReviewed?: boolean;      // turbo mode: the builder checked its own stills; no independent reviewer ran
+ }
+ 
+ export type CastCharState = 'queued' | 'reviewing' | 'fixing' | 'waiting_shared' | 'needs_user' | 'passed' | 'failed' | 'error';
+@@ -150,7 +152,7 @@ export interface CastProgress {
+   round: number;
+   pass: boolean;
+   state?: 'reviewing' | 'fixing' | 'passed' | 'failed';
+-  mode?: 'parallel';
++  mode?: 'parallel' | 'turbo';
+   lineup?: boolean;
+   chars?: Record<string, CastCharProgress>;
+   acceptedByUser?: boolean;
+diff --git a/app/web/src/App.tsx b/app/web/src/App.tsx
+index a4c544f..dc498fb 100644
+--- a/app/web/src/App.tsx
++++ b/app/web/src/App.tsx
+@@ -241,7 +241,7 @@ function Composer({ agents }: { agents?: Partial<AgentStatus> }) {
+           <button className="send" disabled={!ok} onClick={submit} aria-label="開始">{busy ? <span className="spin-ring" /> : <I n="up" s={2.2} />}</button>
+         </div>
+         {inputs.length > 0 && <div className="small faint" style={{ padding: '8px 10px 2px' }}>素材：{inputs.map((f) => f.name).join('、')}</div>}
+-        {qualityOpen && <div className="comp-rounds fade-in"><QualityPicker value={quality} onChange={(q) => { setQuality(q); setQualityOpen(false); }} /><div className="tiny faint" style={{ padding: '6px 2px 0' }}>時間以 30 秒的片、核准企劃後計算；做到一半或做完都可以再換（做完升級會從這支片接著修）。</div></div>}
++        {qualityOpen && <div className="comp-rounds fade-in"><QualityPicker value={quality} durS={durationS} onChange={(q) => { setQuality(q); setQualityOpen(false); }} /><div className="tiny faint" style={{ padding: '6px 2px 0' }}>時間以這支片的長度、核准企劃後計算；做到一半或做完都可以再換（做完升級會從這支片接著修）。</div></div>}
+         {roundsOpen && defaults && <div className="comp-rounds fade-in"><RoundsEditor value={rounds} defaults={defaults} onChange={setRounds} pauses={preset?.pauseAtLimit !== false} /></div>}
+         {styleOpen && <div className="comp-rounds style-panel fade-in">
+           <div className="small muted">{en ? (promptOnly ? 'No reference video. The brief and the locked style bible are the only sources; the agent writes an original script and storyboard.' : 'Art direction is a hard constraint. The reference still drives camera, cutting, pacing and composition; the drawing language is locked here, not invented by the agent.') : (promptOnly ? '沒有參考片：只從 brief 與鎖定的 style bible 寫原創腳本與分鏡。' : '美術方向是硬規範。參考片仍會影響運鏡、剪接、節奏與構圖；畫風由這裡鎖定，不讓 agent 自行發明。')}</div>
+@@ -274,7 +274,7 @@ function Composer({ agents }: { agents?: Partial<AgentStatus> }) {
+       </div>
+       {err ? <div className="small" role="alert" style={{ color: 'var(--red)', textAlign: 'center', marginTop: 12 }}>{err}</div>
+         : !agentReady ? <div className="small" role="alert" style={{ color: 'var(--orange)', textAlign: 'center', marginTop: 12 }}><b>{AGENT_LABEL[agent]}</b> <span>未連線；請先安裝或切換到其他 AI 導演。</span></div>
+-        : <div className="small faint" style={{ textAlign: 'center', marginTop: 12 }}><span>{en ? styleInfo.labelEn : styleInfo.label}</span> · <span>{QUALITY_INFO[quality].label}</span> <span>{estimate(quality)}</span> · <span>先拆解與企劃，你核准前不會開始生成</span> · <span>Ctrl+Enter 送出</span></div>}
++        : <div className="small faint" style={{ textAlign: 'center', marginTop: 12 }}><span>{en ? styleInfo.labelEn : styleInfo.label}</span> · <span>{QUALITY_INFO[quality].label}</span> <span>{estimate(quality, durationS)}</span> · <span>先拆解與企劃，你核准前不會開始生成</span> · <span>Ctrl+Enter 送出</span></div>}
+       <div className="suggest">{SUGGEST.map((x) => <button key={x} onClick={() => setBrief(x)}>{x}</button>)}</div>
+     </>
+   );
+diff --git a/app/web/src/Project.tsx b/app/web/src/Project.tsx
+index ea56870..ac27adc 100644
+--- a/app/web/src/Project.tsx
++++ b/app/web/src/Project.tsx
+@@ -507,7 +507,7 @@ const CHUNK: Record<string, [string, string]> = { queued: ['排隊中', ''], bui
+ const AT_LIMIT: [string, string] = ['到上限，先繼續', 'warn'];   // fast mode: round limit reached, production carried on
+ const PHASES: [NonNullable<PipelineState['phase']>, string, IconName][] = [['setup', '建置', 'layers'], ['cast', '角色關', 'user'], ['shots', '分段製作', 'film'], ['assemble', '組裝', 'play'], ['final', '最後評審', 'mag']];
+ function Pipeline({ s, file, onZoom }: { s: SnapshotView; file: FileUrl; onZoom: Zoom }) {
+-  const p: PipelineState = s.job.pipeline || {}, rv = s.cast?.review, chunks = Object.entries(p.chunks || {}), R: Partial<Rounds> = s.rounds?.values || {};
++  const p: PipelineState = s.job.pipeline || {}, rv = s.cast?.review, chunks = Object.entries(p.chunks || {}), R: Partial<Rounds> = s.rounds?.values || {}, turbo = s.quality === 'turbo';
+   const cur = PHASES.findIndex(([k]) => k === p.phase), allDone = s.job.stage === 'done';
+   const passed = chunks.filter(([, v]) => v.state === 'passed').length;
+   return (
+@@ -520,15 +520,15 @@ function Pipeline({ s, file, onZoom }: { s: SnapshotView; file: FileUrl; onZoom:
+ 
+       {(s.cast?.sheets || []).length > 0 && <>
+         <div className="row" style={{ marginTop: 22, marginBottom: 10 }}><div className="sub-h" style={{ margin: 0 }}>角色設定圖</div><span className="grow" />
+-          {p.cast?.state && <span className={`cap ${p.cast.pass ? 'ok' : p.cast.state === 'failed' ? 'bad' : p.cast.state === 'fixing' ? 'warn' : 'live'}`}>{p.cast.pass ? <><I n="check" s={2.4} />已通過</> : ({ reviewing: '審查中', fixing: '導演修正中', failed: '未通過' } as Record<string, string>)[p.cast.state] || p.cast.state}{p.cast.round > 1 ? ` · 第 ${p.cast.round} / ${R.castRounds} 輪` : ''}</span>}</div>
++          {p.cast?.state && <span className={`cap ${p.cast.pass ? 'ok' : p.cast.state === 'failed' ? 'bad' : p.cast.state === 'fixing' ? 'warn' : 'live'}`}>{p.cast.pass ? <>{p.cast.mode === 'turbo' ? '極速自檢' : <><I n="check" s={2.4} />已通過</>}</> : ({ reviewing: '審查中', fixing: '導演修正中', failed: '未通過' } as Record<string, string>)[p.cast.state] || p.cast.state}{p.cast.round > 1 ? ` · 第 ${p.cast.round} / ${R.castRounds} 輪` : ''}</span>}</div>
+         <div className="scroller">{(s.cast.sheets.filter((f) => /sheet/i.test(f.split('/').pop()!)).length ? s.cast.sheets.filter((f) => /sheet/i.test(f.split('/').pop()!)) : s.cast.sheets).map((f) => <img key={f} className="shot-img" src={file(f)} onClick={() => onZoom(file(f))} />)}</div>
+         {p.cast?.chars && <div className="chunks" style={{ marginTop: 12 }}>{Object.entries(p.cast.chars).map(([k, c]) => { const [t, cl] = c.acceptedAtLimit ? AT_LIMIT : CHUNK[c.state] || (c.state === 'waiting_shared' ? ['等導演改骨架', 'warn'] : [c.state, '']); return <div key={k} className={`chunk ${c.state}`}><div className="ch-h"><b style={{ fontSize: 15 }}>{(s.production?.characters || []).find((x) => x.id === k)?.name || k}</b><span className="grow" /><span className={`cap ${cl}`} style={{ height: 22, fontSize: 11.5 }}>{cl === 'live' && <span className="dot live" />}{t}</span></div>{c.round > 1 && <div className="tiny faint">第 {c.round} / {R.castRounds} 輪</div>}</div>; })}</div>}
+         {rv && !rv.pass && (rv.issues || []).length > 0 && <ul className="issues" onClick={(e) => (e.target as Element).closest('li')?.classList.toggle('open')}>{rv.issues!.map((x, i) => <li key={i}><span className="tagc">{x.character || '角色'}</span><span>{x.what && <b>{x.what}：</b>}{x.issue}{x.fix && <span className="faint"> → {x.fix}</span>}</span></li>)}</ul>}
+       </>}
+ 
+       {chunks.length > 0 && <>
+-        <div className="row" style={{ marginTop: 22, marginBottom: 10 }}><div className="sub-h" style={{ margin: 0 }}>分段</div><span className="grow" /><span className="small faint">{passed} / {chunks.length} 段通過 · 每段做完立刻由獨立審查員檢查</span></div>
+-        <div className="chunks">{chunks.map(([k, v]) => { const [t, c] = v.acceptedAtLimit ? AT_LIMIT : CHUNK[v.state] || [v.state, '']; return (
++        <div className="row" style={{ marginTop: 22, marginBottom: 10 }}><div className="sub-h" style={{ margin: 0 }}>分段</div><span className="grow" /><span className="small faint">{passed} / {chunks.length} 段通過 · {turbo ? '極速：每段由製作 agent 自檢，沒有獨立審查' : '每段做完立刻由獨立審查員檢查'}</span></div>
++        <div className="chunks">{chunks.map(([k, v]) => { const [t, c] = v.acceptedAtLimit ? AT_LIMIT : (v.selfReviewed && v.state === 'passed') ? ['自檢交件', 'warn'] as [string, string] : CHUNK[v.state] || [v.state, '']; return (
+           <div key={k} className={`chunk ${v.state}`}>
+             <div className="ch-h"><b>{k}</b><span className="grow" /><span className={`cap ${c}`} style={{ height: 22, fontSize: 11.5 }}>{c === 'live' && <span className="dot live" />}{t}</span></div>
+             <div className="small muted">{(v.shots || []).join(' · ')}</div>
+diff --git a/app/web/src/i18n.ts b/app/web/src/i18n.ts
+index 1a900fe..cf75c57 100644
+--- a/app/web/src/i18n.ts
++++ b/app/web/src/i18n.ts
+@@ -36,11 +36,13 @@ const EN: Record<string, string> = {
+   '先拆解與企劃，你核准前不會開始生成 · Ctrl+Enter 送出': 'Analysis and planning come first — nothing renders until you approve · Ctrl+Enter to send',
+   '先拆解與企劃，你核准前不會開始生成': 'Analysis and planning come first — nothing renders until you approve', 'Ctrl+Enter 送出': 'Ctrl+Enter to send',
+   // quality modes
+-  '到上限，先繼續': 'At the limit, carried on',   '（預估）': ' (estimate)', '快速': 'Fast', '標準': 'Standard', '精緻': 'Fine', '品質': 'Quality', '目前': 'current', '品質越高，檢查越細、時間越長': 'Higher quality: closer checks, more time',
++  '到上限，先繼續': 'At the limit, carried on',   '（預估）': ' (estimate)', '極速': 'Turbo', '快速': 'Fast', '標準': 'Standard', '精緻': 'Fine', '品質': 'Quality', '目前': 'current', '品質越高，檢查越細、時間越長': 'Higher quality: closer checks, more time',
++  '趕時間的草稿：3 鏡、720p、只自檢，沒有獨立審查': 'A draft when time is tight: 3 shots, 720p, self-check only, no independent review',
++  '極速自檢': 'Turbo self-check', '自檢交件': 'Self-checked', '極速：每段由製作 agent 自檢，沒有獨立審查': 'Turbo: each segment is self-checked by its builder; no independent review',
+   '先看方向：只修一眼看得出的硬傷，到上限就先交件': 'See the direction first: fixes only defects you notice at once, delivers at the round limit',
+   '大部分情況：高潮逐格檢查，其他鏡頭看連續影格': 'Most projects: climaxes checked frame by frame, other shots as motion strips',
+   '要交出去的成品：每個姿勢變化逐格檢查，高潮要贏參考片': 'A film to deliver: every pose change checked frame by frame, climaxes must beat the reference',
+-  '時間以 30 秒的片、核准企劃後計算；做到一半或做完都可以再換（做完升級會從這支片接著修）。': 'Times are for a 30 s film, counted from plan approval. You can switch mid-production or after (upgrading a finished film continues from it).',
++  '時間以這支片的長度、核准企劃後計算；做到一半或做完都可以再換（做完升級會從這支片接著修）。': 'Times are for this film’s length, counted from plan approval. You can switch mid-production or after (upgrading a finished film continues from it).',
+   '片已經做好：選更高的品質，會用新的標準重新評審，從這支片接著修。': 'The film is done: pick a higher quality and it goes back to the final review under the stricter bar, fixed from this film.',
+   '核准企劃後開始計時；時間依片長估計。': 'Timed from plan approval; estimated from the film length.',
+   '快速模式到了上限會先交件，把剩下的問題列出來；之後可以升級品質接著修。': 'In Fast mode a limit delivers the film and lists what is left; upgrade the quality later to fix it.',
+diff --git a/app/web/src/ui.tsx b/app/web/src/ui.tsx
+index f8584d7..79f7fac 100644
+--- a/app/web/src/ui.tsx
++++ b/app/web/src/ui.tsx
+@@ -175,6 +175,7 @@ export function RoundsEditor({ value = {}, defaults, min = 1, max = 10, onChange
+ 
+ // ---------- quality modes ----------
+ export const QUALITY_INFO: Record<Quality, { label: string; what: string }> = {
++  turbo: { label: '極速', what: '趕時間的草稿：3 鏡、720p、只自檢，沒有獨立審查' },
+   fast: { label: '快速', what: '先看方向：只修一眼看得出的硬傷，到上限就先交件' },
+   standard: { label: '標準', what: '大部分情況：高潮逐格檢查，其他鏡頭看連續影格' },
+   fine: { label: '精緻', what: '要交出去的成品：每個姿勢變化逐格檢查，高潮要贏參考片' },
+-- 
+2.54.0.windows.1
+
+
+From e54ddf517f7bed4bb5923367bd61148b17212ca8 Mon Sep 17 00:00:00 2001
+From: Lianhahaha <itsmecalcheese@gmail.com>
+Date: Thu, 3 Dec 2026 19:13:13 +0800
+Subject: [PATCH 22/23] docs: explain the Turbo draft lane and its trade-offs
+
+---
+ docs/FAST-LANE.md | 21 +++++++++++++++++++++
+ 1 file changed, 21 insertions(+)
+
+diff --git a/docs/FAST-LANE.md b/docs/FAST-LANE.md
+index 40facee..0a4edb0 100644
+--- a/docs/FAST-LANE.md
++++ b/docs/FAST-LANE.md
+@@ -57,3 +57,24 @@ Then restart ReelMimic. The full 30–60 s shape returns.
+ - A 45-minute agent turn cap is still the per-turn safety limit.
+ - If the cast sheet is fundamentally weak, one combined review will not fix it;
+   the shot review or final review will catch it later.
++
++## Turbo: the under-one-hour draft
++
++Fast still pays for independent review. When the deadline matters more than the
++last defects, pick **Turbo** instead:
++
++1. Three shots at 1280x720, one location, no style frames.
++2. No cast gate, no per-shot reviewer, no final critic.
++3. Each builder self-checks three stills and one 12fps strip, with a 60-tool-call
++   budget, then hands off.
++4. Setup, building and assembly are capped at 20 minutes per turn.
++5. The project view marks segments as **Self-checked**, not passed by review.
++
++The estimate is 25–35 minutes for a 10 s film **after plan approval**. Planning
++and the pre-cast character still happen before approval, so the wall clock from
++the first prompt is longer.
++
++This is a draft lane. A crane that reads as a paper plane, or a face that reads
++male, can ship. To fix a finished Turbo film, switch it to **Fast**: the final
++review runs on the delivered film and sends its must-fix items back to the
++builders.
+-- 
+2.54.0.windows.1
+
+
+From a7e4f694b5515db0580cba18e90c658e7b53f006 Mon Sep 17 00:00:00 2001
+From: Lianhahaha <itsmecalcheese@gmail.com>
+Date: Thu, 3 Dec 2026 19:13:29 +0800
+Subject: [PATCH 23/23] chore(release): 0.10.0
+
+---
+ app/package.json | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+
+diff --git a/app/package.json b/app/package.json
+index 4b3c956..e0c2b07 100644
+--- a/app/package.json
++++ b/app/package.json
+@@ -1,6 +1,6 @@
+ {
+   "name": "reelmimic",
+-  "version": "0.9.1",
++  "version": "0.10.0",
    "private": true,
    "type": "module",
    "scripts": {
