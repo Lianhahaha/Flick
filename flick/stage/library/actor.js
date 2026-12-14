@@ -195,7 +195,7 @@ function dress(rig, F, o) {
     }
     const mop = sculpt({ bones: { h: [null, 0, 0, 0] }, clay, detail: 72, blend: R * .07, material: paint(0xffffff, { vertex: true, rough: .52 }) }); head.add(mop); rig.mop = mop;
   }
-  if (o.beard) { const clay = []; for (let i = 0; i < 11; i++) { const a = lerp(-1.25, 1.25, i / 10); clay.push({ bone: 'h', a: [Math.sin(a) * R * .84, -R * .52 + Math.abs(a) * R * .22, Math.cos(a) * R * .66], b: [Math.sin(a) * R * .55, -R * (.92 + .22 * Math.cos(a)), Math.cos(a) * R * .74], r: R * .15, r2: R * .10, color: c.beard ?? hair }); } head.add(sculpt({ bones: { h: [null, 0, 0, 0] }, clay, detail: 50, blend: R * .05, material: paint(0xffffff, { vertex: true, rough: .9 }) })); }
+  if (o.beard) { const clay = []; for (let i = 0; i < 11; i++) { const a = lerp(-1.25, 1.25, i / 10); clay.push({ bone: 'h', a: [Math.sin(a) * R * .84, -R * .76 + Math.abs(a) * R * .42, Math.cos(a) * R * .66], b: [Math.sin(a) * R * .55, -R * (1.02 + .22 * Math.cos(a)), Math.cos(a) * R * .74], r: R * .15, r2: R * .10, color: c.beard ?? hair }); } head.add(sculpt({ bones: { h: [null, 0, 0, 0] }, clay, detail: 50, blend: R * .05, material: paint(0xffffff, { vertex: true, rough: .9 }) })); }
   if (o.moustache) for (const s of [-1, 1]) put2(new THREE.CapsuleGeometry(R * .075, R * .22, 8, 14), paint(c.beard ?? hair, { rough: .9 }), [s * R * .17, -R * .33, F.r[2] * .95], [0, s * .3, Math.PI / 2 - s * .32]);
   const wear = [].concat(o.wear || []), hat = paint(c.hat ?? 0xd9483b, { rough: .8 }), top = F.r[1];
   for (const w of wear) ({
@@ -235,7 +235,7 @@ function thing(o) {
   const flatTo = new THREE.Shape(), extrude = (s, depth, bevel = .05) => { const g = new THREE.ExtrudeGeometry(s, { depth: depth * 2 - bevel * 2, bevelSize: bevel, bevelThickness: bevel, bevelSegments: 6, curveSegments: 40 }); g.translate(0, 0, -depth + bevel); return put(hold, g, soft); };
   ({
     box: () => { put(hold, slab(a * 2, b * 2, d * 2, .07, 6), soft); F.flat = d + .002; }, phone: () => { put(hold, slab(a * 2, b * 2, d * 2, .06, 6), paint(0x1c1f2c, { rough: .3, metal: .3 })); put(hold, slab(a * 1.82, b * 1.86, .02, .01), paint(skin, { rough: .2, emissive: skin, glow: .55 }), [0, 0, d]); F.flat = d + .014; },
-    disc: () => { put(hold, new THREE.CylinderGeometry(a, a * .96, b * 2, 64), soft); put(hold, new THREE.TorusGeometry(a * .985, b * .32, 14, 64), paint(c.trim ?? tint(skin, .45), { rough: .5 }), [0, -b * .35, 0], [Math.PI / 2, 0, 0]); put(hold, new THREE.CylinderGeometry(a * .42, a * .46, b * .5, 40), paint(c.trim ?? tint(skin, .7), { rough: .4 }), [0, b * 1.1, -a * .1]); F.r = [a * 1.0, b * 2.4, a]; F.R = b * 1.35; F.at = [0, by + b * .28, 0]; },
+    disc: () => { put(hold, new THREE.CylinderGeometry(a, a * .96, b * 2, 64), soft); put(hold, new THREE.TorusGeometry(a * .985, b * .32, 14, 64), paint(c.trim ?? tint(skin, .45), { rough: .5 }), [0, -b * .62, 0], [Math.PI / 2, 0, 0]); put(hold, new THREE.CylinderGeometry(a * .42, a * .46, b * .5, 40), paint(c.trim ?? tint(skin, .7), { rough: .4 }), [0, b * 1.1, -a * .1]); F.r = [a * 1.0, b * 2.4, a]; F.R = b * 1.35; F.at = [0, by + b * .42, 0]; o = { eyeY: .22, mouthY: .34, mouthSize: .9, ...o }; },
     capsule: () => put(hold, new THREE.CapsuleGeometry(a, (b - a) * 2, 16, 48), soft), egg: () => { const m = put(hold, new THREE.SphereGeometry(1, 56, 40), soft); m.scale.set(a, b, d); },
     drop: () => blob([{ a: [0, -b * .18, 0], r: a * .95 }, { a: [0, b * .2, 0], b: [0, b * 1.15, 0], r: a * .6, r2: .03 }]),
     star: () => { for (let i = 0; i < 10; i++) { const q = i / 10 * TAU + Math.PI / 2, r = i % 2 ? a * .62 : a * 1.12; flatTo[i ? 'lineTo' : 'moveTo'](Math.cos(q) * r, Math.sin(q) * r); } flatTo.closePath(); extrude(flatTo, d * .62, .07); F.flat = d * .62 + .004; F.R = a * .62; },
@@ -291,18 +291,20 @@ function finish(rig, o) {
     if (lie) { rig.rotation.order = 'YXZ'; rig.rotation.x = -Math.PI / 2 * lie; rig.position.y += P.torso * k * .9 * lie; }
     const hips = rig.bone.hips; if (P.hip > .12 && !lie) { hipY = -(breath * .25 + bounce * .4 + P.hip * crouch + bob) ; if (sit) hipY = lerp(hipY, (seat ?? P.hip * .56 * k) / k - P.hip + P.torso * .55, sit); hips.position.y += hipY; hips.position.x += weightShift; }
     hips.rotation.set(w * .04, Math.sin(gait) * .10 * w, weightShift * 2.2);
-    rig.bone.chest.rotation.set(back + breath * .8 + shiver, noise(t * .3, seed + 5) * .05 * L - Math.sin(gait) * .16 * w, -weightShift * 1.5 + shiver);
+    if (P.low) back *= .25; rig.bone.chest.rotation.set(back + breath * .8 + shiver, noise(t * .3, seed + 5) * .05 * L - Math.sin(gait) * .16 * w, -weightShift * 1.5 + shiver);
     // The head goes most of the way to what it looks at; the eyes get there first and cover the rest.
     let gx = 0, gy = 0; rig.updateMatrixWorld(true);
     if (gaze) { const eyes = rig.face.getWorldPosition(v1), dx = gaze[0] - eyes.x, dy = gaze[1] - eyes.y, dz = gaze[2] - eyes.z, yaw = Math.atan2(dx, dz) - facing - turn, pitch = Math.atan2(dy, Math.hypot(dx, dz)); gx = Math.atan2(Math.sin(yaw), Math.cos(yaw)); gy = pitch; if (Math.abs(gx) > 2.0) gx = Math.sign(gx) * 1.2; }
     const thingy = P.kind === 'thing', hx = clamp(gx, -1.25, 1.25) * (thingy ? .35 : .62), hy = clamp(gy, -.8, .8) * (thingy ? .25 : .55), small = noise(t * .55, seed + 9) * .035 * L;
-    rig.bone.head.rotation.set((head[0] - hy - back * (thingy ? .2 : .72)) * (thingy ? .5 : 1) + (talking ? Math.sin(t * 5.3 + seed) * .030 * L * talking : 0), hx + small + head[1], head[2] * (seed % 2 ? 1 : -1) * (thingy ? .7 : 1) + noise(t * .42, seed + 7) * .025 + shiver, 'YXZ');
+    rig.bone.head.rotation.set((head[0] - hy - back * (thingy ? .2 : .72)) * (thingy ? .5 : 1) + (talking ? Math.sin(t * 5.3 + seed) * .030 * L * talking : 0), hx + small + head[1], (head[2] * (seed % 2 ? 1 : -1) * (thingy ? .7 : 1) + noise(t * .42, seed + 7) * .025) * (P.low ? .25 : 1) + shiver, 'YXZ'); if (P.low) rig.bone.head.rotation.x *= .25;
     if (thingy) { const q = squash + Math.sin(t * 2.4 + seed) * .012 * L + hop * .06 + (w ? Math.abs(Math.sin(gait)) * .03 * w : 0) + (mouth?.open || 0) * .02; rig.hold?.scale.set(1 - q * .5, 1 + q, 1 - q * .5); }
     const dart = Math.floor(t * 1.1 + seed), jump = [noise(dart, seed) * .05 * L, noise(dart, seed + 2) * .03 * L]; rig.express(f, { t, seed, shut, mouth: mouth || { open: 0, shape: 'X' }, gaze: [Math.tan(clamp(gx - hx, -.6, .6)) + jump[0], Math.tan(clamp(gy - hy, -.5, .5)) + jump[1]] });
     for (const n of ['L', 'R']) { const e = rig.bone['ear' + n]; if (e) e.rotation.set(noise(t * .9, seed + 11) * .05 + f.chest * .5, 0, (n === 'L' ? 1 : -1) * ((f.tilt > .4 || f.smile < -.4 ? .42 : 0) + Math.max(0, Math.sin(t * .7 + seed) - .985) * 14)); }
     if (rig.bone.tail) rig.bone.tail.rotation.set(0, Math.sin(t * (2 + 3.5 * Math.max(0, f.smile))) * (.16 + .34 * Math.max(0, f.smile)), 0);
     for (const n of ['L', 'R']) { const s = n === 'L' ? -1 : 1; rig.bone['arm' + n].position.y += shrug * P.R * .20 + breath * .12; rig.bone['arm' + n].rotation.set(Math.sin(gait + (s > 0 ? 0 : Math.PI)) * .55 * w + noise(t * .5, seed + s) * .03, 0, -s * (P.kind === 'person' || P.kind === 'robot' ? .14 : .12)); rig.bone['fore' + n].rotation.set(-.18 - .30 * w, 0, 0); }
 
+    // A hand sent further than the arm is long takes the body with it.
+    for (const g of gestures) if (g.target && rig.hands) { const b = rig.bone['arm' + (g.left ? 'L' : 'R')].getWorldPosition(v1), far = b.distanceTo(v2.set(...g.target)) / (P.A * k) - .96; if (far > 0) { const more = Math.min(.85, far * 1.1) * g.w; rig.bone.chest.rotation.x += more; rig.bone.head.rotation.x -= more * .5; } }
     // Feet first: they stay where they are planted and the knees work out the rest.
     if (P.legs !== false) for (const n of ['L', 'R']) {
       const s = n === 'L' ? -1 : 1, sole = rest['foot' + n]; let x = sole.x, y = sole.y, z = sole.z, roll = 0;
