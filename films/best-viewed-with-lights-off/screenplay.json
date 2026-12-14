@@ -1,0 +1,244 @@
+{
+  "title": "Best Viewed With Lights Off",
+  "logline": "A museum robot guard who never lets his flashlight go dark is left in total darkness, and finds the one exhibit he has guarded for years without ever seeing it.",
+  "turn": "The blank ceiling he sweeps every night is a glow-in-the-dark star mural that only appears when every light dies. It is planted in shot one, where his beam lands on a brass plaque that reads 'NIGHT SKY: best viewed with lights off' and he walks past it.",
+  "format": "story",
+  "aspect": "9:16",
+  "fps": 24,
+  "look": "storybook3d",
+  "key": "D",
+  "characters": {
+    "bolt": {
+      "name": "Bolt",
+      "role": "A boxy night guard robot with big round lens eyes and a chest flashlight. He calls it vigilance. It is fear.",
+      "voice": {
+        "ref": "am_michael",
+        "pitch": -1,
+        "speed": 1.05
+      }
+    },
+    "mouse": {
+      "name": "Pip",
+      "role": "A museum mouse who knows what the dark is good for.",
+      "voice": {
+        "ref": "bf_emma",
+        "pitch": 4,
+        "speed": 1.1
+      }
+    }
+  },
+  "shots": [
+    {
+      "id": "patrol",
+      "mood": "mischief",
+      "intensity": 0.4,
+      "intent": "Hook, the rule, and the plant hidden in a joke.",
+      "action": "Dark museum hall. Click: Bolt's chest flashlight snaps on, a hard white circle. The beam sweeps across a blank domed ceiling, then down onto a small brass plaque reading 'NIGHT SKY: best viewed with lights off.' Bolt doesn't read it and rolls past.",
+      "beats": [
+        {
+          "mark": "flashlight_on"
+        },
+        {
+          "line": {
+            "id": "l01",
+            "speaker": "bolt",
+            "text": "Eight years. Light on every second.",
+            "emotion": "deadpan",
+            "after": 0.2
+          }
+        },
+        {
+          "mark": "beam_on_plaque"
+        },
+        {
+          "line": {
+            "id": "l02",
+            "speaker": "bolt",
+            "text": "Nothing gets past a guard who never blinks.",
+            "emotion": "amused",
+            "after": 0.3
+          }
+        }
+      ]
+    },
+    {
+      "id": "mouse",
+      "mood": "action",
+      "intensity": 0.5,
+      "intent": "Trouble he can fight.",
+      "action": "A tiny mouse darts across the floor through the beam. Bolt spins and pins it in the light. The mouse squints, unimpressed.",
+      "beats": [
+        {
+          "mark": "mouse_dart"
+        },
+        {
+          "line": {
+            "id": "l03",
+            "speaker": "bolt",
+            "text": "Halt! Intruder!",
+            "emotion": "anger",
+            "after": 0.2
+          }
+        },
+        {
+          "line": {
+            "id": "l04",
+            "speaker": "mouse",
+            "text": "You'd see more with that off.",
+            "emotion": "deadpan",
+            "after": 0.3
+          }
+        }
+      ]
+    },
+    {
+      "id": "blackout",
+      "mood": "dread",
+      "intensity": 0.85,
+      "intent": "Trouble he can't fight, then being left alone.",
+      "action": "The ceiling lamps die with a thunk. Bolt's flashlight flickers, browns out, and goes black. Only his two lens eyes remain, wide and trembling. The mouse's footsteps patter away.",
+      "beats": [
+        {
+          "mark": "power_cut"
+        },
+        {
+          "line": {
+            "id": "l05",
+            "speaker": "bolt",
+            "text": "No no no. Stay on. Please.",
+            "emotion": "fear",
+            "after": 0.1
+          }
+        },
+        {
+          "mark": "flashlight_dies"
+        },
+        {
+          "line": {
+            "id": "l06",
+            "speaker": "bolt",
+            "text": "Pip? [gasp] Pip?",
+            "emotion": "whisper",
+            "after": 0.2
+          }
+        },
+        {
+          "hold": 1.2
+        }
+      ]
+    },
+    {
+      "id": "stars",
+      "mood": "wonder",
+      "intensity": 1.0,
+      "intent": "The turn. The circle of light on the blank ceiling comes back as a thousand stars.",
+      "action": "Slowly, the domed ceiling begins to glow: a painted galaxy, constellations, a soft green-blue river of stars, filling the hall. Bolt's lens eyes reflect it. The mouse sits on his shoulder.",
+      "beats": [
+        {
+          "mark": "stars_fade_in"
+        },
+        {
+          "hold": 2.0
+        },
+        {
+          "line": {
+            "id": "l07",
+            "speaker": "bolt",
+            "text": "That was there? The whole time?",
+            "emotion": "awe",
+            "after": 0.3
+          }
+        },
+        {
+          "line": {
+            "id": "l08",
+            "speaker": "mouse",
+            "text": "Every night.",
+            "emotion": "tender",
+            "after": 0.6
+          }
+        }
+      ]
+    },
+    {
+      "id": "button",
+      "mood": "hope",
+      "intensity": 0.3,
+      "intent": "The rule breaks by choice, and the button loops to the first click.",
+      "action": "Power hums back. The flashlight flickers on in his chest. Bolt looks at it, then reaches up and clicks it off himself. Darkness. Stars.",
+      "beats": [
+        {
+          "mark": "power_returns"
+        },
+        {
+          "mark": "bolt_clicks_off"
+        },
+        {
+          "line": {
+            "id": "l09",
+            "speaker": "bolt",
+            "text": "Five more minutes.",
+            "emotion": "whisper",
+            "after": 0.5
+          }
+        }
+      ]
+    }
+  ],
+  "sfx": [
+    {
+      "at": "flashlight_on",
+      "sound": "pop",
+      "gain": -6,
+      "pan": 0.0
+    },
+    {
+      "at": "mouse_dart",
+      "sound": "rustle",
+      "gain": -10,
+      "pan": 0.4
+    },
+    {
+      "at": "power_cut",
+      "sound": "sub_drop",
+      "gain": -4,
+      "pan": 0.0
+    },
+    {
+      "at": "flashlight_dies",
+      "sound": "thump_soft",
+      "gain": -8,
+      "pan": 0.0
+    },
+    {
+      "at": "blackout",
+      "sound": "heartbeat",
+      "gain": -12,
+      "pan": 0.0
+    },
+    {
+      "at": "stars_fade_in",
+      "sound": "shimmer",
+      "gain": -6,
+      "pan": 0.0
+    },
+    {
+      "at": "power_returns",
+      "sound": "riser",
+      "gain": -14,
+      "pan": 0.0
+    },
+    {
+      "at": "bolt_clicks_off",
+      "sound": "pop",
+      "gain": -8,
+      "pan": 0.0
+    },
+    {
+      "at": "l09",
+      "sound": "chime",
+      "gain": -16,
+      "pan": 0.0
+    }
+  ]
+}

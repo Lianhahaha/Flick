@@ -1,0 +1,363 @@
+{
+  "title": "Spoiler Alert",
+  "logline": "A smug brain takes credit for ruining every tickle you give yourself, until a slow robot catches it out and shows that its \"spoiler\" is how you know which moves are yours.",
+  "turn": "The brain treats spoiling tickles as a petty party trick. Then it turns out the same prediction is how you tell your own actions from someone else's. In some people with schizophrenia that check fails, and they can tickle themselves. It is planted in shot two ('Your hand sends me the plan first') and in the CANCELLED stamp, which reads as a joke until the stamp misses.",
+  "format": "explainer",
+  "aspect": "9:16",
+  "fps": 24,
+  "look": "storybook3d",
+  "key": "D",
+  "characters": {
+    "brain": {
+      "name": "Cortex",
+      "role": "Host. A pink brain in a tiny bow tie on a theatre stage, smug about knowing everything first. It hides that its spoiling is what keeps you feeling like you.",
+      "voice": {
+        "ref": "bm_fable",
+        "pitch": -1,
+        "speed": 1.05
+      }
+    },
+    "kid": {
+      "name": "Theo",
+      "role": "Nine years old, in a striped pyjama top. He is determined to make himself laugh, and he doesn't know the brain on stage is his.",
+      "voice": {
+        "ref": "af_bella",
+        "pitch": 4,
+        "speed": 1.0
+      }
+    },
+    "robot": {
+      "name": "Arm",
+      "role": "A boxy lab robot with one long arm and a feather taped to the end. It never speaks and is always slightly late.",
+      "voice": {
+        "ref": "am_michael",
+        "pitch": -2,
+        "speed": 0.9
+      }
+    }
+  },
+  "shots": [
+    {
+      "id": "hook_stamp",
+      "mood": "mischief",
+      "intensity": 0.7,
+      "intent": "Break the expectation in the first second: the villain introduces himself and owns the crime.",
+      "action": "Spotlight on a bare theatre stage. Cortex the brain stands at a podium holding a big rubber stamp. He thumps it on a card, and red letters read CANCELLED. Then he looks straight down the lens.",
+      "beats": [
+        {
+          "mark": "stamp_down"
+        },
+        {
+          "line": {
+            "id": "l01",
+            "speaker": "brain",
+            "text": "You can't tickle yourself. That's me. I ruin it.",
+            "emotion": "deadpan",
+            "after": 0.3
+          }
+        }
+      ]
+    },
+    {
+      "id": "stakes_armpit",
+      "mood": "mischief",
+      "intensity": 0.5,
+      "intent": "Stakes in the body: the viewer has tried this. Also plants the idea that the brain gets the plan first.",
+      "action": "Theo walks on stage and wiggles his fingers into his own armpit, as hard as he can. His face stays completely flat. Above Cortex's head, a thought bubble shows a small sketch of Theo's hand arriving before the real hand does.",
+      "beats": [
+        {
+          "mark": "fingers_in"
+        },
+        {
+          "hold": 0.5
+        },
+        {
+          "line": {
+            "id": "l02",
+            "speaker": "kid",
+            "text": "Nothing.",
+            "emotion": "resigned",
+            "after": 0.2
+          }
+        },
+        {
+          "mark": "plan_bubble"
+        },
+        {
+          "line": {
+            "id": "l03",
+            "speaker": "brain",
+            "text": "Your hand sends me the plan first.",
+            "emotion": "amused",
+            "after": 0.3
+          }
+        }
+      ]
+    },
+    {
+      "id": "because_cerebellum",
+      "mood": "wonder",
+      "intensity": 0.5,
+      "intent": "Because: show the prediction cancelling the touch, as a diagram.",
+      "action": "Diagram overlay. A glowing arrow runs from Theo's hand up to the back of Cortex, where a small lobe lights up, labelled CEREBELLUM: PREDICTS. A second arrow brings the real touch back up. The two arrows meet and cancel, a volume dial labelled TICKLE spins down to 1, and the CANCELLED stamp comes down again.",
+      "beats": [
+        {
+          "mark": "arrow_up"
+        },
+        {
+          "line": {
+            "id": "l04",
+            "speaker": "brain",
+            "text": "My cerebellum guesses the touch. Then I turn it down.",
+            "emotion": "neutral",
+            "after": 0.2
+          }
+        },
+        {
+          "mark": "dial_down"
+        },
+        {
+          "mark": "stamp_again"
+        }
+      ]
+    },
+    {
+      "id": "but_robot",
+      "mood": "triumph",
+      "intensity": 0.85,
+      "intent": "But: a small delay beats the prediction. The image of the stamp comes back, and this time it misses.",
+      "action": "Arm the robot rolls in. Theo pushes its joystick, and a beat later the feather reaches his own palm. An on-screen timer reads 0.1\u20130.3 s. Cortex slams the stamp down, but it lands on empty card after the feather has already touched. Theo doubles over laughing.",
+      "beats": [
+        {
+          "mark": "joystick_push"
+        },
+        {
+          "mark": "timer_on"
+        },
+        {
+          "hold": 0.3
+        },
+        {
+          "mark": "feather_touch"
+        },
+        {
+          "line": {
+            "id": "l05",
+            "speaker": "kid",
+            "text": "[laugh] It works!",
+            "emotion": "joy",
+            "after": 0.2
+          }
+        },
+        {
+          "mark": "stamp_misses"
+        },
+        {
+          "line": {
+            "id": "l06",
+            "speaker": "brain",
+            "text": "A tenth of a second late, and I've got nothing.",
+            "emotion": "anger",
+            "after": 0.4
+          }
+        }
+      ]
+    },
+    {
+      "id": "flip_whose_hand",
+      "mood": "longing",
+      "intensity": 0.9,
+      "intent": "The flip: the spoiler is how you know a move is yours. Plays quietly after the comedy.",
+      "action": "The stage lights drop to a single cool beam. Cortex puts the stamp down slowly. Theo's hand in silhouette, and beside it a second silhouette of a hand with no owner. The two shadows drift together until you can't tell which hand is which.",
+      "beats": [
+        {
+          "mark": "lights_drop"
+        },
+        {
+          "hold": 0.8
+        },
+        {
+          "line": {
+            "id": "l07",
+            "speaker": "brain",
+            "text": "But that stamp is how you know your hand is yours.",
+            "emotion": "tender",
+            "after": 0.4
+          }
+        },
+        {
+          "mark": "shadows_merge"
+        },
+        {
+          "line": {
+            "id": "l08",
+            "speaker": "brain",
+            "text": "Some people with schizophrenia can tickle themselves. Their own moves can feel like someone else's.",
+            "emotion": "whisper",
+            "after": 0.2
+          }
+        },
+        {
+          "hold": 2.0
+        }
+      ]
+    },
+    {
+      "id": "button_loop",
+      "mood": "mischief",
+      "intensity": 0.4,
+      "intent": "Button: lighter than the flip, and it cuts back to the opening stamp.",
+      "action": "The lights snap back on. Theo creeps up behind Cortex with his fingers wiggling, aiming for the brain. Without turning round, Cortex raises the stamp. Theo freezes, then looks from Cortex to his own head. Cut back to the first frame.",
+      "beats": [
+        {
+          "mark": "lights_up"
+        },
+        {
+          "mark": "kid_sneaks"
+        },
+        {
+          "line": {
+            "id": "l09",
+            "speaker": "brain",
+            "text": "Nice try. I'm your brain.",
+            "emotion": "deadpan",
+            "after": 0.1
+          }
+        },
+        {
+          "mark": "stamp_raised"
+        }
+      ]
+    }
+  ],
+  "sfx": [
+    {
+      "at": "stamp_down",
+      "sound": "thump_soft",
+      "gain": -4,
+      "pan": 0.0
+    },
+    {
+      "at": "fingers_in",
+      "sound": "rustle",
+      "gain": -10,
+      "pan": -0.2
+    },
+    {
+      "at": "plan_bubble",
+      "sound": "pop",
+      "gain": -10,
+      "pan": 0.3
+    },
+    {
+      "at": "arrow_up",
+      "sound": "whoosh",
+      "gain": -9,
+      "pan": 0.0
+    },
+    {
+      "at": "dial_down",
+      "sound": "creak_soft",
+      "gain": -12,
+      "pan": 0.2
+    },
+    {
+      "at": "stamp_again",
+      "sound": "thump_soft",
+      "gain": -6,
+      "pan": 0.0
+    },
+    {
+      "at": "joystick_push",
+      "sound": "creak",
+      "gain": -10,
+      "pan": -0.3
+    },
+    {
+      "at": "timer_on",
+      "sound": "chime",
+      "gain": -12,
+      "pan": 0.3
+    },
+    {
+      "at": "feather_touch",
+      "sound": "shimmer",
+      "gain": -8,
+      "pan": 0.0
+    },
+    {
+      "at": "stamp_misses",
+      "sound": "impact",
+      "gain": -5,
+      "pan": 0.0
+    },
+    {
+      "at": "lights_drop",
+      "sound": "sub_drop",
+      "gain": -8,
+      "pan": 0.0
+    },
+    {
+      "at": "flip_whose_hand",
+      "sound": "heartbeat",
+      "gain": -16,
+      "pan": 0.0
+    },
+    {
+      "at": "shadows_merge",
+      "sound": "wind",
+      "gain": -18,
+      "pan": 0.0
+    },
+    {
+      "at": "lights_up",
+      "sound": "pop",
+      "gain": -8,
+      "pan": 0.0
+    },
+    {
+      "at": "kid_sneaks",
+      "sound": "step",
+      "gain": -12,
+      "pan": -0.4
+    },
+    {
+      "at": "stamp_raised",
+      "sound": "whoosh",
+      "gain": -10,
+      "pan": 0.0
+    }
+  ],
+  "sources": [
+    {
+      "claim": "You can't tickle yourself. That's me. I ruin it.",
+      "url": "https://link.springer.com/article/10.1038/2870",
+      "name": "Blakemore, Wolpert & Frith, Nature Neuroscience, 1998"
+    },
+    {
+      "claim": "Your hand sends me the plan first.",
+      "url": "https://link.springer.com/article/10.1038/2870",
+      "name": "Blakemore, Wolpert & Frith, Nature Neuroscience, 1998"
+    },
+    {
+      "claim": "My cerebellum guesses the touch. Then I turn it down.",
+      "url": "https://www.scientificamerican.com/article/why-cant-a-person-tickle/",
+      "name": "Scientific American (on Blakemore et al.)"
+    },
+    {
+      "claim": "Delay it a tenth of a second or so. I miss. (on-screen: 0.1\u20130.3 s)",
+      "url": "https://theconversation.com/why-we-cant-tickle-ourselves-59698",
+      "name": "Buehner, The Conversation, 2016 (on Blakemore, Frith & Wolpert, J Cogn Neurosci, 1999)"
+    },
+    {
+      "claim": "Some people with schizophrenia can tickle themselves. No delay needed.",
+      "url": "https://discovery-pp.ucl.ac.uk/id/eprint/4734",
+      "name": "Blakemore, Smith, Steel, Johnstone & Frith, Psychological Medicine, 2000"
+    },
+    {
+      "claim": "For them, a move can feel like someone else's.",
+      "url": "https://bps.org.uk/research-digest/people-schizophrenia-traits-can-tickle-themselves-whereas-most-people-cant",
+      "name": "British Psychological Society Research Digest"
+    }
+  ]
+}

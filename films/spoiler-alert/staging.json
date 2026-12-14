@@ -1,0 +1,1044 @@
+{
+ "accent": "#ffd66b",
+ "cast": {
+  "brain": {
+   "kind": "thing",
+   "shape": "brain",
+   "legs": true,
+   "arms": true,
+   "height": 0.95,
+   "colors": {
+    "body": "#f2a0b5",
+    "eyes": "#2b1b2e",
+    "limbs": "#d9748f",
+    "trim": "#1d2b5c"
+   }
+  },
+  "kid": {
+   "kind": "person",
+   "age": "child",
+   "hair": "curly",
+   "height": 1.1,
+   "colors": {
+    "skin": "#c98a5e",
+    "hair": "#3a2416",
+    "top": "#5b9bd5",
+    "bottom": "#2f4a7a",
+    "shoes": "#f4f4f4",
+    "eyes": "#2a1a10"
+   }
+  },
+  "robot": {
+   "kind": "robot",
+   "height": 1.25,
+   "colors": {
+    "body": "#e6dcc6",
+    "trim": "#ff8a3d",
+    "glow": "#57f0c8"
+   }
+  }
+ },
+ "sets": {
+  "theatre": {
+   "kind": "stage",
+   "light": "night",
+   "colors": {
+    "floor": "#6b3e26",
+    "curtain": "#9c1f2e"
+   },
+   "props": [
+    {
+     "id": "podium",
+     "kind": "desk",
+     "at": [
+      1.0,
+      -0.4
+     ],
+     "turn": 90,
+     "height": 0.75,
+     "color": "#3b2a4a"
+    },
+    {
+     "id": "card",
+     "kind": "letter",
+     "at": [
+      1.0,
+      0.76,
+      -0.4
+     ],
+     "color": "#f5efe1"
+    },
+    {
+     "id": "stamp",
+     "kind": "box",
+     "at": [
+      0.9,
+      0.76,
+      -0.25
+     ],
+     "height": 0.16,
+     "color": "#c4302b",
+     "color2": "#2b1b10"
+    },
+    {
+     "id": "feather",
+     "kind": "star",
+     "at": [
+      1.5,
+      0.9,
+      0.6
+     ],
+     "height": 0.18,
+     "color": "#fff3c4",
+     "show": false
+    },
+    {
+     "id": "sign",
+     "kind": "sign",
+     "at": [
+      -1.6,
+      -1.2
+     ],
+     "turn": 15,
+     "text": "CORTEX \u00b7 LIVE",
+     "color": "#ffd66b"
+    },
+    {
+     "id": "spot",
+     "kind": "lamp",
+     "at": [
+      1.8,
+      -1.3
+     ],
+     "height": 1.9,
+     "color": "#2b2b2b"
+    },
+    {
+     "id": "stool",
+     "kind": "stool",
+     "at": [
+      -1.4,
+      -1.0
+     ],
+     "color": "#7a4b2a"
+    },
+    {
+     "id": "clock",
+     "kind": "clock",
+     "at": [
+      -0.8,
+      1.8,
+      -1.5
+     ],
+     "color": "#ffd66b"
+    },
+    {
+     "id": "arrow1",
+     "kind": "arrow",
+     "at": [
+      -0.8,
+      1.0,
+      0.3
+     ],
+     "height": 0.35,
+     "color": "#57f0c8",
+     "show": false
+    },
+    {
+     "id": "arrow2",
+     "kind": "arrow",
+     "at": [
+      0.0,
+      1.0,
+      -0.6
+     ],
+     "height": 0.35,
+     "color": "#ff8a3d",
+     "show": false
+    }
+   ]
+  }
+ },
+ "shots": {
+  "hook_stamp": {
+   "set": "theatre",
+   "light": "night",
+   "actors": {
+    "brain": [
+     {
+      "pos": [
+       0.0,
+       -0.7
+      ],
+      "face": 30,
+      "look": "card",
+      "mood": "amused",
+      "do": {
+       "name": "hold_up",
+       "left": true,
+       "hold": true
+      }
+     },
+     {
+      "at": "stamp_down",
+      "do": {
+       "name": "punch",
+       "left": true
+      }
+     },
+     {
+      "at": "l01-0.2",
+      "face": "camera",
+      "look": "camera",
+      "mood": "deadpan"
+     },
+     {
+      "at": "l01+2.6",
+      "do": "shrug"
+     }
+    ]
+   },
+   "props": {
+    "stamp": [
+     {
+      "held": "brain.left"
+     },
+     {
+      "at": "stamp_down",
+      "do": "bounce"
+     }
+    ],
+    "card": {
+     "at": "stamp_down",
+     "do": "shake"
+    }
+   },
+   "camera": [
+    {
+     "on": "brain",
+     "size": "close",
+     "angle": 30,
+     "height": "low",
+     "move": "push",
+     "amount": 0.3
+    },
+    {
+     "at": "stamp_down",
+     "on": "card",
+     "size": "insert",
+     "angle": -20,
+     "height": "high",
+     "shake": 1
+    },
+    {
+     "at": "l01+1.2",
+     "on": "brain",
+     "size": "face",
+     "angle": 0,
+     "height": "eye",
+     "move": "push",
+     "amount": 0.2
+    },
+    {
+     "at": "l01+2.6",
+     "on": "brain",
+     "size": "medium",
+     "angle": -25,
+     "height": "low"
+    }
+   ],
+   "graphics": [
+    {
+     "kind": "stamp",
+     "text": "CANCELLED",
+     "color": "#d8262b",
+     "at": "stamp_down",
+     "until": "l01+1.2"
+    },
+    {
+     "kind": "source",
+     "text": "Blakemore, Wolpert & Frith, Nature Neuroscience, 1998",
+     "at": "l01",
+     "until": "end"
+    }
+   ]
+  },
+  "stakes_armpit": {
+   "set": "theatre",
+   "light": "studio",
+   "actors": {
+    "brain": [
+     {
+      "pos": [
+       0.0,
+       -0.7
+      ],
+      "face": -20,
+      "look": "kid",
+      "mood": "amused"
+     },
+     {
+      "at": "plan_bubble",
+      "look": "camera"
+     },
+     {
+      "at": "l03+0.6",
+      "do": "point_up"
+     }
+    ],
+    "kid": [
+     {
+      "pos": [
+       -2.0,
+       0.4
+      ],
+      "walk": [
+       -0.9,
+       0.3
+      ],
+      "over": 1.1,
+      "face": "right",
+      "mood": "hope"
+     },
+     {
+      "at": "fingers_in",
+      "face": 20,
+      "do": {
+       "name": "crossed",
+       "hold": true
+      },
+      "look": "camera",
+      "mood": "deadpan"
+     },
+     {
+      "at": "l02",
+      "mood": "resigned",
+      "do": "slump"
+     },
+     {
+      "at": "l03",
+      "look": "brain"
+     }
+    ]
+   },
+   "props": {
+    "stamp": {
+     "held": "brain.left"
+    }
+   },
+   "camera": [
+    {
+     "on": "kid",
+     "size": "medium",
+     "angle": -30,
+     "height": "eye",
+     "move": "drift",
+     "amount": 0.2
+    },
+    {
+     "at": "fingers_in",
+     "on": "kid",
+     "size": "close",
+     "angle": 15,
+     "height": "eye",
+     "move": "push",
+     "amount": 0.15
+    },
+    {
+     "at": "l03",
+     "on": [
+      "kid",
+      "brain"
+     ],
+     "size": "medium",
+     "angle": 20,
+     "height": "eye"
+    },
+    {
+     "at": "l03+1.4",
+     "on": "brain",
+     "size": "close",
+     "angle": -15,
+     "height": "low",
+     "move": "push",
+     "amount": 0.2
+    }
+   ],
+   "graphics": [
+    {
+     "kind": "bubble",
+     "text": "\u270b arriving in 0.2 s\u2026",
+     "on": "brain",
+     "at": "plan_bubble",
+     "until": "end"
+    },
+    {
+     "kind": "source",
+     "text": "Blakemore, Wolpert & Frith, Nature Neuroscience, 1998",
+     "at": "l03",
+     "until": "end"
+    }
+   ]
+  },
+  "because_cerebellum": {
+   "set": "theatre",
+   "light": "night",
+   "actors": {
+    "brain": [
+     {
+      "pos": [
+       0.0,
+       -0.7
+      ],
+      "face": -15,
+      "look": "arrow1",
+      "mood": "wonder"
+     },
+     {
+      "at": "l04",
+      "look": "camera",
+      "do": "point_up"
+     },
+     {
+      "at": "dial_down",
+      "do": "nod",
+      "mood": "amused",
+      "face": 30
+     },
+     {
+      "at": "stamp_again",
+      "do": {
+       "name": "punch",
+       "left": true
+      }
+     }
+    ],
+    "kid": {
+     "pos": [
+      -0.9,
+      0.3
+     ],
+     "face": 20,
+     "do": {
+      "name": "crossed",
+      "hold": true
+     },
+     "mood": "deadpan",
+     "look": "brain"
+    }
+   },
+   "props": {
+    "stamp": [
+     {
+      "held": "brain.left"
+     },
+     {
+      "at": "stamp_again",
+      "do": "bounce"
+     }
+    ],
+    "arrow1": [
+     {
+      "at": "arrow_up",
+      "show": true,
+      "pos": [
+       -0.8,
+       1.0,
+       0.3
+      ],
+      "turn": 30,
+      "move": [
+       -0.1,
+       1.0,
+       -0.6
+      ],
+      "over": 1.3,
+      "do": "glow"
+     },
+     {
+      "at": "dial_down",
+      "do": "pop"
+     },
+     {
+      "at": "dial_down+0.3",
+      "show": false
+     }
+    ],
+    "arrow2": [
+     {
+      "at": "l04+1.5",
+      "show": true,
+      "pos": [
+       -0.1,
+       1.0,
+       -0.6
+      ],
+      "turn": 210,
+      "move": [
+       -0.7,
+       1.0,
+       0.2
+      ],
+      "over": 1.0,
+      "do": "glow"
+     },
+     {
+      "at": "dial_down",
+      "do": "pop"
+     },
+     {
+      "at": "dial_down+0.3",
+      "show": false
+     }
+    ]
+   },
+   "camera": [
+    {
+     "at": "arrow_up",
+     "on": [
+      "kid",
+      "brain"
+     ],
+     "size": "full",
+     "angle": 15,
+     "height": "eye",
+     "move": "drift",
+     "amount": 0.2
+    },
+    {
+     "at": "l04+1.8",
+     "on": "brain",
+     "size": "close",
+     "angle": -25,
+     "height": "high",
+     "move": "push",
+     "amount": 0.2
+    },
+    {
+     "at": "dial_down",
+     "on": "kid",
+     "size": "close",
+     "angle": 30,
+     "height": "eye"
+    },
+    {
+     "at": "stamp_again",
+     "on": "card",
+     "size": "insert",
+     "angle": -20,
+     "height": "high",
+     "shake": 1
+    }
+   ],
+   "graphics": [
+    {
+     "kind": "ring",
+     "on": "brain",
+     "at": "l04+0.3",
+     "until": "dial_down"
+    },
+    {
+     "kind": "label",
+     "text": "CEREBELLUM: PREDICTS",
+     "on": "brain",
+     "at": "l04+0.3",
+     "until": "dial_down"
+    },
+    {
+     "kind": "number",
+     "value": 1,
+     "start": 10,
+     "over": 1.0,
+     "label": "TICKLE",
+     "at": "dial_down",
+     "until": "stamp_again"
+    },
+    {
+     "kind": "stamp",
+     "text": "CANCELLED",
+     "color": "#d8262b",
+     "at": "stamp_again",
+     "until": "end"
+    },
+    {
+     "kind": "source",
+     "text": "Scientific American (on Blakemore et al.)",
+     "at": "l04",
+     "until": "end"
+    }
+   ]
+  },
+  "but_robot": {
+   "set": "theatre",
+   "light": "studio",
+   "actors": {
+    "robot": [
+     {
+      "pos": [
+       1.5,
+       0.6
+      ],
+      "glide": [
+       -0.3,
+       0.45
+      ],
+      "until": "joystick_push",
+      "face": "left",
+      "look": "kid"
+     },
+     {
+      "at": "feather_touch",
+      "do": {
+       "name": "offer",
+       "hold": true,
+       "until": "l06"
+      }
+     },
+     {
+      "at": "stamp_misses",
+      "pos": [
+       -0.6,
+       0.4
+      ]
+     }
+    ],
+    "kid": [
+     {
+      "pos": [
+       -0.9,
+       0.3
+      ],
+      "face": "right",
+      "look": "robot",
+      "mood": "hope"
+     },
+     {
+      "at": "joystick_push",
+      "do": {
+       "name": "reach",
+       "target": "robot",
+       "left": true
+      }
+     },
+     {
+      "at": "timer_on",
+      "do": {
+       "name": "offer",
+       "hold": true,
+       "until": "l05"
+      },
+      "look": "feather"
+     },
+     {
+      "at": "l05",
+      "mood": "joy",
+      "do": "bow",
+      "look": "camera"
+     },
+     {
+      "at": "stamp_misses",
+      "pos": [
+       -1.2,
+       0.3
+      ],
+      "do": "bounce"
+     }
+    ],
+    "brain": [
+     {
+      "pos": [
+       0.0,
+       -0.7
+      ],
+      "face": 25,
+      "look": "feather",
+      "mood": "fear",
+      "do": {
+       "name": "hold_up",
+       "left": true,
+       "hold": true
+      }
+     },
+     {
+      "at": "stamp_misses",
+      "do": {
+       "name": "punch",
+       "left": true
+      },
+      "mood": "anger",
+      "look": "card"
+     },
+     {
+      "at": "l06+1.4",
+      "face": "camera",
+      "look": "camera",
+      "do": "facepalm"
+     }
+    ]
+   },
+   "props": {
+    "feather": [
+     {
+      "show": true,
+      "held": "robot.right"
+     },
+     {
+      "at": "feather_touch",
+      "do": "glow"
+     }
+    ],
+    "stamp": [
+     {
+      "held": "brain.left"
+     },
+     {
+      "at": "stamp_misses",
+      "do": "bounce"
+     }
+    ]
+   },
+   "camera": [
+    {
+     "on": [
+      "kid",
+      "robot"
+     ],
+     "size": "medium",
+     "angle": 25,
+     "height": "eye",
+     "move": "drift",
+     "amount": 0.3
+    },
+    {
+     "at": "feather_touch",
+     "on": [
+      "kid",
+      "robot"
+     ],
+     "size": "medium",
+     "angle": -30,
+     "height": "high"
+    },
+    {
+     "at": "l05",
+     "on": "kid",
+     "size": "close",
+     "angle": 30,
+     "height": "low"
+    },
+    {
+     "at": "stamp_misses",
+     "on": "brain",
+     "size": "medium",
+     "angle": 35,
+     "height": "high",
+     "shake": 1
+    },
+    {
+     "at": "l06+1.8",
+     "on": "brain",
+     "size": "face",
+     "angle": 10,
+     "height": "eye",
+     "move": "push",
+     "amount": 0.2
+    }
+   ],
+   "graphics": [
+    {
+     "kind": "title",
+     "text": "DELAY 0.1\u20130.3 s",
+     "hot": [
+      "0.1\u20130.3",
+      "s"
+     ],
+     "at": "timer_on",
+     "until": "l06"
+    },
+    {
+     "kind": "stamp",
+     "text": "TOO LATE",
+     "color": "#8a8a8a",
+     "at": "stamp_misses",
+     "until": "l06+1.8"
+    },
+    {
+     "kind": "source",
+     "text": "Buehner, The Conversation, 2016 (on Blakemore, Frith & Wolpert, J Cogn Neurosci, 1999)",
+     "at": "timer_on",
+     "until": "end"
+    }
+   ]
+  },
+  "flip_whose_hand": {
+   "set": "theatre",
+   "light": "grief",
+   "actors": {
+    "brain": [
+     {
+      "pos": [
+       0.0,
+       -0.7
+      ],
+      "face": 30,
+      "look": "stamp",
+      "mood": "tender"
+     },
+     {
+      "at": "lights_drop+0.4",
+      "do": {
+       "name": "reach",
+       "target": "podium",
+       "left": true
+      }
+     },
+     {
+      "at": "l07",
+      "face": "camera",
+      "look": "kid"
+     },
+     {
+      "at": "l08",
+      "look": "camera",
+      "mood": "whisper"
+     }
+    ],
+    "kid": [
+     {
+      "pos": [
+       -1.2,
+       0.3
+      ],
+      "face": "right",
+      "mood": "wonder",
+      "look": "down"
+     },
+     {
+      "at": "l07+1.0",
+      "do": {
+       "name": "reach",
+       "target": "robot",
+       "hold": true
+      }
+     },
+     {
+      "at": "l08+3.2",
+      "look": "robot",
+      "mood": "longing"
+     }
+    ],
+    "robot": [
+     {
+      "pos": [
+       -0.6,
+       0.45
+      ],
+      "face": "left"
+     },
+     {
+      "at": "l07+1.4",
+      "do": {
+       "name": "reach",
+       "target": "kid",
+       "hold": true
+      }
+     }
+    ]
+   },
+   "props": {
+    "stamp": {
+     "at": "lights_drop+0.5",
+     "move": [
+      0.9,
+      0.76,
+      -0.25
+     ],
+     "over": 1.4
+    },
+    "feather": {
+     "show": false
+    }
+   },
+   "camera": [
+    {
+     "on": "brain",
+     "size": "full",
+     "angle": 0,
+     "height": "high",
+     "move": "static"
+    },
+    {
+     "at": "lights_drop+0.5",
+     "on": "stamp",
+     "size": "insert",
+     "angle": 30,
+     "height": "high",
+     "move": "push",
+     "amount": 0.1
+    },
+    {
+     "at": "l07",
+     "on": "brain",
+     "size": "close",
+     "angle": 15,
+     "height": "eye",
+     "move": "push",
+     "amount": 0.15
+    },
+    {
+     "at": "shadows_merge",
+     "on": [
+      "kid",
+      "robot"
+     ],
+     "size": "close",
+     "angle": 40,
+     "height": "low",
+     "move": "drift",
+     "amount": 0.2
+    },
+    {
+     "at": "l08",
+     "on": "brain",
+     "size": "close",
+     "angle": 20,
+     "height": "eye",
+     "move": "push",
+     "amount": 0.1
+    },
+    {
+     "at": "l08+3.4",
+     "on": "kid",
+     "size": "face",
+     "angle": 35,
+     "height": "eye",
+     "move": "push",
+     "amount": 0.1
+    },
+    {
+     "at": "l08.end+0.2",
+     "on": [
+      "kid",
+      "robot"
+     ],
+     "size": "medium",
+     "angle": 40,
+     "height": "eye",
+     "move": "pull",
+     "amount": 0.2
+    }
+   ],
+   "graphics": [
+    {
+     "kind": "source",
+     "text": "Blakemore, Smith, Steel, Johnstone & Frith, Psychological Medicine, 2000",
+     "at": "l08",
+     "until": "l08+3.4"
+    },
+    {
+     "kind": "source",
+     "text": "British Psychological Society Research Digest",
+     "at": "l08+3.4",
+     "until": "end"
+    }
+   ]
+  },
+  "button_loop": {
+   "set": "theatre",
+   "light": "studio",
+   "actors": {
+    "brain": [
+     {
+      "pos": [
+       0.0,
+       -0.7
+      ],
+      "face": "camera",
+      "look": "camera",
+      "mood": "deadpan"
+     },
+     {
+      "at": "l09+0.3",
+      "do": {
+       "name": "hold_up",
+       "left": true,
+       "hold": true
+      }
+     }
+    ],
+    "kid": [
+     {
+      "pos": [
+       -1.3,
+       -1.0
+      ],
+      "walk": [
+       -0.8,
+       -0.85
+      ],
+      "until": "l09",
+      "face": "right",
+      "look": "brain",
+      "pose": "crouch",
+      "mood": "amused",
+      "do": {
+       "name": "reach",
+       "target": "brain",
+       "hold": true,
+       "until": "l09+0.6"
+      }
+     },
+     {
+      "at": "l09+0.6",
+      "pose": "stand",
+      "mood": "fear",
+      "look": "brain"
+     },
+     {
+      "at": "l09+1.3",
+      "look": "up",
+      "mood": "wonder"
+     }
+    ],
+    "robot": {
+     "show": false
+    }
+   },
+   "props": {
+    "stamp": {
+     "at": "l09+0.3",
+     "held": "brain.left"
+    },
+    "feather": {
+     "show": false
+    }
+   },
+   "camera": [
+    {
+     "on": [
+      "brain",
+      "kid"
+     ],
+     "size": "medium",
+     "angle": -20,
+     "height": "high"
+    },
+    {
+     "at": "l09+1.1",
+     "on": "kid",
+     "size": "close",
+     "angle": -40,
+     "height": "eye"
+    },
+    {
+     "at": "end-0.35",
+     "on": "brain",
+     "size": "close",
+     "angle": 30,
+     "height": "low"
+    }
+   ],
+   "graphics": []
+  }
+ }
+}

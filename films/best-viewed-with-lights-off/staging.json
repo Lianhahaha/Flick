@@ -1,0 +1,632 @@
+{
+ "accent": "#9fe8ff",
+ "cast": {
+  "bolt": {
+   "kind": "robot",
+   "height": 1.25,
+   "colors": {
+    "body": "#5a6b8c",
+    "trim": "#c9a24a",
+    "glow": "#f4f8ff"
+   }
+  },
+  "mouse": {
+   "kind": "animal",
+   "species": "mouse",
+   "height": 0.3,
+   "colors": {
+    "body": "#9aa0a8",
+    "belly": "#e8e2da",
+    "ears": "#ff8fb0",
+    "tip": "#ff8fb0",
+    "eyes": "#111111"
+   }
+  }
+ },
+ "sets": {
+  "hall": {
+   "kind": "room",
+   "light": "night",
+   "window": false,
+   "colors": {
+    "wall": "#3e4a6e",
+    "wall2": "#37415f",
+    "floor": "#5a473c",
+    "trim": "#c9a24a"
+   },
+   "props": [
+    {
+     "id": "plaque",
+     "kind": "sign",
+     "at": [
+      0.6,
+      -1.2
+     ],
+     "height": 0.9,
+     "color": "#c9a24a",
+     "color2": "#3a2a12",
+     "text": "NIGHT SKY: best viewed with lights off"
+    },
+    {
+     "id": "pic_l",
+     "kind": "picture",
+     "at": [
+      -1.4,
+      1.5,
+      -1.58
+     ],
+     "color": "#6a4a2a"
+    },
+    {
+     "id": "rope",
+     "kind": "fence",
+     "at": [
+      -0.6,
+      -1.0
+     ],
+     "height": 0.6,
+     "color": "#8a1f2a"
+    },
+    {
+     "id": "bench",
+     "kind": "bench",
+     "at": [
+      -1.8,
+      0.4
+     ],
+     "turn": 90,
+     "color": "#4a3624"
+    },
+    {
+     "id": "plant",
+     "kind": "plant",
+     "at": [
+      2.2,
+      -1.2
+     ]
+    },
+    {
+     "id": "clock",
+     "kind": "clock",
+     "at": [
+      -2.2,
+      2.0,
+      -1.58
+     ],
+     "color": "#c9a24a"
+    },
+    {
+     "id": "cheese",
+     "kind": "crumb",
+     "at": [
+      1.6,
+      0.9
+     ],
+     "color": "#f2c94c"
+    },
+    {
+     "id": "moon",
+     "kind": "moon",
+     "at": [
+      -0.9,
+      2.3,
+      -1.5
+     ],
+     "size": 0.7,
+     "color": "#e8f6ff",
+     "show": false
+    },
+    {
+     "id": "s1",
+     "kind": "star",
+     "at": [
+      0.3,
+      2.5,
+      -1.5
+     ],
+     "size": 0.45,
+     "color": "#8ff5d2",
+     "show": false
+    },
+    {
+     "id": "s2",
+     "kind": "star",
+     "at": [
+      1.2,
+      2.1,
+      -1.5
+     ],
+     "size": 0.35,
+     "color": "#9fe8ff",
+     "show": false
+    },
+    {
+     "id": "s3",
+     "kind": "star",
+     "at": [
+      -1.8,
+      2.6,
+      -1.5
+     ],
+     "size": 0.4,
+     "color": "#b9f7ff",
+     "show": false
+    },
+    {
+     "id": "s4",
+     "kind": "star",
+     "at": [
+      0.0,
+      1.9,
+      -1.5
+     ],
+     "size": 0.3,
+     "color": "#8ff5d2",
+     "show": false
+    },
+    {
+     "id": "s5",
+     "kind": "star",
+     "at": [
+      1.9,
+      2.6,
+      -1.5
+     ],
+     "size": 0.4,
+     "color": "#d8c8ff",
+     "show": false
+    }
+   ]
+  }
+ },
+ "shots": {
+  "patrol": {
+   "set": "hall",
+   "light": "night",
+   "grade": {
+    "exposure": 1.65,
+    "lift": [
+     0.03,
+     0.035,
+     0.06
+    ],
+    "vignette": 0.3
+   },
+   "camera": [
+    {
+     "on": "bolt",
+     "size": "face",
+     "angle": 20,
+     "height": "low",
+     "move": "push",
+     "amount": 0.3
+    },
+    {
+     "at": "flashlight_on+0.6",
+     "on": [
+      "bolt",
+      [
+       0.2,
+       2.1,
+       -1.4
+      ]
+     ],
+     "size": "medium",
+     "angle": -30,
+     "height": "low",
+     "move": "drift"
+    },
+    {
+     "at": "beam_on_plaque",
+     "on": "plaque",
+     "size": "close",
+     "angle": 0,
+     "height": "eye"
+    },
+    {
+     "at": "l02+0.8",
+     "on": "bolt",
+     "size": "medium",
+     "angle": -35,
+     "height": "low",
+     "move": "drift"
+    }
+   ],
+   "actors": {
+    "bolt": [
+     {
+      "pos": [
+       -0.8,
+       0.4
+      ],
+      "face": "camera",
+      "mood": "deadpan",
+      "look": "camera"
+     },
+     {
+      "at": "flashlight_on+0.4",
+      "look": [
+       0,
+       2.4,
+       -1.4
+      ]
+     },
+     {
+      "at": "beam_on_plaque",
+      "look": "plaque"
+     },
+     {
+      "at": "l02",
+      "glide": [
+       1.4,
+       0.3
+      ],
+      "over": 3.0,
+      "face": "right",
+      "look": "right",
+      "mood": "amused"
+     },
+     {
+      "at": "l02+1.2",
+      "do": "salute"
+     }
+    ]
+   },
+   "props": {
+    "plaque": {
+     "at": "beam_on_plaque",
+     "do": "glow"
+    }
+   }
+  },
+  "mouse": {
+   "set": "hall",
+   "grade": {
+    "exposure": 1.65,
+    "lift": [
+     0.03,
+     0.035,
+     0.06
+    ],
+    "vignette": 0.3
+   },
+   "camera": [
+    {
+     "on": "mouse",
+     "size": "full",
+     "angle": 30,
+     "height": "low",
+     "move": "whip"
+    },
+    {
+     "at": "l03",
+     "on": "bolt",
+     "size": "close",
+     "angle": -25,
+     "height": "low",
+     "shake": 0.5
+    },
+    {
+     "at": "l04",
+     "on": "mouse",
+     "size": "face",
+     "angle": 0,
+     "height": "low",
+     "move": "push",
+     "amount": 0.2
+    }
+   ],
+   "actors": {
+    "mouse": [
+     {
+      "pos": [
+       -1.2,
+       0.9
+      ],
+      "run": [
+       0.3,
+       0.8
+      ],
+      "over": 0.9,
+      "face": "right"
+     },
+     {
+      "at": "l03",
+      "face": "bolt",
+      "look": "bolt",
+      "mood": "deadpan",
+      "do": "cover_eyes"
+     },
+     {
+      "at": "l04",
+      "face": "camera",
+      "look": "camera",
+      "do": "crossed"
+     }
+    ],
+    "bolt": [
+     {
+      "pos": [
+       1.4,
+       0.3
+      ],
+      "face": "left"
+     },
+     {
+      "at": "mouse_dart+0.6",
+      "face": "mouse",
+      "look": "mouse",
+      "do": "spin"
+     },
+     {
+      "at": "l03",
+      "mood": "anger",
+      "do": {
+       "name": "point",
+       "target": "mouse"
+      }
+     }
+    ]
+   },
+   "props": {
+    "cheese": {
+     "at": "mouse_dart",
+     "held": "mouse.right"
+    }
+   }
+  },
+  "blackout": {
+   "set": "hall",
+   "light": "spooky",
+   "grade": {
+    "exposure": 1.4
+   },
+   "camera": [
+    {
+     "on": "bolt",
+     "size": "medium",
+     "angle": 0,
+     "height": "eye",
+     "shake": 0.6
+    },
+    {
+     "at": "l05+0.6",
+     "on": "bolt",
+     "size": "face",
+     "angle": 25,
+     "height": "low",
+     "move": "push",
+     "amount": 0.3
+    },
+    {
+     "at": "flashlight_dies",
+     "on": "bolt",
+     "size": "wide",
+     "angle": -20,
+     "height": "high"
+    },
+    {
+     "at": "l06.end",
+     "on": "bolt",
+     "size": "face",
+     "angle": 0,
+     "move": "push",
+     "amount": 0.15
+    }
+   ],
+   "actors": {
+    "bolt": [
+     {
+      "pos": [
+       0.2,
+       0.3
+      ],
+      "face": "camera",
+      "look": "up",
+      "mood": "fear",
+      "do": "flinch"
+     },
+     {
+      "at": "l05",
+      "do": {
+       "name": "hold",
+       "hold": true,
+       "until": "flashlight_dies"
+      },
+      "look": "down"
+     },
+     {
+      "at": "flashlight_dies",
+      "look": "left",
+      "mood": "whisper",
+      "do": {
+       "name": "crossed",
+       "hold": true
+      }
+     },
+     {
+      "at": "l06+0.5",
+      "look": "right"
+     }
+    ],
+    "mouse": [
+     {
+      "pos": [
+       0.8,
+       0.6
+      ],
+      "run": [
+       2.2,
+       -0.6
+      ],
+      "over": 1.5
+     }
+    ]
+   }
+  },
+  "stars": {
+   "set": "hall",
+   "light": "neon",
+   "grade": {
+    "exposure": 1.4
+   },
+   "camera": [
+    {
+     "on": "bolt",
+     "size": "face",
+     "angle": 0,
+     "height": "low",
+     "move": "push",
+     "amount": 0.2
+    },
+    {
+     "at": "stars_fade_in+1.0",
+     "on": [
+      0,
+      2.2,
+      -1.5
+     ],
+     "size": "wide",
+     "height": "worm",
+     "move": "rise",
+     "amount": 0.3
+    },
+    {
+     "at": "l07",
+     "on": "bolt",
+     "size": "close",
+     "angle": 30,
+     "height": "low",
+     "move": "drift"
+    },
+    {
+     "at": "l08",
+     "on": [
+      "bolt",
+      "mouse"
+     ],
+     "size": "close",
+     "angle": -25,
+     "height": "low"
+    }
+   ],
+   "actors": {
+    "bolt": [
+     {
+      "pos": [
+       0.2,
+       0.3
+      ],
+      "face": "camera",
+      "look": "up",
+      "mood": "awe"
+     },
+     {
+      "at": "l07+1.4",
+      "do": "reach"
+     }
+    ],
+    "mouse": [
+     {
+      "show": false
+     },
+     {
+      "at": "stars_fade_in+1.0",
+      "show": true,
+      "pos": [
+       0.42,
+       0.3
+      ],
+      "pose": "sit",
+      "seat": 1.05,
+      "face": "camera",
+      "look": "up",
+      "mood": "tender"
+     },
+     {
+      "at": "l08",
+      "look": "bolt"
+     }
+    ]
+   },
+   "props": {
+    "moon": {
+     "at": "stars_fade_in",
+     "show": true,
+     "do": "glow"
+    },
+    "s1": {
+     "at": "stars_fade_in+0.2",
+     "show": true,
+     "do": "glow"
+    },
+    "s3": {
+     "at": "stars_fade_in+0.4",
+     "show": true,
+     "do": "glow"
+    },
+    "s2": {
+     "at": "stars_fade_in+0.6",
+     "show": true,
+     "do": "glow"
+    },
+    "s5": {
+     "at": "stars_fade_in+0.8",
+     "show": true,
+     "do": "glow"
+    },
+    "s4": {
+     "at": "stars_fade_in+1.0",
+     "show": true,
+     "do": "glow"
+    }
+   }
+  },
+  "button": {
+   "set": "hall",
+   "light": "dusk",
+   "grade": {
+    "exposure": 1.45
+   },
+   "camera": [
+    {
+     "on": "bolt",
+     "size": "close",
+     "angle": 20,
+     "height": "low"
+    },
+    {
+     "at": "bolt_clicks_off",
+     "on": [
+      "bolt",
+      "mouse"
+     ],
+     "size": "medium",
+     "angle": 30,
+     "height": "worm",
+     "move": "pull",
+     "amount": 0.4
+    }
+   ],
+   "actors": {
+    "bolt": [
+     {
+      "look": "down",
+      "mood": "neutral"
+     },
+     {
+      "at": "bolt_clicks_off",
+      "do": "nod",
+      "look": "up",
+      "mood": "tender"
+     }
+    ],
+    "mouse": [
+     {
+      "look": "up"
+     }
+    ]
+   }
+  }
+ }
+}
