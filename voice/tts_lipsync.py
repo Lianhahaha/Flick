@@ -16,9 +16,28 @@ import sys
 from pathlib import Path
 
 BASE = Path(__file__).resolve().parent
-PIPER = BASE / "bin" / "piper" / "piper" / "piper.exe"
-RHUBARB = BASE / "bin" / "rhubarb" / "Rhubarb-Lip-Sync-1.14.0-Windows" / "rhubarb.exe"
 MODEL = BASE / "models" / "en_US-lessac-medium.onnx"
+
+
+def _first(*paths: Path) -> Path:
+    """Return the first existing path, else the first candidate (for the error message)."""
+    for path in paths:
+        if path.exists():
+            return path
+    return paths[0]
+
+
+# The bootstrap script extracts the Windows zip one level deeper than the
+# Linux/macOS archives, so support both layouts on every platform.
+PIPER = _first(
+    BASE / "bin" / "piper" / "piper" / "piper.exe",
+    BASE / "bin" / "piper" / "piper",
+)
+RHUBARB = _first(
+    BASE / "bin" / "rhubarb" / "Rhubarb-Lip-Sync-1.14.0-Windows" / "rhubarb.exe",
+    BASE / "bin" / "rhubarb" / "Rhubarb-Lip-Sync-1.14.0-Linux" / "rhubarb",
+    BASE / "bin" / "rhubarb" / "Rhubarb-Lip-Sync-1.14.0-macOS" / "rhubarb",
+)
 
 
 def run(cmd: list[str], **kwargs) -> None:

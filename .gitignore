@@ -39,3 +39,8 @@ secrets.json
 Thumbs.db
 .vscode/
 .idea/
+
+# Local browser and generated voice output
+/tools/
+/voice/out/
+/voice/.venv-tts/
