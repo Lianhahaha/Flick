@@ -28,7 +28,8 @@
 
 - [ ] Human listening test of the voices: the automatic checks catch wrong words, not bad acting
 - [ ] Filipino/Tagalog voices with emotion
-- [ ] Run the voices on the GPU; they are the slowest step
+- [ ] Voices are still the slowest step. Tested on a GPU through WebGPU (RTX 3050): the language model ran 6x slower than on
+      the CPU, and only the decoder gained, about 0.7 s a take
 - [ ] Test Codex against a live install
 - [ ] Re-render only the shots that changed
 - [ ] Test on macOS and Windows
