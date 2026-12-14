@@ -106,14 +106,44 @@ def hands(film: Path) -> list[str]:
     return ["Read", "Glob", "Grep", f"Write(/{home}/**)", f"Edit(/{home}/**)", f"Bash({sys.executable} -m flick stills:*)"]
 
 
-def stage(agent: Agent, film: Path, minutes: int = 90, log=print) -> None:
-    log("  the director is building the scene (this is the long part)")
-    agent.ask(f"""{guide('directing', film)}
+def sources(film: Path) -> dict[str, str]:
+    """The director's own files, as text."""
+    return {p.relative_to(film).as_posix(): p.read_text(encoding="utf-8") for p in sorted(film.rglob("*.js")) if "build" not in p.parts}
+
+
+def work(agent: Agent, film: Path, task: str, minutes: int, log=print) -> None:
+    """Send the director to work, and check that work was done.
+
+    An agent can end its turn having only described what it will do. The files
+    are the evidence, so nothing changed means it goes back.
+    """
+    before, prompt = sources(film), f"{guide('directing', film)}\n\n# Task\n{task}"
+    diary = film / "build" / "director.log"
+    for attempt in range(3):
+        reply = agent.ask(prompt, hands(film), minutes)
+        with diary.open("a", encoding="utf-8") as f:
+            f.write(f"--- attempt {attempt + 1}\n{reply}\n")
+        if sources(film) != before:
+            return
+        log("  the director changed nothing; sending it back")
+        prompt = f"""{guide('directing', film)}
 
 # Task
-Direct the film in `{film.relative_to(ROOT)}`. The screenplay is `screenplay.json` there; the recorded timeline is
+{task}
+
+Your last turn ended without changing a single file. You said:
+{reply[-1500:]}
+
+Do the work now, in this turn, in the foreground: edit the files, render stills, open the sheet, correct, repeat.
+Do not stop to report a plan."""
+    raise RuntimeError(f"the director made no changes in three attempts; see {diary}")
+
+
+def stage(agent: Agent, film: Path, minutes: int = 90, log=print) -> None:
+    log("  the director is building the scene (this is the long part)")
+    work(agent, film, f"""Direct the film in `{film.relative_to(ROOT)}`. The screenplay is `screenplay.json` there; the recorded timeline is
 `build/timeline.json`. Write `scene.js` and the files it needs, then render stills and keep improving until every shot
-would survive a full pass of the checks above. Finish with a one-paragraph summary.""", hands(film), minutes)
+would survive a full pass of the checks above. Finish with a one-paragraph summary.""", minutes, log)
     if not (film / "scene.js").exists():
         raise RuntimeError("the director finished without writing scene.js")
 
@@ -136,14 +166,34 @@ its time and what to change. Return JSON:
     return verdict
 
 
-def fix(agent: Agent, film: Path, verdict: dict, minutes: int = 60) -> None:
-    agent.ask(f"""{guide('directing', film)}
+def fix(agent: Agent, film: Path, verdict: dict, minutes: int = 60, log=print) -> None:
+    work(agent, film, f"""The film in `{film.relative_to(ROOT)}` came back from review. Fix these, worst first. Render stills at each time to
+confirm the fix, and make sure nothing next to it broke. Reframe, re-block or rebuild a character if that is what it
+takes; small nudges rarely fix a low score.
 
-# Task
-The film in `{film.relative_to(ROOT)}` came back from review. Fix these, worst first. Render stills at each time to
-confirm the fix, and make sure nothing next to it broke.
+Scores out of 10: {json.dumps(verdict['scores'])}
+{json.dumps(verdict['fixes'], indent=1)}""", minutes, log)
 
-{json.dumps(verdict['fixes'], indent=1)}""", hands(film), minutes)
+
+def polish(agent: Agent, film: Path, rounds: int, log=print) -> dict:
+    """Review and fix until it passes or rounds run out. Keeps the best version seen, not the last."""
+    best = None
+    for n in range(rounds + 1):
+        verdict = review(agent, film, log)
+        total = sum(verdict["scores"].values())
+        if best is None or total > best[0]:
+            best = (total, verdict, sources(film))
+        if min(verdict["scores"].values()) >= PASS or not verdict["fixes"] or n == rounds:
+            break
+        fix(agent, film, verdict, log=log)
+    _, verdict, files = best
+    for name, text in files.items():
+        (film / name).write_text(text, encoding="utf-8")
+    (film / "build" / "review.json").write_text(json.dumps(verdict, indent=1), encoding="utf-8")
+    if min(verdict["scores"].values()) < PASS:
+        weak = ", ".join(f"{k} {v}" for k, v in verdict["scores"].items() if v < PASS)
+        log(f"  ! below the bar ({weak}). Not ready to post; run make --resume {film.name} to keep working on it")
+    return verdict
 
 
 def make(brief: str, options: dict, agent: Agent | None = None, log=print) -> Path:
@@ -170,10 +220,6 @@ def make(brief: str, options: dict, agent: Agent | None = None, log=print) -> Pa
         log("4/6 stage")
         stage(agent, film, log=log)
     log("5/6 review")
-    for _ in range(options.get("rounds", 2)):
-        verdict = review(agent, film, log)
-        if not verdict["fixes"] or min(verdict["scores"].values()) >= PASS:
-            break
-        fix(agent, film, verdict)
+    polish(agent, film, options.get("rounds", 3), log)
     log("6/6 render")
     return produce.render(film, log=log)

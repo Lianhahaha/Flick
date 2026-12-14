@@ -60,3 +60,40 @@ def test_thinking_calls_get_no_tools():
 def test_guides_have_no_leftover_placeholders():
     text = director.guide("directing", Path("films/x"))
     assert "{film}" not in text and "{python}" not in text
+
+
+class Director:
+    """A fake director: each reply is a function that may edit the film."""
+
+    def __init__(self, *turns):
+        self.turns, self.prompts = list(turns), []
+
+    def ask(self, prompt, hands=None, minutes=15):
+        self.prompts.append(prompt)
+        return self.turns.pop(0)() or "done"
+
+
+@pytest.fixture
+def film(tmp_path, monkeypatch):
+    monkeypatch.setattr(director, "ROOT", tmp_path)
+    folder = tmp_path / "films" / "x"
+    (folder / "build").mkdir(parents=True)
+    (folder / "scene.js").write_text("v0", encoding="utf-8")
+    return folder
+
+
+def test_a_director_who_only_talks_is_sent_back(film):
+    agent = Director(lambda: "I will now fix it", lambda: (film / "scene.js").write_text("v1") and None)
+    director.work(agent, film, "fix it", 1, log=lambda *_: None)
+    assert "without changing a single file" in agent.prompts[1] and "I will now fix it" in agent.prompts[1]
+    with pytest.raises(RuntimeError, match="no changes"):
+        director.work(Director(*[lambda: "soon"] * 3), film, "fix it", 1, log=lambda *_: None)
+
+
+def test_the_best_version_is_kept_and_a_weak_film_is_called_weak(film, monkeypatch):
+    marks, said = iter([4, 7, 5]), []
+    monkeypatch.setattr(director, "review", lambda *_: {"scores": {"craft": next(marks)}, "fixes": ["x"]})
+    agent = Director(lambda: (film / "scene.js").write_text("v1") and None, lambda: (film / "scene.js").write_text("v2") and None)
+    verdict = director.polish(agent, film, 2, said.append)
+    assert verdict["scores"]["craft"] == 7 and (film / "scene.js").read_text() == "v1"
+    assert "below the bar" in said[-1]
