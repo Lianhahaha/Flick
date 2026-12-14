@@ -25,7 +25,7 @@ from flick.screenplay import lines, spoken
 
 MODELS = Path(__file__).resolve().parent / "models"
 SR = 24000
-VERSION = 3  # bump when the sound of a take would change, to drop cached takes
+VERSION = 4  # bump when the sound of a take would change, to drop cached takes
 
 # How each feeling is played. `speed`/`pitch`/`range` shape the reference read;
 # `temp` is how far the actor may wander; `gain` is in dB; `read` is spoken in
@@ -287,12 +287,16 @@ def word_errors(wanted: str, heard: str) -> float:
     return row[-1] / max(1, len(a))
 
 
-def melody(audio: np.ndarray) -> float:
-    """Pitch movement in semitones (standard deviation). Monotone reads sit under 2."""
+def melody(audio: np.ndarray) -> tuple[float, float]:
+    """(pitch movement in semitones, share of the read that is voiced).
+
+    Monotone reads move less than 2 semitones. A croak or a collapsed voice is
+    mostly unvoiced, whatever the transcript says.
+    """
     import librosa
-    f0, voiced, _ = librosa.pyin(audio, fmin=55, fmax=600, sr=SR, frame_length=2048)
-    f0 = f0[voiced & np.isfinite(f0)] if voiced is not None else []
-    return float(np.std(12 * np.log2(f0 / np.median(f0)))) if len(f0) > 8 else 0.0
+    f0, voiced, _ = librosa.pyin(audio, fmin=50, fmax=600, sr=SR, frame_length=4096)
+    f0 = f0[voiced & np.isfinite(f0)]
+    return (float(np.std(12 * np.log2(f0 / np.median(f0)))) if len(f0) > 8 else 0.0), float(np.mean(voiced))
 
 
 def align(text: str, heard: list[dict], length: float) -> list[dict]:
@@ -321,7 +325,9 @@ class Booth:
         cast = self.play["characters"][character].get("voice", {})
         how = DIRECTION[emotion]
         voice = cast.get("ref", "af_heart")
-        pitch = cast.get("pitch", 0) + how["pitch"]
+        # The actor gets a natural voice to follow. Shifting the reference to monster
+        # depth makes it croak; the character's size is added to the finished read.
+        pitch = how["pitch"] * 0.5
         tag = hashlib.sha1(json.dumps([voice, pitch, cast.get("speed", 1), how, VERSION], sort_keys=True).encode()).hexdigest()[:10]
         path = self.folder / "refs" / f"{character}-{emotion}-{tag}.wav"
         if not path.exists():
@@ -348,6 +354,7 @@ class Booth:
             if self.actor:
                 audio = self.actor.say(text, self.reference(line["speaker"], emotion),
                                        how["temp"], line.get("seed", 0) * 100 + n)
+                audio = shift_pitch(audio, cast.get("pitch", 0))
             else:
                 audio = self.kokoro.say(spoken(text), cast.get("ref", "af_heart"), how["speed"] * cast.get("speed", 1))
                 audio = shift_pitch(audio, cast.get("pitch", 0) + how["pitch"])
@@ -356,12 +363,13 @@ class Booth:
             write_wav(wav, audio)
             heard = self.ear.words(wav) if self.ear else []
             errors = word_errors(spoken(text), " ".join(w["w"] for w in heard)) if self.ear else 0.0
-            length, tune = len(audio) / SR, melody(audio)
+            length, (tune, voiced) = len(audio) / SR, melody(audio)
             rate = len(normal(spoken(text))) / max(length, 0.1)
             # Words first, then expression; a read faster than speech is a glitch.
-            score = -8 * errors + min(tune, 5) * 0.35 * how["range"] - max(0, rate - 3.6) * 1.5 - max(0, 0.9 - rate) * 2
+            score = -8 * errors + min(tune, 5) * 0.35 * how["range"] - max(0, rate - 3.6) * 1.5 - max(0, 0.9 - rate) * 2 \
+                - (0 if how.get("breath") else max(0, 0.55 - voiced) * 5)
             take = dict(key=key, engine=engine, take=n, wav=str(final.name), duration=round(length, 4),
-                        errors=round(errors, 3), melody=round(tune, 2), rate=round(rate, 2), score=round(score, 3),
+                        errors=round(errors, 3), melody=round(tune, 2), voiced=round(voiced, 2), rate=round(rate, 2), score=round(score, 3),
                         heard=" ".join(w["w"] for w in heard), words=align(spoken(text), heard, length), file=str(wav))
             if best is None or take["score"] > best["score"]:
                 best = take
@@ -369,7 +377,7 @@ class Booth:
         meta.write_text(json.dumps(best, indent=1), encoding="utf-8")
         flag = "  <-- CHECK" if best["errors"] > 0.2 else ""
         self.log(f"  {line['id']} {emotion:9} {best['duration']:5.2f}s  take {best['take']}  "
-                 f"melody {best['melody']:.1f}st  heard: {best['heard'] or '-'}{flag}")
+                 f"melody {best['melody']:.1f}st  voiced {best['voiced']:.0%}  heard: {best['heard'] or '-'}{flag}")
         return best
 
 
