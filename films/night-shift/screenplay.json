@@ -1,0 +1,160 @@
+{
+  "title": "Night Shift",
+  "logline": "The monster under Maya's bed has spent her whole childhood protecting her from something worse, and is certain she never knew.",
+  "turn": "Years later, grown-up Maya lowers her hand over the edge of the bed. She knew he was there the whole time.",
+  "aspect": "9:16",
+  "fps": 24,
+  "look": "storybook3d",
+  "key": "D",
+  "characters": {
+    "mun": {
+      "name": "Mun",
+      "role": "The monster. Enormous, soft, all eyes. A tired night guard who loves his job and would never say so.",
+      "voice": { "ref": "am_onyx", "pitch": -2.0, "speed": 0.94 }
+    },
+    "maya": {
+      "name": "Maya, grown",
+      "role": "Was four. Now has a four-year-old.",
+      "voice": { "ref": "af_heart" }
+    },
+    "theo": {
+      "name": "Theo",
+      "role": "Maya's son, four.",
+      "voice": { "ref": "af_bella", "pitch": 4.0, "speed": 0.96 }
+    }
+  },
+  "shots": [
+    {
+      "id": "eyes", "mood": "dread", "intensity": 0.35,
+      "intent": "Hook. A scary image that speaks first and is funny second.",
+      "action": "Black gap under a child's bed. Two huge eyes open. They look left, right, then straight at us.",
+      "beats": [
+        { "mark": "eyes_open" }, { "hold": 0.45 },
+        { "line": { "id": "l01", "speaker": "mun", "text": "I'm the monster under Maya's bed.", "emotion": "menace", "after": 0.55 } },
+        { "mark": "eyes_soften" },
+        { "line": { "id": "l02", "speaker": "mun", "text": "[sigh] Relax. I'm not here for her.", "emotion": "deadpan", "after": 0.15 } }
+      ]
+    },
+    {
+      "id": "closet", "mood": "dread", "intensity": 0.8,
+      "intent": "Reveal the real threat and flip who the monster is.",
+      "action": "The wardrobe door swings open on its own. Long fingers curl round the edge. Thin white eyes light up inside.",
+      "beats": [
+        { "mark": "closet_creak" }, { "hold": 0.6 },
+        { "line": { "id": "l03", "speaker": "mun", "text": "I'm here for that.", "emotion": "menace", "after": 0.2 } },
+        { "mark": "thing_reaches" }, { "hold": 1.0 }
+      ]
+    },
+    {
+      "id": "fight", "mood": "action", "intensity": 1.0,
+      "intent": "Spectacle. He is terrifying, and he is on our side.",
+      "action": "The thing stretches across the floor toward sleeping Maya. Mun pours out from under the bed, rises to the ceiling, and ROARS. It flees; the door slams.",
+      "beats": [
+        { "mark": "thing_crosses" }, { "hold": 0.9 },
+        { "mark": "mun_rises" }, { "hold": 0.6 },
+        { "mark": "roar" }, { "hold": 1.35 },
+        { "mark": "slam" }, { "hold": 0.6 }
+      ]
+    },
+    {
+      "id": "blanket", "mood": "tender", "intensity": 0.5,
+      "intent": "Comic release into tenderness: the giant, caught out, tucks her in.",
+      "action": "Maya stirs. Mun freezes, enormous, trying to be small. She settles. With one claw he pulls up her blanket.",
+      "beats": [
+        { "mark": "maya_stirs" }, { "hold": 1.1 },
+        { "line": { "id": "l04", "speaker": "mun", "text": "Every night it comes. Every night, I send it back.", "emotion": "deadpan", "after": 0.35 } },
+        { "mark": "tuck" },
+        { "line": { "id": "l05", "speaker": "mun", "text": "And then I fix her blanket.", "emotion": "tender", "after": 0.6 } }
+      ]
+    },
+    {
+      "id": "hand", "mood": "wonder", "intensity": 0.45,
+      "intent": "Plant the hand. The whole ending depends on this picture.",
+      "action": "From under the bed: Maya's small hand hangs over the edge in moonlight. Mun's claw rises toward it and stops an inch away.",
+      "beats": [
+        { "mark": "hand_drops" }, { "hold": 0.35 },
+        { "line": { "id": "l06", "speaker": "mun", "text": "When she was four, she'd sleep with one hand hanging down.", "emotion": "wonder", "after": 0.3 } },
+        { "mark": "claw_rises" }, { "hold": 0.5 },
+        { "line": { "id": "l07", "speaker": "mun", "text": "I never touched it. There are rules.", "emotion": "longing", "after": 0.7 } }
+      ]
+    },
+    {
+      "id": "sixteen", "mood": "longing", "intensity": 0.55,
+      "intent": "The thing he cannot fight. First time he is helpless.",
+      "action": "The room has aged: posters, fairy lights. Maya at sixteen sits on the bed, shaking. Mun listens below, then slides her old rabbit up over the edge.",
+      "beats": [
+        { "mark": "sixteen_in" }, { "hold": 0.4 },
+        { "line": { "id": "l08", "speaker": "mun", "text": "When she was sixteen, she cried without making a sound.", "emotion": "grief", "after": 0.5 } },
+        { "line": { "id": "l09", "speaker": "mun", "text": "I can fight a lot of things. I couldn't fight that.", "emotion": "resigned", "after": 0.3 } },
+        { "mark": "rabbit_up" }, { "hold": 1.9 }
+      ]
+    },
+    {
+      "id": "leaving", "mood": "grief", "intensity": 0.7,
+      "intent": "Loss. Doing the job well means being left.",
+      "action": "Morning. Boxes. The door closes. The bed is stripped. Sun and moon sweep the empty room, faster and faster. Two eyes stay under the bed.",
+      "beats": [
+        { "mark": "door_closes" }, { "hold": 0.7 },
+        { "line": { "id": "l10", "speaker": "mun", "text": "Then one morning, she packed.", "emotion": "grief", "after": 0.55 } },
+        { "mark": "years_start" },
+        { "line": { "id": "l11", "speaker": "mun", "text": "Nobody tells the monster.", "emotion": "resigned", "after": 1.2 } },
+        { "line": { "id": "l12", "speaker": "mun", "text": "I stayed anyway.", "emotion": "longing", "after": 1.0 } }
+      ]
+    },
+    {
+      "id": "return", "mood": "hope", "intensity": 0.35,
+      "intent": "Hope arrives as light. The old question gets a new answer.",
+      "action": "The door opens and hallway light falls across the floor. Grown Maya sits on the bed beside her little boy.",
+      "beats": [
+        { "mark": "door_opens" }, { "hold": 1.3 },
+        { "line": { "id": "l13", "speaker": "theo", "text": "Mama? Is there a monster under the bed?", "emotion": "fear", "after": 0.85 } },
+        { "line": { "id": "l14", "speaker": "maya", "text": "Yeah.", "emotion": "tender", "after": 0.7 } },
+        { "line": { "id": "l15", "speaker": "maya", "text": "The good one.", "emotion": "whisper", "after": 0.5 } }
+      ]
+    },
+    {
+      "id": "touch", "mood": "hope", "intensity": 0.95,
+      "intent": "The turn and the payoff. She knew. He breaks his only rule.",
+      "action": "The same picture as before, years later: Maya's grown hand lowers over the edge, open, waiting. His eyes fill. The claw rises. This time it does not stop.",
+      "beats": [
+        { "mark": "hand_returns" }, { "hold": 1.2 },
+        { "line": { "id": "l16", "speaker": "maya", "text": "Hey. Look after him for me, okay?", "emotion": "whisper", "after": 0.9 } },
+        { "mark": "claw_again" }, { "hold": 1.3 },
+        { "mark": "contact" }, { "hold": 1.5 },
+        { "line": { "id": "l17", "speaker": "mun", "text": "She knew.", "emotion": "awe", "after": 0.9 } },
+        { "line": { "id": "l18", "speaker": "mun", "text": "She always knew.", "emotion": "tender", "after": 0.8 } }
+      ]
+    },
+    {
+      "id": "again", "mood": "mischief", "intensity": 0.6,
+      "intent": "Button and loop: the last line runs straight into the first.",
+      "action": "The wardrobe creaks. Under the bed, the wet eyes narrow into a grin.",
+      "beats": [
+        { "mark": "creak_again" }, { "hold": 0.9 },
+        { "line": { "id": "l19", "speaker": "mun", "text": "[chuckle] Back to work.", "emotion": "amused", "after": 0.35 } },
+        { "mark": "eyes_close" }, { "hold": 0.45 }
+      ]
+    }
+  ],
+  "sfx": [
+    { "at": "eyes_open", "sound": "sub_drop", "gain": -8 },
+    { "at": "closet_creak", "sound": "creak", "gain": -4, "pan": 0.35 },
+    { "at": "thing_reaches", "sound": "bone_clicks", "gain": -9, "pan": 0.3 },
+    { "at": "thing_crosses", "sound": "riser", "gain": -8 },
+    { "at": "mun_rises", "sound": "whoosh", "gain": -3 },
+    { "at": "roar", "sound": "roar", "gain": 0 },
+    { "at": "roar", "sound": "impact", "gain": -3 },
+    { "at": "slam", "sound": "slam", "gain": -1, "pan": 0.35 },
+    { "at": "maya_stirs", "sound": "rustle", "gain": -14 },
+    { "at": "tuck", "sound": "rustle", "gain": -11 },
+    { "at": "hand_drops", "sound": "rustle", "gain": -18 },
+    { "at": "rabbit_up", "sound": "rustle", "gain": -14 },
+    { "at": "door_closes", "sound": "door_close", "gain": -7 },
+    { "at": "years_start", "sound": "wind", "gain": -15 },
+    { "at": "door_opens", "sound": "creak_soft", "gain": -13, "pan": -0.3 },
+    { "at": "contact", "sound": "shimmer", "gain": -9 },
+    { "at": "contact", "sound": "heartbeat", "gain": -7 },
+    { "at": "creak_again", "sound": "creak", "gain": -7, "pan": 0.35 },
+    { "at": "eyes_close", "sound": "thump_soft", "gain": -6 }
+  ]
+}
