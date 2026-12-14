@@ -108,7 +108,7 @@ def sheet(folder: Path, out: Path, columns: int = 4, width: int = 420, shots: li
     for i, (path, image) in enumerate(zip(shots, images)):
         x, y = i % columns * (width + 6), i // columns * (height + 6)
         page.paste(image.resize((width, height), Image.Resampling.LANCZOS), (x, y))
-        ImageDraw.Draw(page).text((x + 8, y + 6), f"{float(path.stem):.2f}s", (255, 255, 255), font, stroke_width=3, stroke_fill=(0, 0, 0))
+        ImageDraw.Draw(page).text((x + 8, y + height - 30), f"{float(path.stem):.2f}s", (255, 255, 255), font, stroke_width=3, stroke_fill=(0, 0, 0))
     page.save(out, quality=90)
     return out
 

@@ -397,7 +397,10 @@ def main() -> int:
         at, typed, keys = [0], [""], KeyBindings()
 
         def shown():
-            return [i for i, (a, b) in enumerate(rows) if typed[0].lower() in f"{a} {b}".lower()]
+            # A match in the name comes before a match in the description.
+            want = typed[0].lower()
+            found = [i for i, (a, b) in enumerate(rows) if want in f"{a} {b}".lower()]
+            return sorted(found, key=lambda i: want not in rows[i][0].lower())
 
         @keys.add("up")
         def _(e): at[0] = max(0, at[0] - 1)
