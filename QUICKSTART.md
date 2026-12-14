@@ -1,5 +1,18 @@
 # Quickstart
 
+## Make a film
+
+```bash
+pip install -r requirements.txt            # plus FFmpeg, Node.js 22+, espeak-ng and Chrome
+python -m flick setup                      # voice models, about 950 MB, resumable
+python -m flick doctor                     # says what is missing
+python -m flick voice night-shift          # record, score and mix the showcase film
+python -m flick render night-shift --draft # films/night-shift/build/draft.mp4
+python -m flick make "your idea here"      # a new film, from nothing
+```
+
+## ReelMimic and the older demos
+
 From the repo root:
 
 ```powershell

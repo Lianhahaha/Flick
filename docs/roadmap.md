@@ -15,30 +15,21 @@
 - [x] Rhubarb cues → jaw rotation track
 - [x] Public repo docs, CI, templates, and checks
 
-## Next: one 30–60 second dialogue scene
+- [x] Screenplay schema: scenes, beats, dialogue, emotions, voices
+- [x] One recording per line, cut into one timeline with mouth cues
+- [x] Expressive local voices, with per-character casting
+- [x] Story linter and review rubric
+- [x] 3D characters rendered and reviewed by the agent
+- [x] First finished film: `films/night-shift`
 
-- [ ] Add a screenplay schema: scenes, beats, dialogue lines, character IDs,
-      emotions, voice IDs
-- [ ] Generate one TTS WAV per line
-- [ ] Merge per-line Rhubarb cues into one mouth timeline
-- [ ] Add a second character and a conversation
-- [ ] Use one rigged character across the scene (walk → turn → talk)
-- [ ] Add shot-level voice/character consistency checks
-- [ ] Integrate the voice track into ReelMimic's plan → production flow
+## Next
 
-**Acceptance:** 30–60 s, two characters, 6–10 shots, dialogue, captions, voice,
-and lip-sync, rendered from one script.
-
-## Then: production quality
-
-- [ ] Replace Piper with a higher-quality TTS option (Chatterbox, F5-TTS, or
-      a licensed API) while keeping Piper as the offline fallback
-- [ ] Add a Filipino/Tagalog voice and test Rhubarb `--phonetic`
-- [ ] Add a simple timeline/shot editor: preview, regenerate one shot, replace
-      a voice line
-- [ ] Add character voice casting and per-character mouth styles
-- [ ] Add a proper review rubric: lip-sync, character consistency, motion,
-      story clarity, captions
+- [ ] Human listening test of the voices: the automatic checks catch wrong words, not bad acting
+- [ ] Filipino/Tagalog voices with emotion
+- [ ] A shared library of characters, sets and walk cycles, so a new film starts further along
+- [ ] Re-render only the shots that changed
+- [ ] Test on macOS and Windows
+- [ ] Publish a few films and feed real retention curves back into the writing guide
 
 ## Later: product layer
 

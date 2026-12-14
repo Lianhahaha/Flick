@@ -21,3 +21,16 @@ Its model/dataset terms are separate from the Piper code license. Check the
 model card before commercial use.
 
 See [`third_party/`](third_party/) for the license texts we can redistribute.
+
+## Film engine (`flick/`)
+
+| Component | Licence | How it is used |
+|---|---|---|
+| [three.js](https://github.com/mrdoob/three.js) r181 | MIT | Vendored in `flick/stage/vendor/` with its licence |
+| [Chatterbox Turbo](https://huggingface.co/ResembleAI/chatterbox-turbo-ONNX) | MIT | Downloaded by `python -m flick setup` |
+| [Kokoro 82M](https://huggingface.co/onnx-community/Kokoro-82M-v1.0-ONNX) | Apache-2.0 | Downloaded; also supplies the synthetic reference voices |
+| [Whisper base.en](https://huggingface.co/Systran/faster-whisper-base.en) (CTranslate2) | MIT | Downloaded; checks takes |
+| espeak-ng | GPL-3.0 | Called as a separate program; not distributed |
+
+The voices in Flick's films are synthetic. No real person's voice is cloned. Flick does not add Resemble's
+PerTh audio watermark; say that a voice is AI-generated where a platform or law asks you to.

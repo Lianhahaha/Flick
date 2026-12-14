@@ -4,6 +4,23 @@ All notable changes to Flick are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project uses
 [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Added
+
+- `python -m flick`: an agent that writes, performs, scores, stages, reviews and renders an original short
+- Screenplay format and story linter; the recorded performance sets every time in the film
+- Emotional voice acting (Chatterbox Turbo and Kokoro, local), several takes per line, checked by transcription and pitch
+- Synthesised score with a recurring theme, 18 sound effects, ducking, mastering to -14 LUFS
+- Film engine on Three.js: sculpted skinned characters, fur, acting eyes, depth of field, bloom, motion blur, cel look
+- `films/night-shift`: the first original film
+- Writing and directing guides used by the agent
+
+### Fixed
+
+- `voice/tts_lipsync.py` finds Piper and Rhubarb on Linux and macOS
+- `scripts/check_links.py` no longer scans virtual environments and upstream clones
+
 ## [0.8.0] - 2026-12-01
 
 ### Added
