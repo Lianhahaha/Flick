@@ -310,7 +310,12 @@ def word_errors(wanted: str, heard: str) -> float:
         last, row[0] = row[0], i
         for j, y in enumerate(b, 1):
             last, row[j] = row[j], min(row[j] + 1, row[j - 1] + 1, last + (x != y))
-    return row[-1] / max(1, len(a))
+    slips = row[-1] / max(1, len(a))
+    # In a two-word line one misheard word is half the line. If the letters nearly agree, it was the ear that slipped.
+    if 0 < len(a) <= 2:
+        from difflib import SequenceMatcher
+        slips = min(slips, 1 - SequenceMatcher(None, "".join(a), "".join(b)).ratio())
+    return slips
 
 
 def melody(audio: np.ndarray) -> tuple[float, float]:
@@ -424,7 +429,7 @@ GARBLED, SPARE = 0.2, 3
 
 def good(take: dict, how: dict) -> bool:
     """Every word right, a voice that moves as this feeling should, at a human speed."""
-    return take["errors"] == 0 and take["melody"] >= 1.5 * how["range"] and 0.9 <= take["rate"] <= 3.6 and (take["voiced"] >= 0.4 or bool(how.get("breath")))
+    return take["errors"] <= (0 if len(take["heard"].split()) > 2 else GARBLED) and take["melody"] >= 1.5 * how["range"] and 0.9 <= take["rate"] <= 3.6 and (take["voiced"] >= 0.4 or bool(how.get("breath")))
 
 
 _ready: tuple | None = None

@@ -48,3 +48,9 @@ def test_lipsync_without_rhubarb_follows_loudness(tmp_path):
     write_wav(tmp_path / "a.wav", np.concatenate([np.zeros(SR), np.sin(2 * np.pi * 200 * t) * 0.5]).astype(np.float32))
     shapes = lipsync.from_loudness(tmp_path / "a.wav")
     assert shapes[2]["value"] == "X" and shapes[-3]["value"] == "D"
+
+
+def test_one_misheard_word_in_a_short_line_is_not_a_broken_take():
+    from flick.voice import GARBLED, word_errors
+    assert 0 < word_errors("Halt! Intruder!", "Hulk Intruder.") <= GARBLED
+    assert word_errors("It works!", "and get dow. I'm twenty") > GARBLED
