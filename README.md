@@ -45,6 +45,10 @@ write -> |                                         +-> look again -> render
          +-> stage the film -> look at the frames -+
 ```
 
+Measured on a laptop (Ryzen 7 4800H, RTX 3050) with Claude Opus, one run each: a 24-second story at `--pace fast` took
+**4m 05s**, and a 33-second researched explainer at `balanced` took **8m 20s**. The percentage was off by 3 to 4 points on
+average, and the time left by 12 to 15% of the run, with little or no history to learn from.
+
 - **Story first.** A writer pitches, a separate critic chooses, and a linter enforces what keeps viewers: words within
   1.5 s, a planted turn, contrast between lines, silence around the big moment. [The writing guide](flick/guides/writing.md).
 - **Acted, not read.** Fifteen emotions, each with its own reference performance in the character's voice. Every line is
