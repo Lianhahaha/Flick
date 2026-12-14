@@ -135,7 +135,7 @@ function hand(rig, n, L, color, kind, o) {
 
 function addFace(rig, F, o) {
   const { R } = F, head = rig.bone[F.bone], g = new THREE.Group(); g.position.set(...F.at); head.add(g); rig.face = g; rig.headAt = F; const bot = o.kind === 'robot' || o.screen, c = o.colors || {};
-  const surface = (x, y) => F.flat !== undefined ? F.flat : F.r[2] * Math.sqrt(Math.max(.02, 1 - (x / F.r[0]) ** 2 - (y / F.r[1]) ** 2));
+  const surface = (x, y) => F.relief ? F.relief(x, y) : F.flat !== undefined ? F.flat : F.r[2] * Math.sqrt(Math.max(.02, 1 - (x / F.r[0]) ** 2 - (y / F.r[1]) ** 2));
   const E = R * (o.eyeSize ?? { person: .275, animal: .29, creature: .32, robot: .27, thing: .29 }[o.kind]), frog = o.species === 'frog', n = o.eyes ?? 2, gap = R * (frog ? .5 : o.kind === 'person' ? .375 : .42), ey = R * (frog ? .64 : o.eyeY ?? (o.kind === 'person' ? .0 : .08));
   const lid = bot ? 0x10141f : o.species === 'panda' ? 0x22222c : tint(o.skin, .86), spots = n === 1 ? [0] : n === 3 ? [-1, 0, 1] : [-1, 1];
   rig.eyes = spots.map(s => {
@@ -219,6 +219,17 @@ function dress(rig, F, o) {
 
 // ---------------------------------------------------------------- things with faces
 
+/** The real front of a sculpted shape, measured from its vertices, so a face sits on the bumps and not inside them. */
+function relief(mesh, F) {
+  const N = 30, span = F.R * 1.3, p = mesh.geometry.attributes.position, idx = v => clamp(Math.round((v / span + 1) / 2 * (N - 1)), 0, N - 1), ball = (x, y) => F.r[2] * Math.sqrt(Math.max(.02, 1 - (x / F.r[0]) ** 2 - (y / F.r[1]) ** 2));
+  let map = new Float32Array(N * N).fill(-1);
+  for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), z = p.getZ(i); if (z <= 0 || Math.abs(x) > span || Math.abs(y) > span) continue; const k = idx(y) * N + idx(x); if (z > map[k]) map[k] = z; }
+  const around = (from, how) => from.map((_, k) => { const x = k % N, y = (k - x) / N, v = []; for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) { const c = x + a, d = y + b; if (c >= 0 && d >= 0 && c < N && d < N) v.push(from[d * N + c]); } return how(v); });
+  map = around(map, v => Math.max(...v)); map.forEach((z, k) => { if (z < 0) map[k] = ball((k % N / (N - 1) * 2 - 1) * span, (Math.floor(k / N) / (N - 1) * 2 - 1) * span); });
+  map = around(around(map, v => v.reduce((a, b) => a + b) / v.length), v => v.reduce((a, b) => a + b) / v.length);
+  return (x, y) => { const u = clamp((x / span + 1) / 2 * (N - 1), 0, N - 1.001), v = clamp((y / span + 1) / 2 * (N - 1), 0, N - 1.001), i = Math.floor(u), j = Math.floor(v), a = u - i, b = v - j, k = j * N + i; return lerp(lerp(map[k], map[k + 1], a), lerp(map[k + N], map[k + N + 1], a), b); };
+}
+
 function thing(o) {
   const shape = o.shape || 'ball', c = o.colors || {}, skin = c.body ?? 0xffc04d, legs = o.legs !== false, arms = o.arms !== false, stand = legs ? .20 : 0;
   const size = { ball: [.4, .4, .4], egg: [.34, .42, .34], drop: [.35, .40, .35], box: [.36, .38, .26], disc: [.5, .15, .5], capsule: [.26, .42, .26], star: [.42, .42, .20], heart: [.42, .40, .24], brain: [.42, .36, .40], phone: [.24, .42, .07], cup: [.30, .36, .30], book: [.30, .40, .10], coin: [.42, .42, .10], cloud: [.48, .32, .30], germ: [.38, .38, .38], cell: [.42, .40, .36] }[shape] || [.4, .4, .4], [a, b, d] = size;
@@ -247,6 +258,7 @@ function thing(o) {
     germ: () => { const l = [{ a: [0, 0, 0], r: a }]; for (let i = 0; i < 22; i++) { const v = 1 - i / 22 * 2, q = i * 2.399, r = Math.sqrt(1 - v * v); if (Math.sin(q) * r > .62) continue; const n = [Math.cos(q) * r, v, Math.sin(q) * r]; l.push({ a: n.map(x => x * a), b: n.map(x => x * a * 1.28), r: .035, r2: .05, color: tint(skin, .7) }); } blob(l); },
     brain: () => { const l = []; for (const s of [-1, 1]) for (let i = 0; i < 26; i++) { const v = .95 - i / 26 * 1.8, q = i * 2.399, r = Math.sqrt(Math.max(0, 1 - v * v)); l.push({ a: [s * (.07 + Math.abs(Math.cos(q)) * r * a * .78), v * b * .86, Math.sin(q) * r * d * .80], r: .115, color: i % 2 ? skin : tint(skin, .9) }); } l.push({ a: [0, -b * .1, d * .28], r: a * .72 }); const m = blob(l); m.position.y = 0; F.r = [a * .98, b * .95, d * 1.06]; F.R = .30; },
   }[shape] || (() => { const m = put(hold, new THREE.SphereGeometry(1, 64, 44), soft); m.scale.set(a, b, d); }))();
+  if (['cloud', 'brain'].includes(shape)) hold.children[0].traverse(m => { if (m.geometry && !F.relief) F.relief = relief(m, F); });
   const P = { R: F.R, hip: stand + .05, limb: L, torso: a, A: A * .92, sh, neck: stand + .07, headY: y, chest: stand + .06, kind: 'thing', legs, low: !legs }; rig.plan = P; rig.tall = o.height || .9; rig.scale.setScalar(rig.tall / (y + b)); rig.unit = y + b;
   if (arms) for (const n of ['L', 'R']) hand(rig, n, L * 1.25, c.hands ?? limb, 'thing', o); else rig.hands = null;
   addFace(rig, F, { ...o, kind: 'thing', skin, screen: shape === 'phone' && !c.eyes ? false : o.screen }); dress(rig, F, { ...o, kind: 'thing', skin }); finish(rig, o); rig.hold = hold; return rig;
