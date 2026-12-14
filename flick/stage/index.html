@@ -1,0 +1,9 @@
+<!doctype html>
+<meta charset="utf-8"><title>loading</title>
+<style>body{margin:0;background:#111;display:grid;place-items:center;height:100vh}canvas{max-width:100vw;max-height:100vh}</style>
+<canvas id="film"></canvas>
+<script type="importmap">{"imports":{"three":"/stage/vendor/three.module.min.js"}}</script>
+<script type="module">
+  try { await import('/stage/engine.js'); }
+  catch (e) { console.error(e.stack || e); document.title = 'failed: ' + (e.stack || e); }
+</script>
