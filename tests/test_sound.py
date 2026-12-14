@@ -33,6 +33,7 @@ def test_music_ducks_under_speech_and_comes_back():
 def test_takes_with_wrong_words_score_worse():
     assert word_errors("She always knew.", "she always knew") == 0
     assert word_errors("She always knew.", "she knew") == pytest.approx(1 / 3)
+    assert word_errors("Day nine hundred and one.", "Day 901") == 0
     assert align("She knew.", [{"w": "She", "start": 0, "end": .2}], 1.0) == []
 
 

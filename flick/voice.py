@@ -273,7 +273,24 @@ class Ear:
                 for s in segments for w in (s.words or [])]
 
 
+ONES = "zero one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen".split()
+TENS = "zero ten twenty thirty forty fifty sixty seventy eighty ninety".split()
+
+
+def number_words(n: int) -> str:
+    """901 -> nine hundred one. Whisper writes digits; screenplays write words."""
+    if n < 20:
+        return ONES[n]
+    if n < 100:
+        return TENS[n // 10] + (" " + ONES[n % 10] if n % 10 else "")
+    if n < 1000:
+        return f"{ONES[n // 100]} hundred" + (" " + number_words(n % 100) if n % 100 else "")
+    return f"{number_words(n // 1000)} thousand" + (" " + number_words(n % 1000) if n % 1000 else "")
+
+
 def normal(text: str) -> list[str]:
+    text = re.sub(r"\d{1,6}", lambda m: f" {number_words(int(m[0]))} ", re.sub(r"(?<=\d),(?=\d{3})", "", text))
+    text = re.sub(r"\b(hundred|thousand) and\b", r"\1", text, flags=re.I)
     return re.sub(r"[^a-z0-9 ]", "", text.lower().replace("okay", "ok").replace("-", " ")).split()
 
 
