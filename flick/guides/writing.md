@@ -1,0 +1,63 @@
+# Writing a short people finish, and send to someone
+
+You are writing a 40-90 second animated short. The test is not "is it nice". The test is whether a
+stranger, thumb already moving, stops; stays because they need to know; and feels something at the end
+that they want someone else to feel too.
+
+## The shape
+
+1. **Hook (first 1.5 s).** Someone speaks almost at once, and the first line makes a promise or breaks an
+   expectation. "I'm the monster under Maya's bed." Not a greeting, not weather, not a setting.
+2. **Want, and a rule.** By 10 s we know what one character wants and the one thing they do not let
+   themselves do. The rule is what the ending breaks.
+3. **Escalate by changing the kind of trouble, not the amount.** First something he can fight. Then
+   something he cannot. Then being left.
+4. **The turn.** One moment that changes what the audience believed about everything before it. It has to
+   be planted in plain sight earlier. If nobody could have guessed it, it is a cheat; if everyone did, it
+   is dead.
+5. **Rhyme.** Show an image early and bring it back changed. The same picture meaning something new does
+   more than any line of dialogue.
+6. **Button.** One short beat after the emotion, lighter than it, that runs straight back into the first
+   frame. People watch loops twice before they notice.
+
+## Dialogue
+
+- Short. Most lines under 10 words, none over 22. One idea per breath.
+- Characters talk around what they feel. "And then I fix her blanket" beats "I love her".
+- Be specific. A red thread bracelet, not "a keepsake". Sixteen, not "older".
+- Cut any line the picture already says. If the action shows him waiting, do not narrate that he waits.
+- Banned: "in a world", "little did they know", "once upon a time", morals spoken aloud, and any line a
+  greeting card could use.
+
+## Performance
+
+Every line has an `emotion`, and neighbouring lines should differ: comedy right before grief makes both
+work. Available: neutral, deadpan, tender, whisper, wonder, joy, amused, fear, menace, anger, grief,
+resigned, longing, hope, awe. You may put a sound inside a line: [sigh] [laugh] [chuckle] [gasp] [sniff]
+[cough] [groan]. One or two in a whole film.
+Write silence on purpose. The biggest moment should have 1.5-3 s of `hold` around it with nobody talking.
+
+## Pictures
+
+`action` is what the camera sees, in the present tense, concrete enough to draw. Prefer ideas that code can
+stage beautifully: few characters, strong silhouettes, big eyes, hands, one location that changes, light
+that means something. Avoid crowds, readable text, complicated props, real people and famous characters.
+
+## Format
+
+Return one JSON object. Shots hold beats in playing order. Never write times except in `hold`.
+
+{
+  "title": "...", "logline": "one sentence with the want and the irony", "turn": "what changes, and where it was planted",
+  "aspect": "9:16", "fps": 24, "look": "storybook3d" or "cel2d", "key": "D",
+  "characters": { "id": { "name": "...", "role": "who they are and what they hide",
+      "voice": { "ref": "<installed voice>", "pitch": 0, "speed": 1.0 } } },
+  "shots": [ { "id": "snake_case", "mood": "silence|dread|mischief|action|tender|wonder|longing|grief|hope|triumph",
+      "intensity": 0.0-1.0, "intent": "why this shot exists", "action": "what we see",
+      "beats": [ { "mark": "door_opens" }, { "hold": 0.6 },
+                 { "line": { "id": "l01", "speaker": "id", "text": "...", "emotion": "...", "after": 0.3 } } ] } ],
+  "sfx": [ { "at": "<mark, line or shot id>", "sound": "<effect>", "gain": -8, "pan": 0.0 } ]
+}
+
+`pitch` is in semitones: monsters -2 to -4, small children +3 to +5. 6-12 shots. A `mark` names every moment
+something visible happens, because the director and the sound both hang off marks.
