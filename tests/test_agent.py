@@ -173,3 +173,28 @@ def test_stopping_reaches_open_sessions_and_local_work():
         agent.halt()
     s.close()
     assert not agent.open
+
+
+# ---------------------------------------------------------------- looking
+
+CLOCK = {"duration": 10, "marks": {"bang": 4.0}, "lines": [{"id": "l1", "start": 1.0, "end": 3.0}], "shots": [{"id": "s1", "start": 0.0, "end": 10.0}]}
+
+
+def test_cues_are_found_in_time():
+    shot = CLOCK["shots"][0]
+    assert [director.when(CLOCK, shot, x) for x in (None, 2, "l1+0.5", "l1.end - 1", "bang", "end", "nope")] == [0, 2, 1.5, 2.0, 4.0, 10.0, None]
+
+
+def test_every_camera_cue_is_looked_at(tmp_path, monkeypatch):
+    monkeypatch.setattr(director.produce, "timeline_of", lambda film: CLOCK)
+    (tmp_path / "staging.json").write_text(json.dumps({"shots": {"s1": {"camera": [{"at": "l1.end+3"}]}}}))
+    assert any(abs(t - 6.4) < 0.31 for t in director.moments(tmp_path))
+
+
+def test_a_bare_wall_is_noticed(tmp_path):
+    from PIL import Image, ImageDraw
+    wall = Image.new("RGB", (360, 640), (10, 12, 50))
+    wall.save(tmp_path / "a.jpg")
+    ImageDraw.Draw(wall).ellipse((90, 120, 270, 300), (240, 200, 180))
+    wall.save(tmp_path / "b.jpg")
+    assert director.is_empty(tmp_path / "a.jpg") and not director.is_empty(tmp_path / "b.jpg")

@@ -28,6 +28,7 @@ from flick.progress import Heartbeat, Progress, Step
 
 GUIDES = Path(__file__).resolve().parent / "guides"
 PASS = 8  # out of 10
+EMPTY = "there is nothing to see in this frame; point the camera at somebody or something"
 DIRECTOR = "You direct animated shorts in a studio with a ready-made stage. You are fast, specific and hard to please. When asked for JSON, reply with the JSON and nothing else."
 
 
@@ -217,12 +218,42 @@ def moments(film: Path, most: int = 24) -> list[float]:
         if length > 4:
             want.append((2, shot["start"] + length * 0.5))
     want += [(1, t + 0.35) for t in clock["marks"].values()]
+    # Every camera cue is a new picture, and the one nobody looked at is the one that shows a wall.
+    for shot in clock["shots"]:
+        for cue in staging.items((plan_of(film).get("shots", {}).get(shot["id"]) or {}).get("camera")):
+            t = when(clock, shot, cue.get("at"))
+            if t is not None and t < shot["end"] - 0.2:
+                want.append((0.5, min(t + 0.4, shot["end"] - 0.05)))
     chosen: list[float] = []
     for _, t in sorted(want, key=lambda x: x[0]):
         t = round(min(max(t, 0.05), clock["duration"] - 0.05), 2)
         if len(chosen) < most and all(abs(t - c) > 0.3 for c in chosen):
             chosen.append(t)
     return sorted(chosen)
+
+
+def when(clock: dict, shot: dict, at) -> float | None:
+    """The second a cue happens: a number, or a name such as 'l02.end+0.4'."""
+    if at is None or isinstance(at, (int, float)):
+        return shot["start"] + (at or 0)
+    found = re.match(r"(.*?)\s*([+-]\s*\d*\.?\d+)?$", str(at))
+    name, more = found[1].strip(), float((found[2] or "0").replace(" ", ""))
+    base, _, end = name.partition(".")
+    known = {"start": shot["start"], "end": shot["end"], **clock["marks"]}
+    for x in [*clock["lines"], *clock["shots"]]:
+        known[x["id"]] = x["end"] if end == "end" else x["start"]
+    return known[base] + more if base in known else None
+
+
+def is_empty(still: Path) -> bool:
+    """A bare wall has almost no edges. Measured: empty frames 0-1%, the plainest good ones 5%."""
+    import numpy as np
+    from PIL import Image
+    with Image.open(still) as image:
+        small = np.asarray(image.convert("L").resize((54, round(54 * image.height / image.width)), Image.Resampling.BOX), float)
+    small = small[round(len(small) * 0.05):round(len(small) * 0.65)]  # above the captions
+    edges = np.abs(np.diff(small, axis=1))[:-1] + np.abs(np.diff(small, axis=0))[:, :-1]
+    return float((edges > 14).mean()) < 0.03
 
 
 def contact_sheets(film: Path, tick=None) -> tuple[list[Path], str]:
@@ -236,6 +267,9 @@ def contact_sheets(film: Path, tick=None) -> tuple[list[Path], str]:
     seen = {}
     for n in json.loads((folder / "report.json").read_text(encoding="utf-8")):
         seen.setdefault((n["shot"], n["note"]), []).append(f"{n['t']:.1f}s")
+    for still in filter(is_empty, shots):
+        shot = next(s for s in reversed(produce.timeline_of(film)["shots"]) if s["start"] <= float(still.stem))
+        seen.setdefault((shot["id"], EMPTY), []).append(f"{float(still.stem):.1f}s")
     return pages, "\n".join(f"{shot} at {', '.join(at)}: {note}" for (shot, note), at in seen.items())
 
 
@@ -308,7 +342,7 @@ def steps_for(options: dict, pace: Pace, agent: Agent, have: set[str] = frozense
     for n in range(1, pace.looks + 1):
         steps += [Step(f"stills{n}", "Checking frames", "stills", 24, (before,) + (("voices",) if n == pace.looks else ())), Step(f"look{n}", f"Reviewing ({n} of {pace.looks})", "look", u, (f"stills{n}",), who)]
         before = f"look{n}"
-    steps.append(Step("render", "Rendering", "render", frames, (before, "voices")))
+    steps += [Step("check", "Checking the last changes", "stills", 24, (before,)), Step("render", "Rendering", "render", frames, ("check", "voices"))]
     drop = set(have) | (set() if pace.edit else {"edit"})
     return [s for s in steps if s.name not in drop]
 
@@ -400,6 +434,21 @@ def make(brief: str, options: dict, agent: Agent | None = None, log=print, show=
                     log(f"  the changes could not be used; keeping the version before them ({str(e).splitlines()[0][:120]})")
                     restore(film, safe)
             voices.result()
+
+            def check():
+                """Nobody has seen the last changes yet. Only what is plainly broken goes back."""
+                for _ in range(2):
+                    faults = try_stage(session, film, tick("check"), log, safe)[1]
+                    if EMPTY not in faults:
+                        return
+                    log("  the last changes left an empty frame; sending it back")
+                    bad = "\n".join(x for x in faults.splitlines() if EMPTY in x)
+                    save_plan(film, answer(session, f"Your last changes left this:\n{bad}\n\nReturn JSON with only the corrected shots."))
+                    settle(session, film, log)
+            if snapshot(film) == safe:
+                progress.skip("check")
+            else:
+                step("check", check)
             out = step("render", lambda: final_render(session, film, safe, log, tick("render")), units=clock_of(film)["frames"])
         except BaseException:
             if session:
