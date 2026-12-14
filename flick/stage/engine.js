@@ -98,7 +98,7 @@ function caption(t) {
     line.words.forEach((w, i) => { g.push(i); const chars = g.reduce((s, n) => s + line.words[n].w.length + 1, 0), rest = line.words.length - i - 1; if ((/[.,!?;:…—]$/.test(w.w) && g.length > 1) || /[.!?…]$/.test(w.w) || ((g.length >= 4 || chars > 17) && rest !== 1)) { groups.push(g); g = []; } });
     if (g.length) groups.push(g);
     const u = t - line.start; group = groups.filter(x => line.words[x[0]].start <= u + .05).at(-1) || groups[0];
-    active = group.filter(i => line.words[i].start <= u + .03).at(-1) ?? group[0]; key = line.id + group[0] + ':' + active;
+    active = group.filter(i => line.words[i].start <= u + .03).at(-1) ?? group[0]; key = line.id + group[0] + ':' + active + ':' + grade.captionY;
   }
   if (key === lastCaption) return; lastCaption = key;
   pen.clearRect(0, 0, W, H);
@@ -107,7 +107,7 @@ function caption(t) {
     const font = s => `700 ${s}px "Baloo 2", "Carlito", "Adwaita Sans", sans-serif`; pen.font = font(size);
     const width = () => text.reduce((s, w) => s + pen.measureText(w).width, 0) + pen.measureText(' ').width * (text.length - 1);
     while (width() > W * .84) pen.font = font(--size);
-    let x = (W - width()) / 2; const y = H * (tall ? .755 : .9); pen.lineJoin = 'round';
+    let x = (W - width()) / 2; const y = H * (grade.captionY ?? (tall ? .72 : .9)); pen.lineJoin = 'round';
     text.forEach((w, n) => {
       pen.lineWidth = size * .2; pen.strokeStyle = 'rgba(12,8,24,.86)'; pen.shadowColor = 'rgba(0,0,0,.5)'; pen.shadowBlur = size * .25; pen.strokeText(w, x, y); pen.shadowBlur = 0;
       const now = group[n] === active; pen.fillStyle = now ? (T.captionColor || '#ffd66b') : '#fffaf0'; pen.fillText(w, x, y); x += pen.measureText(w + ' ').width;
@@ -120,8 +120,9 @@ function caption(t) {
 const film = await import('/film/scene.js');
 const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(35, W / H, .05, 60);
 const grade = {};
-const ctx = { scene, camera, T: clock, kit, THREE, renderer, grade };
-const DEFAULT = { exposure: 1, bloom: .5, sat: 1.05, contrast: 1.06, vignette: .4, grain: .035, fringe: .0012, black: 0, flash: 0, ao: 1, focus: null, aperture: 0, lift: [0, 0, 0], gain: [1, 1, 1] };
+const cuts = [];   // a scene pushes the times of cuts it makes inside a shot
+const ctx = { scene, camera, T: clock, kit, THREE, renderer, grade, cuts };
+const DEFAULT = { exposure: 1, bloom: .5, sat: 1.05, contrast: 1.06, vignette: .4, grain: .035, fringe: .0012, black: 0, flash: 0, ao: 1, captionY: null, focus: null, aperture: 0, lift: [0, 0, 0], gain: [1, 1, 1] };
 await document.fonts.ready;
 const update = await film.default(ctx);
 
@@ -140,7 +141,7 @@ function renderAt(t) {
   let a = 0;
   for (let n = 0; n < samples; n++) {
     let u = t + (samples > 1 ? (n / samples - .25) * .5 / T.fps : 0);
-    const cut = clock.shotAt(t); u = kit.clamp(u, cut.start, Math.max(cut.start, cut.end - 1e-4));
+    const cut = clock.shotAt(t), from = Math.max(cut.start, ...cuts.filter(c => c <= t)), to = Math.min(cut.end, ...cuts.filter(c => c > t)); u = kit.clamp(u, from, Math.max(from, to - 1e-4));
     if (samples > 1) camera.setViewOffset(W, H, (n * .618) % 1 - .5, (n * .382) % 1 - .5, W, H);
     shoot(u, n);
     add.uniforms.prev.value = sum[a].texture; add.uniforms.image.value = focus.texture; add.uniforms.weight.value = 1 / samples;

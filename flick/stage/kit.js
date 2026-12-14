@@ -103,7 +103,7 @@ export function slab(w, h, d, r = .02, seg = 3) {
 /** Tube that can be re-bent every frame: limb.bend([[x,y,z], ...], radius => r). */
 export function tube(material, rings = 28, sides = 12) {
   const g = new THREE.BufferGeometry(), count = (rings + 1) * (sides + 1), pos = new Float32Array(count * 3), nor = new Float32Array(count * 3), index = [];
-  for (let i = 0; i < rings; i++) for (let j = 0; j < sides; j++) { const a = i * (sides + 1) + j, b = a + sides + 1; index.push(a, b, a + 1, b, b + 1, a + 1); }
+  for (let i = 0; i < rings; i++) for (let j = 0; j < sides; j++) { const a = i * (sides + 1) + j, b = a + sides + 1; index.push(a, a + 1, b, b, a + 1, b + 1); }
   g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.BufferAttribute(nor, 3)); g.setIndex(index);
   const m = new THREE.Mesh(g, material); m.castShadow = true; m.frustumCulled = false;
   m.bend = (points, radius) => {
@@ -258,7 +258,7 @@ export function eye(radius = .1, { iris = 0xffc94d, lid = 0x1c1838, white = 0xfd
         c = mix(vec3(.012, .008, .02), c, smoothstep(hole - .025, hole + .025, a));
         c *= glow * (.45 + .55 * max(dot(n, v), 0.));
         vec3 k1 = normalize(gaze + vec3(-.34, .40, .12)), k2 = normalize(gaze + vec3(.30, -.34, .1));
-        c += vec3(1., .98, .94) * 2.2 * smoothstep(.20, .15, acos(dot(p, k1))) + vec3(.7, .8, 1.) * .7 * smoothstep(.11, .07, acos(dot(p, k2)));
+        c += vec3(1., .98, .94) * 2.2 * smoothstep(.20, .15, distance(p, k1)) + vec3(.7, .8, 1.) * .7 * smoothstep(.11, .07, distance(p, k2));
         float pool = smoothstep(-.42 - .10 * sin(p.x * 7.), -.62, p.y) * tear;
         c = mix(c, c * 1.3 + vec3(.35, .45, .6), pool * .7) + vec3(.9, .95, 1.) * tear * 1.3 * smoothstep(.05, .0, abs(p.y + .50 + .05 * sin(p.x * 7.))) * step(abs(p.x), .6);
         gl_FragColor = vec4(c, 1.);
