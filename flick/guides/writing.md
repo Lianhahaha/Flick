@@ -1,6 +1,6 @@
 # Writing a short people finish, and send to someone
 
-You are writing a 40-90 second animated short. The test is not "is it nice". The test is whether a
+You are writing an animated short for a phone screen. The test is not "is it nice". The test is whether a
 stranger, thumb already moving, stops; stays because they need to know; and feels something at the end
 that they want someone else to feel too.
 
@@ -41,14 +41,18 @@ Write silence on purpose. The biggest moment should have 1.5-3 s of `hold` aroun
 
 `action` is what the camera sees, in the present tense, concrete enough to draw. Prefer ideas that code can
 stage beautifully: few characters, strong silhouettes, big eyes, hands, one location that changes, light
-that means something. Avoid crowds, readable text, complicated props, real people and famous characters.
+that means something. Avoid crowds, complicated props, real people and famous characters.
+The studio has ready: people of any age, animals that walk upright (cat dog bear panda rabbit fox mouse pig lion frog bird), big soft
+monsters, robots, and objects with faces (brain, heart, coin, germ, cell, phone, cup, book, drop, star, box, cloud, disc); rooms,
+streets, nature, space, sea, rooftops, theatre stages and plain studios; furniture, food, vehicles and everyday props; and on-screen
+numbers, charts, lists and labels. Stories that use these are finished in minutes. At most three characters.
 
 ## Format
 
 Return one JSON object. Shots hold beats in playing order. Never write times except in `hold`.
 
 {
-  "title": "...", "logline": "one sentence with the want and the irony", "turn": "what changes, and where it was planted",
+  "title": "...", "logline": "one sentence with the want and the irony", "turn": "what changes, and where it was planted", "format": "<format>",
   "aspect": "9:16", "fps": 24, "look": "storybook3d" or "cel2d", "key": "D",
   "characters": { "id": { "name": "...", "role": "who they are and what they hide",
       "voice": { "ref": "<installed voice>", "pitch": 0, "speed": 1.0 } } },
@@ -59,5 +63,5 @@ Return one JSON object. Shots hold beats in playing order. Never write times exc
   "sfx": [ { "at": "<mark, line or shot id>", "sound": "<effect>", "gain": -8, "pan": 0.0 } ]
 }
 
-`pitch` is in semitones: monsters -2 to -4, small children +3 to +5. 6-12 shots. A `mark` names every moment
+`pitch` is in semitones: monsters -2 to -4, small children +3 to +5. One shot for every 4 to 7 seconds. A `mark` names every moment
 something visible happens, because the director and the sound both hang off marks.

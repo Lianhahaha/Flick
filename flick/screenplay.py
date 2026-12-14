@@ -125,7 +125,9 @@ def validate(play: dict) -> list[Note]:
     return out
 
 
+FACTUAL = {"explainer", "facts", "myth", "lesson"}  # judged on being true and clear, not on a turn
 CLICHES = (
+    "have you ever wondered", "did you know", "in this video", "let's find out", "buckle up", "mind-blowing",
     "in a world", "little did", "once upon a time", "journey of", "testament to",
     "tapestry", "unlock", "dive into", "the power of", "never give up",
     "believe in yourself", "anything is possible", "heart of gold",
@@ -167,7 +169,10 @@ def lint(play: dict) -> list[Note]:
     moods = [s.get("mood", "silence") for s in play["shots"]]
     if len(moods) >= 4 and len(set(moods)) < 3:
         warn("music", "the mood barely changes; the story needs a turn the score can play")
-    if not any(b.get("hold", 0) >= 1.2 for s in play["shots"][1:] for b in s["beats"]):
+    factual = play.get("format") in FACTUAL
+    if factual and not play.get("sources"):
+        warn("facts", "no 'sources'; every factual line needs one the viewer could check")
+    if not factual and not any(b.get("hold", 0) >= 1.2 for s in play["shots"][1:] for b in s["beats"]):
         warn("rhythm", "no hold of 1.2s or longer; the big moment needs silence around it")
 
     for shot, line in said:
@@ -182,6 +187,6 @@ def lint(play: dict) -> list[Note]:
             warn(shot["id"], "no 'action'; write what we SEE, not just what we hear")
         if not shot.get("intent"):
             warn(shot["id"], "no 'intent'; if you cannot say why the shot exists, cut it")
-    if not play.get("turn"):
+    if not factual and not play.get("turn"):
         warn("story", "no 'turn'; name the moment that changes what the audience believed")
     return out
