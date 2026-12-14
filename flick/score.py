@@ -363,4 +363,10 @@ def effects(timeline: dict) -> np.ndarray:
         rng = np.random.default_rng(100 + i)
         at = cue_time(timeline, cue["at"]) + cue.get("offset", 0)
         track.add(at, fx(cue["sound"], rng), 0.7 * 10 ** (cue.get("gain", 0) / 20), cue.get("pan", 0))
-    return reverb(track.data, 1.3, 0.22, np.random.default_rng(5))
+    out = reverb(track.data, 1.3, 0.22, np.random.default_rng(5))
+    # Room tone: a quiet house is never digital silence, and dead air sounds like a fault.
+    rng = np.random.default_rng(6)
+    for c in (0, 1):
+        air = rng.standard_normal(out.shape[1])
+        out[c] += 0.006 * unit(band(air, 90, 420)) * 2 + 0.0016 * unit(band(air, 2000, 6500))
+    return out
