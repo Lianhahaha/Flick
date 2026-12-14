@@ -382,10 +382,13 @@ class Booth:
             if saved.get("key") == key:
                 return saved
         best = None
-        for n in range(self.takes if self.actor else 1):
-            if self.actor:
+        for n in range(self.takes + SPARE if self.actor else 1):
+            if n >= self.takes and best["errors"] <= GARBLED:
+                break
+            acted = self.actor and n < self.takes + SPARE - 1
+            if acted:
                 audio = self.actor.say(text, self.reference(line["speaker"], emotion),
-                                       how["temp"], line.get("seed", 0) * 100 + n)
+                                       how["temp"] * (1 if n < self.takes else 0.7), line.get("seed", 0) * 100 + n)
                 audio = shift_pitch(audio, cast.get("pitch", 0))
             else:
                 audio = self.kokoro.say(spoken(text), cast.get("ref", "af_heart"), how["speed"] * cast.get("speed", 1))
@@ -400,7 +403,7 @@ class Booth:
             # Words first, then expression; a read faster than speech is a glitch.
             score = -8 * errors + min(tune, 5) * 0.35 * how["range"] - max(0, rate - 3.6) * 1.5 - max(0, 0.9 - rate) * 2 \
                 - (0 if how.get("breath") else max(0, 0.55 - voiced) * 5)
-            take = dict(key=key, engine=engine, take=n, wav=str(final.name), duration=round(length, 4),
+            take = dict(key=key, engine=engine if acted else self.kokoro.name, take=n, wav=str(final.name), duration=round(length, 4),
                         errors=round(errors, 3), melody=round(tune, 2), voiced=round(voiced, 2), rate=round(rate, 2), score=round(score, 3),
                         heard=" ".join(w["w"] for w in heard), words=align(spoken(text), heard, length), file=str(wav))
             if best is None or take["score"] > best["score"]:
@@ -409,10 +412,14 @@ class Booth:
                 break
         shutil.copy(best.pop("file"), final)
         meta.write_text(json.dumps(best, indent=1), encoding="utf-8")
-        flag = "  <-- CHECK" if best["errors"] > 0.2 else ""
+        flag = "  <-- CHECK" if best["errors"] > GARBLED else ""
         self.log(f"  {line['id']} {emotion:9} {best['duration']:5.2f}s  take {best['take']}  "
                  f"melody {best['melody']:.1f}st  voiced {best['voiced']:.0%}  heard: {best['heard'] or '-'}{flag}")
         return best
+
+
+# A take with more wrong words than this is a glitch, not a reading. The actor gets two more tries, then the plainer voice steps in.
+GARBLED, SPARE = 0.2, 3
 
 
 def good(take: dict, how: dict) -> bool:
