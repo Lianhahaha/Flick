@@ -10,7 +10,7 @@ import { homedir, tmpdir } from 'node:os';
 import { extname, join, resolve, sep } from 'node:path';
 import { parseArgs } from 'node:util';
 
-const { values: o, positionals } = parseArgs({ allowPositionals: true, options: { out: { type: 'string' }, audio: { type: 'string' }, scale: { type: 'string', default: '1' }, samples: { type: 'string', default: '1' }, from: { type: 'string' }, to: { type: 'string' }, stills: { type: 'string' }, workers: { type: 'string', default: '2' }, captions: { type: 'string', default: '1' }, crf: { type: 'string', default: '20' }, serve: { type: 'boolean' } } });
+const { values: o, positionals } = parseArgs({ allowPositionals: true, options: { out: { type: 'string' }, audio: { type: 'string' }, scale: { type: 'string', default: '1' }, samples: { type: 'string', default: '1' }, from: { type: 'string' }, to: { type: 'string' }, stills: { type: 'string' }, workers: { type: 'string', default: '2' }, captions: { type: 'string', default: '1' }, words: { type: 'boolean' }, crf: { type: 'string', default: '20' }, serve: { type: 'boolean' } } });
 const film = resolve(positionals[0]), stage = import.meta.dirname, root = resolve(stage, '../..');
 
 function chrome() {
@@ -72,9 +72,11 @@ async function open() {
 // ---------------------------------------------------------------- work
 try {
   const run = await open(), info = await run('({frames: flick.frames, fps: flick.fps, width: flick.width, height: flick.height})');
-  if (o.stills) {
-    mkdirSync(o.out, { recursive: true });
-    for (const t of o.stills.split(',').map(Number)) { const n = Math.min(info.frames - 1, Math.round(t * info.fps)); await run(`flick.shootFrame(${n}, .92)`); writeFileSync(join(o.out, `${t.toFixed(2).padStart(6, '0')}.jpg`), arrived.get(n)); arrived.delete(n); }
+  if (o.words) writeFileSync(join(stage, 'library/words.json'), JSON.stringify(await run(`import('/stage/library/direct.js').then(m => m.WORDS)`), null, 1) + '\n');
+  else if (o.stills) {
+    mkdirSync(o.out, { recursive: true }); const notes = [];
+    for (const t of o.stills.split(',').map(Number)) { const n = Math.min(info.frames - 1, Math.round(t * info.fps)); await run(`flick.shootFrame(${n}, .92)`); writeFileSync(join(o.out, `${t.toFixed(2).padStart(6, '0')}.jpg`), arrived.get(n)); arrived.delete(n); notes.push(...await run(`flick.report(${n / info.fps})`)); }
+    writeFileSync(join(o.out, 'report.json'), JSON.stringify(notes));
   } else {
     const first = o.from ? Math.round(o.from * info.fps) : 0, last = o.to ? Math.min(info.frames, Math.round(o.to * info.fps)) : info.frames, count = last - first;
     const sound = o.audio ? ['-ss', String(first / info.fps), '-t', String(count / info.fps), '-i', o.audio] : [];

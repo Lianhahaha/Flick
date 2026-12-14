@@ -100,8 +100,9 @@ function caption(t) {
     const u = t - line.start; group = groups.filter(x => line.words[x[0]].start <= u + .05).at(-1) || groups[0];
     active = group.filter(i => line.words[i].start <= u + .03).at(-1) ?? group[0]; key = line.id + group[0] + ':' + active + ':' + grade.captionY;
   }
+  if (grade.overlay) key += '@' + t;
   if (key === lastCaption) return; lastCaption = key;
-  pen.clearRect(0, 0, W, H);
+  pen.clearRect(0, 0, W, H); if (grade.overlay) { pen.save(); grade.overlay(pen, W, H); pen.restore(); pen.textAlign = 'start'; pen.textBaseline = 'alphabetic'; pen.shadowBlur = 0; }
   if (line) {
     const tall = H > W; let size = Math.round(tall ? W * .074 : H * .056), text = group.map(i => line.words[i].w);
     const font = s => `700 ${s}px "Baloo 2", "Carlito", "Adwaita Sans", sans-serif`; pen.font = font(size);
@@ -122,7 +123,7 @@ const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(35, W / H,
 const grade = {};
 const cuts = [];   // a scene pushes the times of cuts it makes inside a shot
 const ctx = { scene, camera, T: clock, kit, THREE, renderer, grade, cuts };
-const DEFAULT = { exposure: 1, bloom: .5, sat: 1.05, contrast: 1.06, vignette: .4, grain: .035, fringe: .0012, black: 0, flash: 0, ao: 1, captionY: null, focus: null, aperture: 0, lift: [0, 0, 0], gain: [1, 1, 1] };
+const DEFAULT = { exposure: 1, bloom: .5, sat: 1.05, contrast: 1.06, vignette: .4, grain: .035, fringe: .0012, black: 0, flash: 0, ao: 1, captionY: null, overlay: null, focus: null, aperture: 0, lift: [0, 0, 0], gain: [1, 1, 1] };
 await document.fonts.ready;
 const update = await film.default(ctx);
 
@@ -161,7 +162,7 @@ function renderAt(t) {
   draw(finish, null);
 }
 window.flick = {
-  duration: T.duration, frames: T.frames, fps: T.fps, width: W, height: H, renderAt,
+  duration: T.duration, frames: T.frames, fps: T.fps, width: W, height: H, renderAt, report: t => update.report ? update.report(t) : [],
   /** Render frame n and hand the picture to the render server. */
   async shootFrame(n, quality = .95) {
     renderAt(n / T.fps);
