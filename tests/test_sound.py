@@ -54,3 +54,18 @@ def test_one_misheard_word_in_a_short_line_is_not_a_broken_take():
     from flick.voice import GARBLED, word_errors
     assert 0 < word_errors("Halt! Intruder!", "Hulk Intruder.") <= GARBLED
     assert word_errors("It works!", "and get dow. I'm twenty") > GARBLED
+
+
+def test_good_takes_are_not_read_again():
+    from flick.voice import good
+    take = dict(errors=0, melody=5.0, rate=4.1, voiced=0.8, heard="But that stamp is how you know")
+    assert good(take, {"range": 1})                                            # brisk, but human
+    assert not good({**take, "rate": 6}, {"range": 1})
+    assert good({**take, "melody": 0.0, "voiced": 0.0}, {"range": 1, "breath": 0.5})  # whispers have no pitch
+    assert not good({**take, "melody": 0.0}, {"range": 1})
+
+
+def test_ordinals_and_rambling_takes():
+    from flick.voice import is_garbled, word_errors
+    assert word_errors("A tenth of the twenty-first", "A 10th of the 21st") == 0
+    assert is_garbled(dict(errors=0.2, rate=0.64)) and not is_garbled(dict(errors=0.0, rate=1.1))

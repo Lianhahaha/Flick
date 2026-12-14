@@ -225,7 +225,7 @@ class Chatterbox:
         mask = np.ones((1, embeds.shape[1]), np.int64)
         position = np.arange(embeds.shape[1], dtype=np.int64)[None]
         tokens: list[int] = []
-        limit = int(40 + len(spoken(text)) * 4.5 + 45 * text.count("["))
+        limit = int(30 + len(spoken(text)) * 3 + 45 * text.count("["))
         for _ in range(limit):
             logits, *present = model.run(None, {
                 "inputs_embeds": embeds, "attention_mask": mask, "position_ids": position, **past})
@@ -297,7 +297,15 @@ def number_words(n: int) -> str:
     return f"{number_words(n // 1000)} thousand" + (" " + number_words(n % 1000) if n % 1000 else "")
 
 
+def ordinal(n: int) -> str:
+    """10th -> tenth."""
+    head, _, last = number_words(n).rpartition(" ")
+    last = {"one": "first", "two": "second", "three": "third", "five": "fifth", "eight": "eighth", "nine": "ninth", "twelve": "twelfth"}.get(last) or (last[:-1] + "ieth" if last.endswith("y") else last + "th")
+    return f"{head} {last}".strip()
+
+
 def normal(text: str) -> list[str]:
+    text = re.sub(r"\b(\d{1,2})(?:st|nd|rd|th)\b", lambda m: ordinal(int(m[1])), text)
     text = re.sub(r"\d{1,6}", lambda m: f" {number_words(int(m[0]))} ", re.sub(r"(?<=\d),(?=\d{3})", "", text))
     text = re.sub(r"\b(hundred|thousand) and\b", r"\1", text, flags=re.I)
     return re.sub(r"[^a-z0-9 ]", "", text.lower().replace("okay", "ok").replace("-", " ")).split()
@@ -387,13 +395,17 @@ class Booth:
             if saved.get("key") == key:
                 return saved
         best = None
-        for n in range(self.takes + SPARE if self.actor else 1):
-            if n >= self.takes and best["errors"] <= GARBLED:
+        before: list[str] | None = None
+        for n in range(self.takes + 1 if self.actor else 1):
+            garbled = bool(best) and is_garbled(best)
+            if n == self.takes and not garbled:
                 break
-            acted = self.actor and n < self.takes + SPARE - 1
+            acted = self.actor and n < self.takes
+            # Short shouted lines can send the actor rambling. After two such takes, ask for the bare words, calmly.
+            calm = garbled and n >= 2
             if acted:
-                audio = self.actor.say(text, self.reference(line["speaker"], emotion),
-                                       how["temp"] * (1 if n < self.takes else 0.7), line.get("seed", 0) * 100 + n)
+                audio = self.actor.say(spoken(text) if calm else text, self.reference(line["speaker"], emotion),
+                                       how["temp"] * (0.6 if calm else 1), line.get("seed", 0) * 100 + n)
                 audio = shift_pitch(audio, cast.get("pitch", 0))
             else:
                 audio = self.kokoro.say(spoken(text), cast.get("ref", "af_heart"), how["speed"] * cast.get("speed", 1))
@@ -413,23 +425,32 @@ class Booth:
                         heard=" ".join(w["w"] for w in heard), words=align(spoken(text), heard, length), file=str(wav))
             if best is None or take["score"] > best["score"]:
                 best = take
-            if not self.patient and good(take, how):
+            said = normal(take["heard"])
+            # Hearing the same wrong word twice means the ear is wrong, not the actor.
+            same, before = said == before and not is_garbled(take), said
+            if not self.patient and (good(take, how) or same):
                 break
         shutil.copy(best.pop("file"), final)
         meta.write_text(json.dumps(best, indent=1), encoding="utf-8")
-        flag = "  <-- CHECK" if best["errors"] > GARBLED else ""
+        flag = "  <-- CHECK" if is_garbled(best) else ""
         self.log(f"  {line['id']} {emotion:9} {best['duration']:5.2f}s  take {best['take']}  "
                  f"melody {best['melody']:.1f}st  voiced {best['voiced']:.0%}  heard: {best['heard'] or '-'}{flag}")
         return best
 
 
-# A take with more wrong words than this is a glitch, not a reading. The actor gets two more tries, then the plainer voice steps in.
-GARBLED, SPARE = 0.2, 3
+# A take with more wrong words than this is a glitch, not a reading. If none is better, the plainer voice steps in.
+GARBLED = 0.2
+
+
+def is_garbled(take: dict) -> bool:
+    """Wrong words, or so slow that there is more in the recording than the line."""
+    return take["errors"] > GARBLED or take["rate"] < 0.7
 
 
 def good(take: dict, how: dict) -> bool:
     """Every word right, a voice that moves as this feeling should, at a human speed."""
-    return take["errors"] <= (0 if len(take["heard"].split()) > 2 else GARBLED) and take["melody"] >= 1.5 * how["range"] and 0.9 <= take["rate"] <= 3.6 and (take["voiced"] >= 0.4 or bool(how.get("breath")))
+    breathy = bool(how.get("breath"))  # a whisper has no pitch to move
+    return take["errors"] <= (0 if len(take["heard"].split()) > 2 else GARBLED) and 0.9 <= take["rate"] <= 4.3 and (breathy or (take["melody"] >= 1.5 * how["range"] and take["voiced"] >= 0.4))
 
 
 _ready: tuple | None = None
