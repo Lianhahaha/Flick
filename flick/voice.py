@@ -1,0 +1,370 @@
+"""Voice acting: casting, emotional direction, several takes, and picking the best.
+
+Chatterbox Turbo (MIT) performs the lines. Its delivery follows the reference
+clip it is given, so every character gets a small set of *emotional* reference
+clips, recorded by a synthetic Kokoro voice (Apache-2.0) and shaped to the
+feeling. No real person's voice is cloned. Kokoro alone is the fallback.
+
+Each line is read several times. Takes are transcribed and scored, and a take
+that drops or invents words loses to one that says what was written.
+"""
+
+from __future__ import annotations
+
+import hashlib
+import json
+import re
+import shutil
+import subprocess
+from functools import cached_property
+from pathlib import Path
+
+import numpy as np
+
+from flick.screenplay import lines, spoken
+
+MODELS = Path(__file__).resolve().parent / "models"
+SR = 24000
+VERSION = 3  # bump when the sound of a take would change, to drop cached takes
+
+# How each feeling is played. `speed`/`pitch`/`range` shape the reference read;
+# `temp` is how far the actor may wander; `gain` is in dB; `read` is spoken in
+# the reference clip, because a sad sentence is read more sadly than a list.
+DIRECTION = {
+    "neutral":  dict(speed=1.00, pitch=0.0, range=1.0, temp=0.75, gain=0, read="I walked home the usual way, past the shop on the corner, and nothing much had changed since the morning."),
+    "deadpan":  dict(speed=0.96, pitch=-0.4, range=0.7, temp=0.65, gain=0, read="Right. Well. That happened. I suppose somebody should probably do something about it. It will not be me."),
+    "tender":   dict(speed=0.86, pitch=-0.2, range=1.1, temp=0.75, gain=-2, read="Hey. It's all right. I've got you. You go to sleep now, and I will be right here when you wake up."),
+    "whisper":  dict(speed=0.86, pitch=-0.3, range=0.9, temp=0.70, gain=-4, breath=0.55, read="Shh. Come closer. I want to tell you something, and I don't want anybody else to hear."),
+    "wonder":   dict(speed=0.88, pitch=0.5, range=1.35, temp=0.85, gain=-1, read="Oh, look at that. Look at all of them. I have never seen so many lights in one sky."),
+    "joy":      dict(speed=1.06, pitch=0.9, range=1.5, temp=0.90, gain=1, read="You did it! You actually did it! I knew you could, I knew it the whole time!"),
+    "amused":   dict(speed=0.97, pitch=0.3, range=1.35, temp=0.85, gain=0, read="Oh, that is very good. You really thought I wouldn't notice? Come on. Try that one again."),
+    "fear":     dict(speed=0.96, pitch=0.8, range=1.3, temp=0.85, gain=-2, read="Did you hear that? Wait. Please, don't go over there. There is something behind the door."),
+    "menace":   dict(speed=0.82, pitch=-1.2, range=0.8, temp=0.70, gain=0, read="You should not have come here. I have been waiting in the dark for a very long time."),
+    "anger":    dict(speed=1.04, pitch=0.5, range=1.5, temp=0.85, gain=2, read="No! You do not get to do that! Not to her, and not in this house! Get out!"),
+    "grief":    dict(speed=0.78, pitch=-0.6, range=0.85, temp=0.75, gain=-2, read="She left her coat on the chair. I still can't move it. I just walk around it, every day."),
+    "resigned": dict(speed=0.82, pitch=-0.6, range=0.75, temp=0.70, gain=-1, read="There was nothing I could do. So I sat down, and I waited, and the day went by without me."),
+    "longing":  dict(speed=0.80, pitch=-0.2, range=1.1, temp=0.80, gain=-2, read="I still think about that summer. I would give almost anything to hear that door open again."),
+    "hope":     dict(speed=0.92, pitch=0.4, range=1.3, temp=0.80, gain=0, read="Maybe it isn't over. Maybe, if we leave the light on, somebody will find their way back."),
+    "awe":      dict(speed=0.74, pitch=0.1, range=1.15, temp=0.80, gain=-3, breath=0.2, read="Oh. Oh, you remembered. After all of that time, you still remembered me."),
+}
+
+
+class VoiceError(RuntimeError):
+    pass
+
+
+# ---------------------------------------------------------------- audio helpers
+
+def write_wav(path: Path, audio: np.ndarray, sr: int = SR) -> None:
+    import soundfile as sf
+    path.parent.mkdir(parents=True, exist_ok=True)
+    sf.write(path, np.clip(audio, -1, 1), sr, subtype="PCM_16")
+
+
+def trim(audio: np.ndarray, floor_db: float = -42, pad: float = 0.06) -> np.ndarray:
+    """Drop silence at both ends, so `hold` and `after` mean what they say."""
+    win = int(SR * 0.01)
+    if len(audio) < win * 4:
+        return audio
+    rms = np.sqrt(np.convolve(audio**2, np.ones(win) / win, "same"))
+    loud = np.flatnonzero(rms > rms.max() * 10 ** (floor_db / 20))
+    if not len(loud):
+        return audio
+    a, b = max(0, loud[0] - int(pad * SR)), min(len(audio), loud[-1] + int(pad * 2 * SR))
+    out = audio[a:b].copy()
+    n = min(len(out) // 4, int(0.008 * SR))
+    out[:n] *= np.linspace(0, 1, n)
+    out[-n:] *= np.linspace(1, 0, n)
+    return out
+
+
+def level(audio: np.ndarray, target_db: float = -20) -> np.ndarray:
+    """Match loudness over the voiced parts only, so pauses don't inflate gain."""
+    win = int(SR * 0.03)
+    rms = np.sqrt(np.convolve(audio**2, np.ones(win) / win, "same"))
+    active = rms[rms > rms.max() * 0.1]
+    now = float(np.sqrt(np.mean(active**2))) if len(active) else 1e-4
+    out = audio * (10 ** (target_db / 20) / max(now, 1e-5))
+    peak = np.abs(out).max()
+    return out * min(1.0, 0.95 / max(peak, 1e-5))
+
+
+def shift_pitch(audio: np.ndarray, semitones: float) -> np.ndarray:
+    """Move pitch and formants together: bigger or smaller body, same timing."""
+    if abs(semitones) < 0.05:
+        return audio
+    ratio = 2 ** (semitones / 12)
+    graph = f"asetrate={int(SR * ratio)},aresample={SR},atempo={1 / ratio:.5f}"
+    done = subprocess.run(
+        ["ffmpeg", "-v", "error", "-f", "f32le", "-ar", str(SR), "-ac", "1", "-i", "-",
+         "-af", graph, "-f", "f32le", "-"],
+        input=audio.astype(np.float32).tobytes(), capture_output=True, check=True)
+    return np.frombuffer(done.stdout, np.float32).copy()
+
+
+def breathe(audio: np.ndarray, amount: float) -> np.ndarray:
+    """Swap part of the voicing for breath, following the same spectral envelope."""
+    if amount <= 0:
+        return audio
+    from scipy.signal import istft, stft
+    _, _, z = stft(audio, SR, nperseg=1024, noverlap=768)
+    magnitude = np.abs(z)
+    kernel = np.ones(9) / 9
+    envelope = np.apply_along_axis(lambda m: np.convolve(m, kernel, "same"), 0, magnitude)
+    noise = np.exp(2j * np.pi * np.random.default_rng(7).random(z.shape))
+    tilt = np.linspace(0.5, 1.6, z.shape[0])[:, None]
+    _, out = istft(z * (1 - 0.8 * amount) + envelope * noise * tilt * amount, SR, nperseg=1024, noverlap=768)
+    return out[: len(audio)].astype(np.float32)
+
+
+# ---------------------------------------------------------------- engines
+
+class Kokoro:
+    """Small, clean, always available. Records references; acts if it must."""
+
+    name = "kokoro"
+    IPA = [("ˈeɪ", "ˈA"), ("eɪ", "A"), ("aɪ", "I"), ("oʊ", "O"), ("əʊ", "Q"), ("aʊ", "W"), ("ɔɪ", "Y"),
+           ("tʃ", "ʧ"), ("dʒ", "ʤ"), ("ɚ", "əɹ"), ("ɝ", "ɜɹ"), ("ɐ", "ə"), ("r", "ɹ"), ("ɬ", "l"),
+           ("̩", ""), ("̃", ""), ("̩", ""), ("x", "k"), ("ː", "")]
+
+    @staticmethod
+    def available() -> bool:
+        return (MODELS / "kokoro/model.onnx").exists() and shutil.which("espeak-ng") is not None
+
+    @cached_property
+    def session(self):
+        import onnxruntime as ort
+        return ort.InferenceSession(str(MODELS / "kokoro/model.onnx"), providers=["CPUExecutionProvider"])
+
+    @cached_property
+    def vocab(self) -> dict[str, int]:
+        return json.loads((MODELS / "kokoro/tokenizer.json").read_text(encoding="utf-8"))["model"]["vocab"]
+
+    def phonemes(self, text: str, british: bool) -> str:
+        out = []
+        for piece in re.findall(r"[^.,;:!?…—]+|[.,;:!?…—]", text):
+            if not re.search(r"\w", piece):
+                out.append(piece.strip())
+                continue
+            ipa = subprocess.run(
+                ["espeak-ng", "-q", "--ipa", "-v", "en-gb" if british else "en-us", piece.strip()],
+                capture_output=True, text=True, check=True).stdout
+            ipa = " ".join(ipa.split())
+            for a, b in self.IPA:
+                ipa = ipa.replace(a, b)
+            out.append((" " if out else "") + ipa)
+        return "".join(out)
+
+    def say(self, text: str, voice: str, speed: float = 1.0) -> np.ndarray:
+        path = MODELS / f"kokoro/voices/{voice}.bin"
+        if not path.exists():
+            have = sorted(p.stem for p in path.parent.glob("*.bin"))
+            raise VoiceError(f"no Kokoro voice '{voice}'; installed: {', '.join(have)}")
+        style = np.fromfile(path, np.float32).reshape(-1, 1, 256)
+        ids = [self.vocab[c] for c in self.phonemes(text, voice.startswith("b")) if c in self.vocab][:508]
+        audio = self.session.run(None, {
+            "input_ids": np.array([[0, *ids, 0]], np.int64),
+            "style": style[min(len(ids), len(style) - 1)],
+            "speed": np.array([speed], np.float32),
+        })[0]
+        return audio.reshape(-1).astype(np.float32)
+
+
+class Chatterbox:
+    """The actor. 350M parameters, 4-bit, runs on a laptop CPU."""
+
+    name = "chatterbox"
+    PARTS = ("speech_encoder", "embed_tokens", "language_model", "conditional_decoder")
+    START, STOP, SILENCE, HEADS, HEAD_DIM = 6561, 6562, 4299, 16, 64
+
+    @classmethod
+    def available(cls) -> bool:
+        return all((MODELS / f"chatterbox/{p}_q4.onnx_data").exists() for p in cls.PARTS)
+
+    def __init__(self):
+        import onnxruntime as ort
+        from tokenizers import Tokenizer
+        options = ort.SessionOptions()
+        options.log_severity_level = 3
+        self.run = {p: ort.InferenceSession(str(MODELS / f"chatterbox/{p}_q4.onnx"), options,
+                                            providers=["CPUExecutionProvider"]) for p in self.PARTS}
+        self.tokenizer = Tokenizer.from_file(str(MODELS / "chatterbox/tokenizer.json"))
+        self.speakers: dict[str, list] = {}
+
+    def speaker(self, reference: Path):
+        key = str(reference)
+        if key not in self.speakers:
+            import soundfile as sf
+            audio, sr = sf.read(reference, dtype="float32")
+            assert sr == SR, reference
+            self.speakers[key] = self.run["speech_encoder"].run(None, {"audio_values": audio[None]})
+        return self.speakers[key]
+
+    def say(self, text: str, reference: Path, temperature: float, seed: int) -> np.ndarray:
+        rng = np.random.default_rng(seed)
+        condition, prompt, embedding, features = self.speaker(reference)
+        model = self.run["language_model"]
+        ids = np.array([self.tokenizer.encode(text).ids], np.int64)
+        embeds = np.concatenate([condition, self.run["embed_tokens"].run(None, {"input_ids": ids})[0]], 1)
+        past = {i.name: np.zeros((1, self.HEADS, 0, self.HEAD_DIM),
+                                 np.float16 if "16" in i.type else np.float32)
+                for i in model.get_inputs() if "past_key_values" in i.name}
+        mask = np.ones((1, embeds.shape[1]), np.int64)
+        position = np.arange(embeds.shape[1], dtype=np.int64)[None]
+        tokens: list[int] = []
+        limit = int(40 + len(spoken(text)) * 4.5 + 45 * text.count("["))
+        for _ in range(limit):
+            logits, *present = model.run(None, {
+                "inputs_embeds": embeds, "attention_mask": mask, "position_ids": position, **past})
+            token = self.sample(logits[0, -1].astype(np.float64), tokens, temperature, rng)
+            if token == self.STOP:
+                break
+            tokens.append(token)
+            embeds = self.run["embed_tokens"].run(None, {"input_ids": np.array([[token]], np.int64)})[0]
+            mask = np.concatenate([mask, np.ones((1, 1), np.int64)], 1)
+            position = position[:, -1:] + 1
+            past = dict(zip(past, present))
+        speech = np.concatenate([prompt, np.array([tokens], np.int64),
+                                 np.full((1, 3), self.SILENCE, np.int64)], 1)
+        return self.run["conditional_decoder"].run(None, {
+            "speech_tokens": speech, "speaker_embeddings": embedding, "speaker_features": features,
+        })[0].reshape(-1).astype(np.float32)
+
+    @staticmethod
+    def sample(logits, history, temperature, rng, top_k=1000, top_p=0.95, penalty=1.2) -> int:
+        if history:
+            seen = np.unique(history)
+            logits[seen] = np.where(logits[seen] > 0, logits[seen] / penalty, logits[seen] * penalty)
+        order = np.argsort(logits)[::-1][:top_k]
+        p = np.exp((logits[order] - logits[order[0]]) / max(temperature, 0.05))
+        p /= p.sum()
+        keep = np.cumsum(p) - p < top_p
+        p = p * keep / (p * keep).sum()
+        return int(rng.choice(order, p=p))
+
+
+# ---------------------------------------------------------------- scoring takes
+
+class Ear:
+    """Transcribes takes so nobody has to listen to find a dropped word."""
+
+    def __init__(self):
+        from faster_whisper import WhisperModel
+        local = MODELS / "whisper"
+        self.model = WhisperModel(str(local), device="cpu", compute_type="int8")
+
+    @staticmethod
+    def available() -> bool:
+        return (MODELS / "whisper/model.bin").exists()
+
+    def words(self, wav: Path) -> list[dict]:
+        segments, _ = self.model.transcribe(str(wav), language="en", word_timestamps=True, beam_size=5,
+                                            condition_on_previous_text=False)
+        return [{"w": w.word.strip(), "start": round(float(w.start), 3), "end": round(float(w.end), 3)}
+                for s in segments for w in (s.words or [])]
+
+
+def normal(text: str) -> list[str]:
+    return re.sub(r"[^a-z0-9 ]", "", text.lower().replace("okay", "ok").replace("-", " ")).split()
+
+
+def word_errors(wanted: str, heard: str) -> float:
+    a, b = normal(wanted), normal(heard)
+    row = list(range(len(b) + 1))
+    for i, x in enumerate(a, 1):
+        last, row[0] = row[0], i
+        for j, y in enumerate(b, 1):
+            last, row[j] = row[j], min(row[j] + 1, row[j - 1] + 1, last + (x != y))
+    return row[-1] / max(1, len(a))
+
+
+def melody(audio: np.ndarray) -> float:
+    """Pitch movement in semitones (standard deviation). Monotone reads sit under 2."""
+    import librosa
+    f0, voiced, _ = librosa.pyin(audio, fmin=55, fmax=600, sr=SR, frame_length=2048)
+    f0 = f0[voiced & np.isfinite(f0)] if voiced is not None else []
+    return float(np.std(12 * np.log2(f0 / np.median(f0)))) if len(f0) > 8 else 0.0
+
+
+def align(text: str, heard: list[dict], length: float) -> list[dict]:
+    """Put recognised times on the written words; None if the two do not match."""
+    words = text.split()
+    if len(words) != len(heard):
+        return []
+    return [{"w": w, "start": h["start"], "end": min(h["end"], length)} for w, h in zip(words, heard)]
+
+
+# ---------------------------------------------------------------- the booth
+
+class Booth:
+    def __init__(self, play: dict, folder: Path, takes: int = 3, log=print):
+        self.play, self.folder, self.takes, self.log = play, folder, takes, log
+        if not Kokoro.available():
+            raise VoiceError("no voice models; run: python -m flick setup")
+        self.kokoro = Kokoro()
+        self.actor = Chatterbox() if Chatterbox.available() else None
+        self.ear = Ear() if Ear.available() else None
+        if not self.actor:
+            log("  ! Chatterbox is not installed: falling back to Kokoro, which is far less emotional")
+
+    def reference(self, character: str, emotion: str) -> Path:
+        """An emotional read in this character's voice, for the actor to follow."""
+        cast = self.play["characters"][character].get("voice", {})
+        how = DIRECTION[emotion]
+        voice = cast.get("ref", "af_heart")
+        pitch = cast.get("pitch", 0) + how["pitch"]
+        tag = hashlib.sha1(json.dumps([voice, pitch, cast.get("speed", 1), how, VERSION], sort_keys=True).encode()).hexdigest()[:10]
+        path = self.folder / "refs" / f"{character}-{emotion}-{tag}.wav"
+        if not path.exists():
+            audio = self.kokoro.say(how["read"], voice, how["speed"] * cast.get("speed", 1))
+            audio = breathe(shift_pitch(audio, pitch), how.get("breath", 0) * 0.6)
+            write_wav(path, level(trim(audio), -20))
+        return path
+
+    def perform(self, line: dict) -> dict:
+        emotion = line.get("emotion", "neutral")
+        how = DIRECTION[emotion]
+        cast = self.play["characters"][line["speaker"]].get("voice", {})
+        text = line.get("say", line["text"])
+        engine = self.actor.name if self.actor else self.kokoro.name
+        key = hashlib.sha1(json.dumps([text, emotion, cast, how, engine, self.takes, bool(self.ear),
+                                       line.get("seed", 0), VERSION], sort_keys=True).encode()).hexdigest()[:12]
+        final, meta = self.folder / f"{line['id']}.wav", self.folder / f"{line['id']}.json"
+        if meta.exists() and final.exists():
+            saved = json.loads(meta.read_text(encoding="utf-8"))
+            if saved.get("key") == key:
+                return saved
+        best = None
+        for n in range(self.takes if self.actor else 1):
+            if self.actor:
+                audio = self.actor.say(text, self.reference(line["speaker"], emotion),
+                                       how["temp"], line.get("seed", 0) * 100 + n)
+            else:
+                audio = self.kokoro.say(spoken(text), cast.get("ref", "af_heart"), how["speed"] * cast.get("speed", 1))
+                audio = shift_pitch(audio, cast.get("pitch", 0) + how["pitch"])
+            audio = level(breathe(trim(audio), how.get("breath", 0)), -20 + how["gain"])
+            wav = self.folder / "takes" / f"{line['id']}-{n}.wav"
+            write_wav(wav, audio)
+            heard = self.ear.words(wav) if self.ear else []
+            errors = word_errors(spoken(text), " ".join(w["w"] for w in heard)) if self.ear else 0.0
+            length, tune = len(audio) / SR, melody(audio)
+            rate = len(normal(spoken(text))) / max(length, 0.1)
+            # Words first, then expression; a read faster than speech is a glitch.
+            score = -8 * errors + min(tune, 5) * 0.35 * how["range"] - max(0, rate - 3.6) * 1.5 - max(0, 0.9 - rate) * 2
+            take = dict(key=key, engine=engine, take=n, wav=str(final.name), duration=round(length, 4),
+                        errors=round(errors, 3), melody=round(tune, 2), rate=round(rate, 2), score=round(score, 3),
+                        heard=" ".join(w["w"] for w in heard), words=align(spoken(text), heard, length), file=str(wav))
+            if best is None or take["score"] > best["score"]:
+                best = take
+        shutil.copy(best.pop("file"), final)
+        meta.write_text(json.dumps(best, indent=1), encoding="utf-8")
+        flag = "  <-- CHECK" if best["errors"] > 0.2 else ""
+        self.log(f"  {line['id']} {emotion:9} {best['duration']:5.2f}s  take {best['take']}  "
+                 f"melody {best['melody']:.1f}st  heard: {best['heard'] or '-'}{flag}")
+        return best
+
+
+def record(play: dict, folder: Path, takes: int = 3, log=print) -> dict[str, dict]:
+    """Record every line and return {line id: take}. Unchanged lines are reused."""
+    booth = Booth(play, folder, takes, log)
+    return {line["id"]: booth.perform(line) for _, line in lines(play)}
