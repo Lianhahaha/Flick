@@ -25,6 +25,9 @@ jobs:
           python-version: "3.12"
       - run: python -m pip install -r requirements-dev.txt
       - run: python -m py_compile voice/mouth_map.py voice/tts_lipsync.py scripts/rig_sheet.py scripts/rig_check.py scripts/art_check.py
+      - run: python -m compileall -q flick
+      - run: node --check flick/stage/render.mjs
+      - run: python -m flick lint night-shift
       - run: python -m pytest -q
       - run: python scripts/check_links.py
 
