@@ -8,6 +8,9 @@ import subprocess
 import sys
 from pathlib import Path
 
+from flick import settings
+from flick.formats import FORMATS
+
 ROOT = Path(__file__).resolve().parent.parent
 
 
@@ -29,7 +32,7 @@ def doctor() -> int:
         ("voice: Chatterbox (emotion)", voice.Chatterbox.available(), "python -m flick setup"),
         ("take checking: Whisper", voice.Ear.available(), "python -m flick setup"),
         ("lip-sync: Rhubarb", bool(lipsync.rhubarb()), "optional; falls back to loudness"),
-        ("agent: Claude Code or OpenCode", bool(shutil.which("claude") or shutil.which("opencode")), "needed only for `make`"),
+        ("agent: Claude Code, Codex or OpenCode", any(shutil.which(b) for b in ("claude", "codex", "opencode")), "needed only for `make`"),
     ]
     for name, ok, hint in checks:
         print(f"  {'ok     ' if ok else 'missing'} {name}{'' if ok else '  -> ' + hint}")
@@ -45,18 +48,23 @@ def node_version() -> int:
 
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(prog="python -m flick", description="Turn a brief into a finished animated short.")
-    sub = ap.add_subparsers(dest="command", required=True)
+    sub = ap.add_subparsers(dest="command")
 
     p = sub.add_parser("make", help="the agent: brief in, film out")
     p.add_argument("brief", nargs="?", default="", help="what the film should be about or do")
-    p.add_argument("--seconds", type=int, default=60)
-    p.add_argument("--aspect", choices=("9:16", "16:9", "1:1"), default="9:16")
-    p.add_argument("--look", choices=("storybook3d", "cel2d"), default="storybook3d", help="soft 3D, or flat 2D cel with ink lines")
-    p.add_argument("--agent", choices=("claude", "opencode"))
-    p.add_argument("--model")
-    p.add_argument("--rounds", type=int, default=3, help="review-and-fix rounds")
-    p.add_argument("--resume", metavar="FILM", help="continue an unfinished film")
+    p.add_argument("--format", choices=tuple(FORMATS), help="; ".join(f"{f.name}: {f.about}" for f in FORMATS.values()))
+    p.add_argument("--seconds", type=int, help="length; each format has its own usual length")
+    p.add_argument("--aspect", choices=("9:16", "16:9", "1:1"))
+    p.add_argument("--look", choices=("storybook3d", "cel2d"), help="soft 3D, or flat 2D cel with ink lines")
+    p.add_argument("--pace", choices=("fast", "balanced", "best"), help="fast looks once, balanced twice, best four times with more takes")
+    p.add_argument("--agent", choices=("claude", "codex", "opencode"))
+    p.add_argument("--model", help="a model from `flick models`")
+    p.add_argument("--effort", help="low, medium, high, xhigh or max, where the model has it")
+    p.add_argument("--connect", action="append", default=[], metavar="NAME", help="let the writer use one of your MCP connectors")
+    p.add_argument("--resume", metavar="FILM", help="continue or improve a film")
 
+    p = sub.add_parser("models", help="the models your plan offers, and their effort levels")
+    p.add_argument("agent", nargs="?", choices=("claude", "codex", "opencode"))
     p = sub.add_parser("lint", help="check a screenplay's structure and story")
     p.add_argument("film")
     p = sub.add_parser("voice", help="record voices, cut the timeline, mix the sound")
@@ -80,15 +88,13 @@ def main(argv: list[str] | None = None) -> int:
     if a.command == "setup":
         from flick.models import setup
         return setup()
+    if a.command is None:
+        from flick.studio import main as studio
+        return studio()
+    if a.command == "models":
+        return list_models(a.agent)
     if a.command == "make":
-        from flick import director
-        from flick.llm import Agent
-        if not a.brief and not a.resume:
-            ap.error("make needs a brief, or --resume")
-        film = director.make(a.brief, dict(seconds=a.seconds, aspect=a.aspect, look=a.look, rounds=a.rounds,
-                                           film=str(resumable(a.resume)) if a.resume else None), Agent(a.agent, a.model))
-        print(f"\ndone: {film}")
-        return 0
+        return make(ap, a)
 
     from flick import produce, screenplay
     if a.command == "lint":
@@ -106,6 +112,41 @@ def main(argv: list[str] | None = None) -> int:
         produce.render(film, a.draft, a.out.resolve() if a.out else None)
     elif a.command == "preview":
         produce.node(film, "--serve")
+    return 0
+
+
+def list_models(only: str | None) -> int:
+    from flick import llm
+    for backend in [only] if only else llm.installed():
+        try:
+            found = llm.models(backend)
+        except (llm.AgentError, OSError) as e:
+            print(f"{llm.BACKENDS[backend]}: {e}")
+            continue
+        print(f"{llm.BACKENDS[backend]} ({len(found)})")
+        for m in found:
+            print(f"  {m.id:44} {m.name:26} {' '.join(m.efforts) or '-'}{'' if m.sees else '   (cannot see pictures)'}")
+    return 0
+
+
+def make(ap, a) -> int:
+    from flick import director
+    from flick.llm import Agent, AgentError
+    from flick.progress import Line
+    if not a.brief and not a.resume:
+        ap.error("make needs a brief, or --resume")
+    wanted = {k: getattr(a, k) for k in ("format", "seconds", "aspect", "look", "pace")}
+    options = {**settings.load().get("film", {}), **{k: v for k, v in wanted.items() if v is not None}}
+    options["seconds"] = a.seconds or FORMATS[options.get("format") or "story"].seconds
+    options["film"] = str(resumable(a.resume)) if a.resume else None
+    line = Line()
+    try:
+        film = director.make(a.brief, options, Agent(a.agent, a.model, a.effort, a.connect), line.log, line)
+    except AgentError as e:
+        line.close()
+        raise SystemExit(str(e)) from None
+    line.close()
+    print(f"done: {film}")
     return 0
 
 
