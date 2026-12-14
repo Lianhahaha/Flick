@@ -10,7 +10,7 @@ import { homedir, tmpdir } from 'node:os';
 import { extname, join, resolve, sep } from 'node:path';
 import { parseArgs } from 'node:util';
 
-const { values: o, positionals } = parseArgs({ allowPositionals: true, options: { out: { type: 'string' }, audio: { type: 'string' }, scale: { type: 'string', default: '1' }, samples: { type: 'string', default: '1' }, from: { type: 'string' }, to: { type: 'string' }, stills: { type: 'string' }, workers: { type: 'string', default: '2' }, captions: { type: 'string', default: '1' }, crf: { type: 'string', default: '16' }, serve: { type: 'boolean' } } });
+const { values: o, positionals } = parseArgs({ allowPositionals: true, options: { out: { type: 'string' }, audio: { type: 'string' }, scale: { type: 'string', default: '1' }, samples: { type: 'string', default: '1' }, from: { type: 'string' }, to: { type: 'string' }, stills: { type: 'string' }, workers: { type: 'string', default: '2' }, captions: { type: 'string', default: '1' }, crf: { type: 'string', default: '20' }, serve: { type: 'boolean' } } });
 const film = resolve(positionals[0]), stage = import.meta.dirname, root = resolve(stage, '../..');
 
 function chrome() {
