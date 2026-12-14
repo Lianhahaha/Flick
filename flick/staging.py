@@ -1,0 +1,156 @@
+"""The blocking plan: who stands where, who looks at whom, what the camera holds.
+
+The director writes it as JSON. Checking it here takes a millisecond; finding
+the same mistake by rendering takes seconds, and by looking takes a model call.
+"""
+
+from __future__ import annotations
+
+import json
+import re
+from pathlib import Path
+
+from flick.screenplay import Note
+
+WORDS = json.loads((Path(__file__).resolve().parent / "stage/library/words.json").read_text(encoding="utf-8"))
+SCENE = "import { direct } from '/stage/library/direct.js';\n\nexport default direct();\n"
+GAZE = {"camera", "up", "down", "left", "right", "away", "front", "ahead", "back"}
+
+
+def items(x) -> list:
+    return [] if x is None else x if isinstance(x, list) else [x]
+
+
+def validate(plan: dict, play: dict) -> list[Note]:
+    """Everything that would stop the film from rendering, in words the director can act on."""
+    out: list[Note] = []
+
+    def err(where, message):
+        out.append(Note("error", where, message))
+
+    if not isinstance(plan, dict):
+        return [Note("error", "staging", "must be a JSON object")]
+    for key in ("cast", "sets", "shots"):
+        if not isinstance(plan.get(key), dict) or not plan[key]:
+            err("staging", f"'{key}' must be an object with at least one entry")
+    if out:
+        return out
+    ids = [s["id"] for s in play["shots"]]
+    inside = {s["id"]: {b["mark"] for b in s["beats"] if "mark" in b} | {b["line"]["id"] for b in s["beats"] if "line" in b} for s in play["shots"]}
+    names = set(ids) | set().union(*inside.values())
+    times = names | {f"{n}.end" for n in names} | {"start", "end"}
+
+    def check_time(where, value):
+        if value is None or isinstance(value, (int, float)):
+            return
+        name = re.sub(r"\s*[+-]\s*\d*\.?\d+$", "", str(value)).strip()
+        if name not in times:
+            err(where, f"no mark, line or shot called '{name}'")
+
+    def word(where, kind, value):
+        if value is not None and value not in WORDS[kind]:
+            err(where, f"'{value}' is not one of the {kind}: {', '.join(WORDS[kind])}")
+
+    for sid in ids:
+        if sid not in plan["shots"]:
+            err(sid, "this shot of the screenplay has no staging")
+    for sid in plan["shots"]:
+        if sid not in ids:
+            err(sid, f"is not a shot in the screenplay; those are: {', '.join(ids)}")
+    for name, s in plan["sets"].items():
+        word(f"sets.{name}", "sets", s.get("kind"))
+        word(f"sets.{name}", "lights", s.get("light"))
+        seen = set()
+        for p in items(s.get("props")):
+            if not p.get("build"):
+                word(f"sets.{name}.{p.get('id')}", "props", p.get("kind"))
+            if not p.get("id") or p["id"] in seen:
+                err(f"sets.{name}", f"every prop needs its own id ({p.get('id') or p.get('kind')})")
+            seen.add(p.get("id"))
+            if len(items(p.get("at"))) not in (2, 3):
+                err(f"sets.{name}.{p.get('id')}", "'at' is [x, z] or [x, y, z]")
+    current = next(iter(plan["sets"]))
+    for sid in ids:
+        shot = plan["shots"].get(sid)
+        if not isinstance(shot, dict):
+            continue
+        current = shot.get("set") or current
+        if current not in plan["sets"]:
+            err(sid, f"no set called '{current}'; there are: {', '.join(plan['sets'])}")
+            continue
+        props = {p.get("id") for p in items(plan["sets"][current].get("props"))}
+        cast = shot.get("actors") or {}
+
+        def target(where, value):
+            if value is None or isinstance(value, (list, int, float)) or value in GAZE:
+                return
+            base = str(value).split(".")[0]
+            if base not in props and base not in cast:
+                err(where, f"'{base}' is not an actor in this shot or a prop in set '{current}' (props: {', '.join(sorted(filter(None, props))) or 'none'})")
+
+        for light in items(shot.get("light")):
+            if isinstance(light, dict):
+                check_time(sid, light.get("at"))
+                light = light.get("light")
+            word(sid, "lights", light)
+        for who, cues in cast.items():
+            where = f"{sid}.{who}"
+            if who not in plan["cast"]:
+                err(where, f"is not in the cast; there are: {', '.join(plan['cast'])}")
+            for c in items(cues):
+                check_time(where, c.get("at"))
+                for key in ("until", "over"):
+                    if isinstance(c.get(key), str):
+                        check_time(where, c[key])
+                word(where, "poses", c.get("pose"))
+                word(where, "moods", c.get("mood"))
+                target(where, c.get("look"))
+                target(where, c.get("face"))
+                for g in items(c.get("do")):
+                    word(where, "gestures", g if isinstance(g, str) else g.get("name"))
+                    if isinstance(g, dict):
+                        target(where, g.get("target"))
+                for key in ("pos", "walk", "run", "glide"):
+                    if key in c and (not isinstance(c[key], list) or len(c[key]) not in (2, 3)):
+                        err(where, f"'{key}' is [x, z] in metres")
+        for who, cues in (shot.get("props") or {}).items():
+            where = f"{sid}.{who}"
+            if who not in props:
+                err(where, f"set '{current}' has no prop '{who}'; it has: {', '.join(sorted(filter(None, props))) or 'none'}")
+            for c in items(cues):
+                check_time(where, c.get("at"))
+                held = c.get("held")
+                if held and str(held).split(".")[0] not in cast:
+                    err(where, f"held by '{held}', who is not in this shot")
+        for c in items(shot.get("camera")):
+            where = f"{sid}.camera"
+            check_time(where, c.get("at"))
+            word(where, "sizes", c.get("size"))
+            word(where, "moves", c.get("move"))
+            if isinstance(c.get("height"), str):
+                word(where, "heights", c["height"])
+            on = c.get("on")
+            for x in [on] if on is None or isinstance(on, str) or (isinstance(on, list) and on and isinstance(on[0], (int, float))) else on:
+                target(where, x)
+        for g in items(shot.get("graphics")):
+            where = f"{sid}.graphics"
+            check_time(where, g.get("at"))
+            check_time(where, g.get("until"))
+            word(where, "graphics", g.get("kind"))
+            needs = {"title": "text", "number": "value", "list": "items", "bars": "items", "line": "values", "versus": "left", "label": "text", "bubble": "text", "stamp": "text", "source": "text", "ring": "on"}.get(g.get("kind"))
+            if needs and g.get(needs) is None:
+                err(where, f"a {g['kind']} needs '{needs}'")
+            if g.get("kind") in ("label", "ring", "bubble"):
+                target(where, g.get("on"))
+    return out
+
+
+def merge(plan: dict, change: dict) -> dict:
+    """Take a partial plan from the director. Named entries are replaced whole; null removes one."""
+    out = {**plan}
+    for key, value in change.items():
+        if key in ("cast", "sets", "shots") and isinstance(value, dict):
+            out[key] = {k: v for k, v in {**plan.get(key, {}), **value}.items() if v is not None}
+        else:
+            out[key] = value
+    return out

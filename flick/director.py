@@ -1,225 +1,518 @@
 """The agent: a brief goes in, a finished film comes out.
 
-  pitch    six ideas from a writer, one chosen by a critic who did not write them
-  write    a screenplay, sent back until the linter and the critic are satisfied
-  perform  voices recorded, the timeline cut to the performance
-  stage    a director writes the scene, renders frames and looks at them
-  review   a fresh pair of eyes scores the film; the director fixes what it finds
+  write    a screenplay in one sitting, checked by the linter and by an editor who did not write it
+  voices   the performance is recorded ...
+  block    ... while the director stages the film against estimated timing
+  look     frames are rendered, the director sees them and corrects the plan
+  render   the final picture, cut to the recorded voices
 
-Every stage leaves its result on disk, so a run that stops can be resumed.
+The voices and the staging run side by side. Nobody waits for work that does not
+depend on them, and nothing already built is built twice: the director gives
+orders to a stage that has actors, sets, light and cameras ready. Every step
+leaves its result on disk, so a film that stops can be picked up again.
 """
 
 from __future__ import annotations
 
 import json
 import re
-import sys
+import threading
+from concurrent.futures import ThreadPoolExecutor
+from dataclasses import dataclass
 from pathlib import Path
 
-from flick import produce, screenplay, score
-from flick.llm import ROOT, Agent
+from flick import formats, produce, screenplay, score, staging, timeline
+from flick.llm import ROOT, Agent, AgentError, Session, parse_json
 from flick.models import VOICES
+from flick.progress import Heartbeat, Progress, Step
 
 GUIDES = Path(__file__).resolve().parent / "guides"
-PASS = 8  # out of 10, from the critic
+PASS = 8  # out of 10
+DIRECTOR = "You direct animated shorts in a studio with a ready-made stage. You are fast, specific and hard to please. When asked for JSON, reply with the JSON and nothing else."
 
 
-def guide(name: str, film: Path | None = None) -> str:
+@dataclass(frozen=True)
+class Pace:
+    looks: int        # times the director sees the film and corrects it
+    edit: bool        # an editor who did not write the script reads it
+    patient: bool     # always record every take and choose
+    effort: str       # how hard the model thinks, when the user has not said
+
+
+PACES = {"fast": Pace(1, False, False, "low"), "balanced": Pace(2, True, False, "medium"), "best": Pace(4, True, True, "high")}
+
+
+def guide(name: str) -> str:
     text = (GUIDES / f"{name}.md").read_text(encoding="utf-8")
-    return text.replace("{python}", sys.executable).replace("{film}", str(film) if film else "<film>")
+    for key, words in staging.WORDS.items():
+        text = text.replace("{%s}" % key, " ".join(words))
+    return text
 
 
 def slug(title: str) -> str:
     return re.sub(r"[^a-z0-9]+", "-", title.lower()).strip("-")[:48] or "untitled"
 
 
-def pitch(agent: Agent, brief: str, log=print) -> dict:
-    ideas = agent.ask_json(f"""{guide('writing')}
+# ---------------------------------------------------------------- the script
 
-# Task
-Brief from the client: {brief!r}
+def write(agent: Agent, brief: str, options: dict, pace: Pace, log=print, stage=lambda name, go: go()) -> dict:
+    kind = formats.get(options.get("format"))
+    rules = f"""Installed voices: {', '.join(VOICES)} (a = American, b = British, f/m = female/male).
+Effects: {', '.join(score.EFFECTS)}.
+Use aspect {options['aspect']!r}, look {options['look']!r} and format {kind.name!r}. Aim for {options['seconds']} seconds in total, silences included."""
+    with agent.session(None, "You write short films that strangers finish and send to a friend. When asked for JSON, reply with the JSON and nothing else.", web=kind.facts) as s:
+        def first():
+            return answer(s, f"""{guide('writing')}
 
-Pitch six different short films for this brief. Throw away the first three ideas that come to mind; everybody has
-those. Vary the genre and who tells the story. Return a JSON array of objects with keys: title, logline, hook (the
-exact first line spoken), rule (what the hero never does), turn, last_image.""")
-    choice = agent.ask_json(f"""You buy shorts for a channel with a very high bar. You did not write these.
-
-{json.dumps(ideas, indent=1)}
-
-The client asked for: {brief!r}
-
-For each, ask: would a stranger stop on the first line? Is the turn earned and not obvious? Is there an image people
-will remember tomorrow? Can it be staged with one or two characters in one place? Return JSON:
-{{"pick": <index>, "why": "...", "fix": "the one change that would make it better"}}""")
-    best = dict(ideas[int(choice["pick"])], note=choice.get("fix", ""), why=choice.get("why", ""))
-    log(f"  chosen: {best['title']} - {best['logline']}\n  critic: {best['why']}")
-    return best
-
-
-def write(agent: Agent, brief: str, idea: dict, options: dict, rounds: int = 3, log=print) -> dict:
-    rules = f"Installed voices: {', '.join(VOICES)} (a = American, b = British, f/m = female/male).\nEffects: {', '.join(score.EFFECTS)}.\nUse aspect {options['aspect']!r} and look {options['look']!r}. Aim for {options['seconds']} seconds in total, silences included."
-    play = agent.ask_json(f"""{guide('writing')}
-
+{formats.rules(kind)}
 {rules}
 
 # Task
 Brief: {brief!r}
-Write the full screenplay for this idea, taking the critic's note:
-{json.dumps(idea, indent=1)}""")
-    for n in range(rounds):
-        notes = screenplay.lint(play)
-        broken = [x for x in notes if x.level == "error"]
-        verdict = {"score": 0, "notes": []} if broken else agent.ask_json(f"""You are a ruthless story editor. You did not write this, and praise is useless to the writer.
+Think of six different films for this. Throw away the first ideas that come to mind; everybody has those. Keep the one a stranger
+would stop for, whose turn is earned, and that leaves a picture in the head. Write its full screenplay. Return only the JSON.""")
 
-{json.dumps(play, indent=1)}
+        play = stage("write", first)
+        for _ in range(3):
+            notes = screenplay.lint(play)
+            broken = [n for n in notes if n.level == "error"]
+            if not broken and (not notes or pace.edit):  # an editor is about to read it; send small notes along
+                break
+            log(f"  {len(notes)} notes from the linter")
+            play = answer(s, "Fix these and return the complete screenplay as JSON:\n" + "\n".join(map(str, notes)))
+            if not broken:
+                break
+        if pace.edit:
+            def edit():
+                # The editor changes lines, not the film: a few replacements, not a new draft.
+                notes = "\n".join(map(str, screenplay.lint(play))) or "(none)"
+                return agent.ask_json(f"""You are a ruthless story editor. You did not write this. Read it as a stranger scrolling at midnight.
 
-Read it as a stranger scrolling at midnight. Score it out of 10, where 8 means you would send it to a friend. Name at
-most five problems, worst first, each with the exact shot or line and a concrete replacement. Look for: a soft first
-line, feelings said aloud, lines the picture already tells, a turn that was not planted, an ending that explains itself,
-three lines in a row with the same music to them. Return JSON: {{"score": n, "notes": ["..."]}}""")
-        log(f"  draft {n + 1}: {verdict['score']}/10, {len(notes)} lint notes")
-        if not broken and not notes and verdict["score"] >= PASS:
-            break
-        play = agent.ask_json(f"""{guide('writing')}
+{json.dumps(play)}
 
-{rules}
+The linter says:
+{notes}
 
-# Task
-Rewrite this screenplay to fix the notes. Keep what works. Return the complete JSON.
-
-Notes from the linter:
-{chr(10).join(map(str, notes)) or '(none)'}
-
-Notes from the editor:
-{json.dumps(verdict['notes'], indent=1)}
-
-{json.dumps(play, indent=1)}""")
-    screenplay_errors = [x for x in screenplay.validate(play) if x.level == "error"]
-    if screenplay_errors:
-        raise screenplay.ScreenplayError("\n".join(map(str, screenplay_errors)))
+Find what would make people leave: a soft first line, feelings said aloud, a line the picture already tells, a turn that was not planted, an
+ending that explains itself, lines that all have the same music. Rewrite only what is weak; leave what works alone. Return JSON:
+{{"score": <1-10, before your changes>, "title": "<only if it can be better>", "lines": {{"<line id>": {{"text": "...", "emotion": "..."}}}}, "shots": {{"<shot id>": {{"action": "..."}}}}, "cut": ["<line ids to delete>"]}}
+Emotions: {', '.join(sorted(screenplay.EMOTIONS))}. No line over 22 words.""")
+            play = take_notes(play, stage("edit", edit), log)
+    errors = [n for n in screenplay.validate(play) if n.level == "error"]
+    if errors:
+        raise screenplay.ScreenplayError("\n".join(map(str, errors)))
     return play
 
 
-def hands(film: Path) -> list[str]:
-    """The director may read the project, write in the film's folder and render stills. Nothing else."""
-    home = film.relative_to(ROOT).as_posix()
-    return ["Read", "Glob", "Grep", f"Write(/{home}/**)", f"Edit(/{home}/**)", f"Bash({sys.executable} -m flick stills:*)"]
+def take_notes(play: dict, notes: dict, log=print) -> dict:
+    """Apply an editor's changes, but only the ones that leave a screenplay that works."""
+    new = json.loads(json.dumps(play))
+    cut = {str(x) for x in notes.get("cut") or []}
+    if notes.get("title"):
+        new["title"] = notes["title"]
+    for shot in new["shots"]:
+        shot.update({k: v for k, v in (notes.get("shots") or {}).get(shot["id"], {}).items() if k in ("action", "intent") and v})
+        for beat in shot["beats"]:
+            if "line" in beat:
+                beat["line"].update({k: v for k, v in (notes.get("lines") or {}).get(beat["line"]["id"], {}).items() if k in ("text", "emotion") and v})
+        shot["beats"] = [b for b in shot["beats"] if not ("line" in b and b["line"]["id"] in cut)]
+    better = not [n for n in screenplay.validate(new) if n.level == "error"]
+    changes = len(notes.get("lines") or {}) + len(cut)
+    log(f"  editor: {notes.get('score', '?')}/10, {changes} lines changed" + ("" if better else "; the changes broke the script, so they were dropped"))
+    return new if better else play
 
 
-def sources(film: Path) -> dict[str, str]:
-    """The director's own files, as text."""
-    return {p.relative_to(film).as_posix(): p.read_text(encoding="utf-8") for p in sorted(film.rglob("*.js")) if "build" not in p.parts}
+def answer(s: Session, prompt: str, images=(), minutes: float = 15):
+    """A JSON answer from an open session."""
+    reply = s.send(prompt, images, minutes)
+    for _ in range(2):
+        try:
+            return parse_json(reply)
+        except ValueError as e:
+            reply = s.send(f"That is not valid JSON ({e}). Send the complete corrected JSON and nothing else.", (), minutes)
+    return parse_json(reply)
 
 
-def work(agent: Agent, film: Path, task: str, minutes: int, log=print) -> None:
-    """Send the director to work, and check that work was done.
+# ---------------------------------------------------------------- the picture
 
-    An agent can end its turn having only described what it will do. The files
-    are the evidence, so nothing changed means it goes back.
-    """
-    before, prompt = sources(film), f"{guide('directing', film)}\n\n# Task\n{task}"
-    diary = film / "build" / "director.log"
-    for attempt in range(3):
-        reply = agent.ask(prompt, hands(film), minutes)
-        with diary.open("a", encoding="utf-8") as f:
-            f.write(f"--- attempt {attempt + 1}\n{reply}\n")
-        if sources(film) != before:
-            return
-        log("  the director changed nothing; sending it back")
-        prompt = f"""{guide('directing', film)}
+def plan_of(film: Path) -> dict:
+    path = film / "staging.json"
+    return json.loads(path.read_text(encoding="utf-8")) if path.exists() else {}
+
+
+def save_plan(film: Path, change: dict) -> dict:
+    """Take the director's answer: a whole plan, a part of one, or the code that goes with it."""
+    change = dict(change)
+    code = change.pop("scene.js", None)
+    for word in ("scores", "fixes", "ok", "notes"):
+        change.pop(word, None)
+    plan = staging.merge(plan_of(film), change)
+    (film / "staging.json").write_text(json.dumps(plan, indent=1), encoding="utf-8")
+    if code or not (film / "scene.js").exists():
+        (film / "scene.js").write_text(code or staging.SCENE, encoding="utf-8")
+    return plan
+
+
+def play_of(film: Path) -> dict:
+    return screenplay.load(film / "screenplay.json")
+
+
+def errors_in(film: Path) -> str:
+    return "\n".join(map(str, [n for n in staging.validate(plan_of(film), play_of(film)) if n.level == "error"]))
+
+
+def script_for_director(play: dict) -> str:
+    """The screenplay with estimated seconds, without what a director does not need."""
+    clock = timeline.compile_timeline(play)
+    shots = {s["id"]: s for s in clock["shots"]}
+    lines = {x["id"]: x for x in clock["lines"]}
+    out = [f"{play['title']}: {play['logline']}", f"Turn: {play.get('turn', '-')}", f"Frame {play.get('aspect', '9:16')}, look {play.get('look')}", "Characters:"]
+    out += [f"  {k}: {c.get('name', k)}, {c.get('role', '')}" for k, c in play["characters"].items()]
+    for s in play["shots"]:
+        out.append(f"\nSHOT {s['id']} (about {shots[s['id']]['end'] - shots[s['id']]['start']:.1f} s, mood {s.get('mood')})\n  {s.get('action', '')}")
+        for b in s["beats"]:
+            if "line" in b:
+                x = b["line"]
+                out.append(f"  {x['id']} {x['speaker']} ({x.get('emotion', 'neutral')}, {lines[x['id']]['end'] - lines[x['id']]['start']:.1f} s): {x['text']}")
+            else:
+                out.append(f"  mark {b['mark']}" if "mark" in b else f"  hold {b['hold']} s")
+    for c in play.get("sources") or []:
+        out.append(f"source: {c.get('claim')} ({c.get('name') or c.get('url')})")
+    return "\n".join(out)
+
+
+def block(s: Session, film: Path, log=print) -> None:
+    """The first plan for the whole film, in one answer."""
+    change = answer(s, f"""{guide('blocking')}
+
+# The screenplay
+{script_for_director(play_of(film))}
 
 # Task
-{task}
-
-Your last turn ended without changing a single file. You said:
-{reply[-1500:]}
-
-Do the work now, in this turn, in the foreground: edit the files, render stills, open the sheet, correct, repeat.
-Do not stop to report a plan."""
-    raise RuntimeError(f"the director made no changes in three attempts; see {diary}")
+Block the whole film. Return only the JSON plan.""")
+    save_plan(film, change)
+    settle(s, film, log)
 
 
-def stage(agent: Agent, film: Path, minutes: int = 90, log=print) -> None:
-    log("  the director is building the scene (this is the long part)")
-    work(agent, film, f"""Direct the film in `{film.relative_to(ROOT)}`. The screenplay is `screenplay.json` there; the recorded timeline is
-`build/timeline.json`. Write `scene.js` and the files it needs, then render stills and keep improving until every shot
-would survive a full pass of the checks above. Finish with a one-paragraph summary.""", minutes, log)
-    if not (film / "scene.js").exists():
-        raise RuntimeError("the director finished without writing scene.js")
+def settle(s: Session, film: Path, log=print) -> None:
+    """Send a plan back until everything it names exists."""
+    for _ in range(3):
+        wrong = errors_in(film)
+        if not wrong:
+            return
+        log(f"  {len(wrong.splitlines())} mistakes in the plan; sending it back")
+        save_plan(film, answer(s, f"The plan cannot be played:\n{wrong}\n\nReturn JSON with only the corrected parts. Anything you name under cast, sets or shots replaces that entry whole."))
+    wrong = errors_in(film)
+    if wrong:
+        raise RuntimeError(f"the director could not produce a plan that plays:\n{wrong}")
 
 
-def review(agent: Agent, film: Path, log=print) -> dict:
-    sheets = produce.review_sheets(film)
-    verdict = agent.ask_json(f"""You are the last person to see this film before it is posted. You did not make it.
+def moments(film: Path, most: int = 24) -> list[float]:
+    """The frames worth looking at: inside every shot, around every cut, and just after every mark."""
+    clock = produce.timeline_of(film)
+    want = []
+    for shot in clock["shots"]:
+        length = shot["end"] - shot["start"]
+        want += [(0, shot["start"] + length * u) for u in ((0.5,) if length < 1.2 else (0.15, 0.8))]
+        if length > 4:
+            want.append((2, shot["start"] + length * 0.5))
+    want += [(1, t + 0.35) for t in clock["marks"].values()]
+    chosen: list[float] = []
+    for _, t in sorted(want, key=lambda x: x[0]):
+        t = round(min(max(t, 0.05), clock["duration"] - 0.05), 2)
+        if len(chosen) < most and all(abs(t - c) > 0.3 for c in chosen):
+            chosen.append(t)
+    return sorted(chosen)
 
-Open each of these contact sheets and look at every frame (time order, left to right, the time is on each frame):
-{chr(10).join(str(s) for s in sheets)}
-Screenplay: {film / 'screenplay.json'}
 
-Judge only what you can see. Score each out of 10: hook (frame one stops a thumb), clarity (you can follow the story
-muted), acting (faces and bodies change with the feeling), craft (no clipping, floating, cropping, unreadable darkness,
-covered captions), memorable (one image you would remember tomorrow). Then list up to eight fixes, worst first, each with
-its time and what to change. Return JSON:
-{{"scores": {{"hook": n, "clarity": n, "acting": n, "craft": n, "memorable": n}}, "fixes": ["12.4s: ..."]}}""", ["Read", "Glob"], 20)
-    (film / "build" / "review.json").write_text(json.dumps(verdict, indent=1), encoding="utf-8")
-    log("  " + "  ".join(f"{k} {v}" for k, v in verdict["scores"].items()) + f"  ({len(verdict['fixes'])} fixes)")
+def contact_sheets(film: Path, tick=None) -> tuple[list[Path], str]:
+    """Render the moments. Returns the sheets and what the stage itself noticed."""
+    times, folder = moments(film), film / "build" / "look"
+    produce.stills(film, times, "look", tick)
+    shots = sorted(folder.glob("*.jpg"))
+    pages = []
+    for i in range(0, len(shots), 12):
+        pages.append(produce.sheet(folder, film / "build" / f"look-{i // 12 + 1}.jpg", 4, 360, shots[i:i + 12]))
+    seen = {}
+    for n in json.loads((folder / "report.json").read_text(encoding="utf-8")):
+        seen.setdefault((n["shot"], n["note"]), []).append(f"{n['t']:.1f}s")
+    return pages, "\n".join(f"{shot} at {', '.join(at)}: {note}" for (shot, note), at in seen.items())
+
+
+def look(s: Session, film: Path, pages: list[Path], faults: str, last: bool, log=print) -> dict:
+    """The director sees the film and corrects it."""
+    verdict = answer(s, f"""Here is the film so far: {len(pages)} contact sheets in time order, left to right, with the time on each frame.
+
+The stage noticed:
+{faults or '(nothing)'}
+
+Look at every frame as a stranger who does not know the story. With the sound off, can you follow it? Is each frame about one thing, big
+enough to read on a phone? Do faces and bodies change with the feeling? Is anything clipping, floating, cropped, hidden, empty or
+too dark? Is there one image you would remember tomorrow? Would you stop scrolling on the first frame?
+
+Score it honestly from 1 to 10; 8 means you would post it. Then fix what is weakest. Return JSON:
+{{"scores": {{"hook": n, "clarity": n, "acting": n, "craft": n, "memorable": n}}, "fixes": ["12.4s: what was wrong"], "cast": {{...}}, "sets": {{...}}, "shots": {{...}}}}
+Include only the entries you change, each one complete, because it replaces the old entry whole. Leave out what is already good.{' This is the last look before the final render: fix only what is clearly wrong, and risk nothing.' if last else ''}""", pages)
+    scores = {k: v for k, v in (verdict.get("scores") or {}).items() if isinstance(v, (int, float))}
+    (film / "build" / "review.json").write_text(json.dumps({"scores": scores, "fixes": verdict.get("fixes") or []}, indent=1), encoding="utf-8")
+    log("  " + "  ".join(f"{k} {v:g}" for k, v in scores.items()) + f"   {len(verdict.get('fixes') or [])} fixes")
     return verdict
 
 
-def fix(agent: Agent, film: Path, verdict: dict, minutes: int = 60, log=print) -> None:
-    work(agent, film, f"""The film in `{film.relative_to(ROOT)}` came back from review. Fix these, worst first. Render stills at each time to
-confirm the fix, and make sure nothing next to it broke. Reframe, re-block or rebuild a character if that is what it
-takes; small nudges rarely fix a low score.
+# ---------------------------------------------------------------- a version that works is never lost
 
-Scores out of 10: {json.dumps(verdict['scores'])}
-{json.dumps(verdict['fixes'], indent=1)}""", minutes, log)
+def snapshot(film: Path) -> dict[str, str]:
+    return {n: (film / n).read_text(encoding="utf-8") for n in ("screenplay.json", "staging.json", "scene.js") if (film / n).exists()} | {p.name: p.read_text(encoding="utf-8") for p in film.glob("*.js")}
 
 
-def polish(agent: Agent, film: Path, rounds: int, log=print) -> dict:
-    """Review and fix until it passes or rounds run out. Keeps the best version seen, not the last."""
-    best = None
-    for n in range(rounds + 1):
-        verdict = review(agent, film, log)
-        total = sum(verdict["scores"].values())
-        if best is None or total > best[0]:
-            best = (total, verdict, sources(film))
-        if min(verdict["scores"].values()) >= PASS or not verdict["fixes"] or n == rounds:
-            break
-        fix(agent, film, verdict, log=log)
-    _, verdict, files = best
+def restore(film: Path, files: dict[str, str]) -> None:
+    for p in film.glob("*.js"):
+        if p.name not in files:
+            p.unlink()
     for name, text in files.items():
         (film / name).write_text(text, encoding="utf-8")
-    (film / "build" / "review.json").write_text(json.dumps(verdict, indent=1), encoding="utf-8")
-    if min(verdict["scores"].values()) < PASS:
-        weak = ", ".join(f"{k} {v}" for k, v in verdict["scores"].items() if v < PASS)
-        log(f"  ! below the bar ({weak}). Not ready to post; run make --resume {film.name} to keep working on it")
-    return verdict
 
 
-def make(brief: str, options: dict, agent: Agent | None = None, log=print) -> Path:
+def try_stage(s: Session, film: Path, tick=None, log=print, safe: dict | None = None) -> tuple[list[Path], str]:
+    """Render the sheets; if the scene breaks, the director gets the browser's message and mends it."""
+    for n in range(3):
+        try:
+            return contact_sheets(film, tick)
+        except produce.RenderError as e:
+            if n == 2:
+                if not safe:
+                    raise
+                log("  could not mend it; going back to the last version that played")
+                restore(film, safe)
+                return contact_sheets(film, tick)
+            log("  the scene broke; the director is mending it")
+            save_plan(film, answer(s, f"The stage stopped with this error:\n{str(e)[-2000:]}\n\nReturn JSON with only the corrected parts (cast, sets, shots, or \"scene.js\")."))
+            settle(s, film, log)
+    raise AssertionError("unreachable")
+
+
+# ---------------------------------------------------------------- the whole film
+
+def size(seconds: float) -> float:
+    """Thinking grows with length, but slower than length does."""
+    return max(1.0, float(seconds)) ** 0.5
+
+
+def steps_for(options: dict, pace: Pace, agent: Agent, have: set[str] = frozenset()) -> list[Step]:
+    sec, who, u = options["seconds"], agent.signature, size(options["seconds"])
+    facts = formats.get(options.get("format")).facts
+    lines, frames = max(1, round(sec / 4.5)), sec * 24
+    steps = [Step("write", "Writing", "write-facts" if facts else "write", u, (), who), Step("edit", "Editing the script", "edit", u, ("write",), who),
+             Step("voices", "Recording voices", "voices", lines, ("edit", "write")), Step("block", "Staging", "block", u, ("edit", "write"), who)]
+    before = "block"
+    for n in range(1, pace.looks + 1):
+        steps += [Step(f"stills{n}", "Checking frames", "stills", 24, (before,) + (("voices",) if n == pace.looks else ())), Step(f"look{n}", f"Reviewing ({n} of {pace.looks})", "look", u, (f"stills{n}",), who)]
+        before = f"look{n}"
+    steps.append(Step("render", "Rendering", "render", frames, (before, "voices")))
+    drop = set(have) | (set() if pace.edit else {"edit"})
+    return [s for s in steps if s.name not in drop]
+
+
+def make(brief: str, options: dict, agent: Agent | None = None, log=print, show=None, keep_session: bool = False, opened=lambda film: None):
+    """Make a film. Returns the path of the MP4, or (path, session) when the session is to stay open."""
     agent = agent or Agent()
-    films = ROOT / "films"
-    if options.get("film"):
-        film = Path(options["film"]).resolve()
-    else:
-        log("1/6 pitch")
-        idea = pitch(agent, brief, log)
-        film = films / slug(idea["title"])
-        while film.exists():
-            film = film.with_name(film.name + "-2")
-        (film / "build").mkdir(parents=True)
-        (film / "build" / "idea.json").write_text(json.dumps({"brief": brief, "idea": idea, "options": options}, indent=1), encoding="utf-8")
-    script = film / "screenplay.json"
-    if not script.exists():
-        log("2/6 write")
-        saved = json.loads((film / "build" / "idea.json").read_text(encoding="utf-8"))
-        script.write_text(json.dumps(write(agent, saved["brief"], saved["idea"], saved["options"], log=log), indent=2), encoding="utf-8")
-    log("3/6 perform")
-    produce.perform(film, log=log)
-    if not (film / "scene.js").exists():
-        log("4/6 stage")
-        stage(agent, film, log=log)
-    log("5/6 review")
-    polish(agent, film, options.get("rounds", 3), log)
-    log("6/6 render")
-    return produce.render(film, log=log)
+    options = {"seconds": 45, "aspect": "9:16", "look": "storybook3d", "format": "story", "pace": "balanced", **{k: v for k, v in options.items() if v is not None}}
+    pace = PACES[options["pace"]]
+    agent.effort = agent.effort or (pace.effort if agent.backend != "opencode" else None)
+    film = Path(options["film"]).resolve() if options.get("film") else None
+    have = set()
+    if film:
+        notes = film / "build" / "idea.json"
+        if notes.exists():
+            saved = json.loads(notes.read_text(encoding="utf-8"))
+            brief = brief or saved.get("brief", "")
+            options = {**options, **{k: v for k, v in saved.get("options", {}).items() if k in ("seconds", "aspect", "look", "format")}}
+        if (film / "screenplay.json").exists():
+            have |= {"write", "edit"}
+        if (film / "staging.json").exists() and not errors_in(film):
+            have |= {"block"}
+    progress = Progress(steps_for(options, pace, agent, have), show)
+
+    def tick(name: str):
+        def heard(done, total):
+            agent.halt()
+            progress.tick(name, done, total)
+        return heard
+
+    def step(name: str, go, **kw):
+        if name not in progress.steps:
+            return go()
+        agent.halt()
+        progress.start(name, **kw)
+        out = go()
+        progress.finish(name)
+        return out
+
+    session: Session | None = None
+    with Heartbeat(progress), ThreadPoolExecutor(2) as pool:
+        try:
+            if "write" not in have:
+                threading.Thread(target=warm_up, daemon=True).start()
+                log("writing the script")
+                play = write(agent, brief, options, pace, log, step)
+                if film is None:
+                    film = ROOT / "films" / slug(play["title"])
+                    while film.exists():
+                        film = film.with_name(film.name + "-2")
+                (film / "build").mkdir(parents=True, exist_ok=True)
+                (film / "build" / "idea.json").write_text(json.dumps({"brief": brief, "options": {k: v for k, v in options.items() if k != "film"}}, indent=1), encoding="utf-8")
+                (film / "screenplay.json").write_text(json.dumps(play, indent=2), encoding="utf-8")
+            opened(film)
+            play = play_of(film)
+            clock = timeline.compile_timeline(play)
+            count = len(list(screenplay.lines(play)))
+            log(f"\"{play['title']}\": {play['logline']}\nrecording {count} lines and staging {len(play['shots'])} shots, side by side")
+            produce.animatic(film)
+            progress.steps["render"].units = clock["frames"]
+            voices = pool.submit(step, "voices", lambda: produce.perform(film, log=quiet(log), patient=pace.patient, tick=tick("voices")), total=count, units=count)
+
+            session = agent.session(film, DIRECTOR)
+            if "block" not in have:
+                step("block", lambda: block(session, film, log))
+            else:
+                if not (film / "scene.js").exists():
+                    save_plan(film, {})
+                session.send(f"{guide('blocking')}\n\n# The screenplay\n{script_for_director(play)}\n\n# The plan so far\n{json.dumps(plan_of(film))}\n\nYou will now be shown this film and asked to improve it. Reply with: ready")
+            safe = None
+            for n in range(1, pace.looks + 1):
+                final = n == pace.looks
+                if final:
+                    voices.result()  # the last look is at the real timing
+                pages, faults = step(f"stills{n}", lambda: try_stage(session, film, tick(f"stills{n}"), log, safe))
+                safe = snapshot(film)
+
+                def see():
+                    verdict = look(session, film, pages, faults, final, log)
+                    if any(verdict.get(k) for k in ("cast", "sets", "shots", "scene.js", "accent")):
+                        save_plan(film, verdict)
+                        settle(session, film, log)
+                    return verdict
+                try:
+                    step(f"look{n}", see)
+                except (RuntimeError, ValueError) as e:
+                    if isinstance(e, AgentError):
+                        raise
+                    log(f"  the changes could not be used; keeping the version before them ({str(e).splitlines()[0][:120]})")
+                    restore(film, safe)
+            voices.result()
+            out = step("render", lambda: final_render(session, film, safe, log, tick("render")), units=clock_of(film)["frames"])
+        except BaseException:
+            if session:
+                session.close()
+            raise
+    result = progress.complete(film / "build")
+    weak = {k: v for k, v in json.loads((film / "build" / "review.json").read_text(encoding="utf-8"))["scores"].items() if v < PASS} if (film / "build" / "review.json").exists() else {}
+    if weak:
+        log(f"  the director's own marks before the last fixes: {', '.join(f'{k} {v:g}' for k, v in weak.items())}. Ask for changes, or make it again with pace 'best'")
+    log(f"  the progress bar was off by {result['percent_error']:g} points on average, the time left by {result['time_error']:g}% of the run")
+    if keep_session:
+        return out, session
+    session.close()
+    return out
+
+
+def final_render(s: Session, film: Path, safe: dict | None, log=print, tick=None) -> Path:
+    try:
+        return produce.render(film, log=quiet(log), tick=tick)
+    except produce.RenderError as e:
+        if not safe:
+            raise
+        log(f"  the last changes do not play ({str(e).splitlines()[0][:120]}); rendering the version before them")
+        restore(film, safe)
+        return produce.render(film, log=quiet(log), tick=tick)
+
+
+def clock_of(film: Path) -> dict:
+    return produce.timeline_of(film)
+
+
+def quiet(log):
+    """Only what needs attention."""
+    return lambda text: log(text) if "CHECK" in str(text) or "!" in str(text)[:6] else None
+
+
+def warm_up() -> None:
+    """Load the voice models while the script is being written."""
+    try:
+        from flick import voice
+        voice.equipment()
+    except Exception:  # the real error is raised, with context, when the voices are recorded
+        pass
+
+
+# ---------------------------------------------------------------- changing a finished film
+
+def brief_for_changes(film: Path) -> str:
+    return f"""{guide('blocking')}
+
+# The film
+You are working on `{film.name}`, which exists. The folder you are in holds `screenplay.json`, `staging.json` (the plan) and `scene.js`. The stage library is in
+`{ROOT / 'flick/stage/library'}` and may be read, not changed. `films/night-shift` is an example of a film staged entirely in code.
+
+{script_for_director(play_of(film))}
+
+From here on you talk with the person who owns the film. When they ask for a change, make it by editing the files, then say in a sentence
+or two what you changed. Change only what they asked for. To change what is said, edit the line in `screenplay.json`: it is
+recorded again by itself. When they ask a question, just answer it. Do not run anything: the film is checked and rendered for you."""
+
+
+def revise(s: Session, film: Path, request: str, log=print, tick=None, first: bool = False) -> tuple[str, bool]:
+    """One request from the owner. Returns the reply, and whether the film changed."""
+    before = snapshot(film)
+    reply = s.send((brief_for_changes(film) + "\n\n# They say\n" if first else "") + request)
+    if snapshot(film) == before:
+        return reply, False
+    try:
+        for n in range(3):
+            wrong = trouble(film)
+            if not wrong:
+                break
+            if n == 2:
+                raise RuntimeError(wrong)
+            log("  that does not play yet; the director is mending it")
+            s.send(f"The film does not play after your change:\n{wrong}\n\nEdit the files to fix it.")
+        if snapshot(film).get("screenplay.json") != before.get("screenplay.json"):
+            log("  recording the lines that changed")
+            produce.perform(film, log=quiet(log))
+    except BaseException:
+        log("  went back to the version before this change")
+        restore(film, before)
+        raise
+    keep_version(film, before)
+    return reply, True
+
+
+def trouble(film: Path) -> str:
+    """Why the film would not play, or nothing."""
+    try:
+        wrong = [str(n) for n in screenplay.validate(json.loads((film / "screenplay.json").read_text(encoding="utf-8"))) if n.level == "error"]
+        if not wrong and (film / "staging.json").exists():
+            wrong = errors_in(film).splitlines()
+        if not wrong:
+            produce.animatic_if_changed(film)
+            contact_sheets(film)
+    except (ValueError, produce.RenderError) as e:
+        wrong = [str(e)[-2000:]]
+    return "\n".join(wrong)
+
+
+def keep_version(film: Path, files: dict[str, str]) -> None:
+    folder = film / "build" / "history"
+    folder.mkdir(parents=True, exist_ok=True)
+    n = max((int(p.stem) for p in folder.glob("*.json")), default=0) + 1
+    (folder / f"{n:04d}.json").write_text(json.dumps(files), encoding="utf-8")
+
+
+def undo(film: Path) -> bool:
+    versions = sorted((film / "build" / "history").glob("*.json"))
+    if not versions:
+        return False
+    restore(film, json.loads(versions[-1].read_text(encoding="utf-8")))
+    versions[-1].unlink()
+    produce.perform(film, log=lambda *_: None)
+    return True

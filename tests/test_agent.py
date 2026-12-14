@@ -1,12 +1,17 @@
 import json
-from pathlib import Path
 
 import pytest
 
-from flick import director
-from flick.llm import ROOT, Agent, parse_json
+from flick import director, formats, llm, screenplay, settings, staging
+from flick.llm import ROOT, Agent, AgentError, parse_json
 
 PLAY = json.loads((ROOT / "films/night-shift/screenplay.json").read_text(encoding="utf-8"))
+SAY = dict(log=lambda *_: None)
+OPTIONS = dict(aspect="9:16", look="cel2d", seconds=60, format="story")
+
+
+def copy(x):
+    return json.loads(json.dumps(x))
 
 
 class Scripted:
@@ -15,9 +20,22 @@ class Scripted:
     def __init__(self, *replies):
         self.replies, self.prompts = list(replies), []
 
-    def ask_json(self, prompt, hands=None, minutes=15):
+    def session(self, *_, **__):
+        return self
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *_):
+        pass
+
+    def send(self, prompt, images=(), minutes=15):
         self.prompts.append(prompt)
-        return self.replies.pop(0)
+        reply = self.replies.pop(0)
+        return reply if isinstance(reply, str) else json.dumps(reply)
+
+    def ask_json(self, prompt, images=(), minutes=15, web=False):
+        return parse_json(self.send(prompt))
 
 
 def test_json_is_found_in_chatty_replies():
@@ -27,73 +45,131 @@ def test_json_is_found_in_chatty_replies():
         parse_json("I could not do it")
 
 
-def test_the_critic_chooses_not_the_writer():
-    ideas = [{"title": t, "logline": t} for t in ("A", "B")]
-    best = director.pitch(Scripted(ideas, {"pick": 1, "why": "w", "fix": "shorter"}), "a brief", log=lambda *_: None)
-    assert best["title"] == "B" and best["note"] == "shorter"
+# ---------------------------------------------------------------- writing
+
+def test_a_fast_film_is_written_in_one_call(monkeypatch):
+    monkeypatch.setattr(screenplay, "lint", lambda play: [])
+    agent = Scripted(PLAY)
+    assert director.write(agent, "b", OPTIONS, director.PACES["fast"], **SAY) == PLAY
+    assert len(agent.prompts) == 1
 
 
-def test_writing_stops_as_soon_as_it_is_good():
-    agent = Scripted(PLAY, {"score": 9, "notes": []})
-    assert director.write(agent, "b", {}, dict(aspect="9:16", look="cel2d", seconds=60), log=lambda *_: None) == PLAY
-    assert not agent.replies
-
-
-def test_broken_drafts_go_back_without_paying_a_critic():
-    broken = json.loads(json.dumps(PLAY))
+def test_broken_drafts_go_back_to_the_writer():
+    broken = copy(PLAY)
     broken["shots"][0]["beats"][2]["line"]["speaker"] = "ghost"
-    agent = Scripted(broken, PLAY, {"score": 9, "notes": []})
-    assert director.write(agent, "b", {}, dict(aspect="9:16", look="cel2d", seconds=60), log=lambda *_: None) == PLAY
+    agent = Scripted(broken, PLAY, {"score": 9})
+    assert director.write(agent, "b", OPTIONS, director.PACES["balanced"], **SAY) == PLAY
     assert "unknown speaker 'ghost'" in agent.prompts[1]
 
 
-def test_the_director_can_only_write_inside_its_film():
-    tools = director.hands(ROOT / "films" / "x")
-    assert "Write(/films/x/**)" in tools
-    assert not any(t in ("Write", "Edit", "Bash") for t in tools)
-
-
-def test_thinking_calls_get_no_tools():
-    assert Agent("claude").command(None)[-2:] == ["--tools", ""]
+def test_the_editor_changes_lines_but_cannot_break_the_script():
+    line = next(x for _, x in screenplay.lines(PLAY))
+    better = director.take_notes(PLAY, {"lines": {line["id"]: {"text": "Wait. Who turned that on?"}}}, **SAY)
+    assert next(x for _, x in screenplay.lines(better))["text"] == "Wait. Who turned that on?"
+    assert director.take_notes(PLAY, {"lines": {line["id"]: {"emotion": "no such feeling"}}}, **SAY) == PLAY
 
 
 def test_guides_have_no_leftover_placeholders():
-    text = director.guide("directing", Path("films/x"))
-    assert "{film}" not in text and "{python}" not in text
+    for name in ("writing", "blocking"):
+        assert not [w for w in staging.WORDS if "{%s}" % w in director.guide(name)]
 
 
-class Director:
-    """A fake director: each reply is a function that may edit the film."""
-
-    def __init__(self, *turns):
-        self.turns, self.prompts = list(turns), []
-
-    def ask(self, prompt, hands=None, minutes=15):
-        self.prompts.append(prompt)
-        return self.turns.pop(0)() or "done"
+def test_only_factual_formats_search_the_web():
+    assert formats.get("explainer").facts and not formats.get("story").facts
 
 
-@pytest.fixture
-def film(tmp_path, monkeypatch):
-    monkeypatch.setattr(director, "ROOT", tmp_path)
-    folder = tmp_path / "films" / "x"
-    (folder / "build").mkdir(parents=True)
-    (folder / "scene.js").write_text("v0", encoding="utf-8")
-    return folder
+# ---------------------------------------------------------------- staging
+
+PLAN = {"cast": {"a": {}}, "sets": {"room": {"kind": "room", "props": []}}, "shots": {}}
 
 
-def test_a_director_who_only_talks_is_sent_back(film):
-    agent = Director(lambda: "I will now fix it", lambda: (film / "scene.js").write_text("v1") and None)
-    director.work(agent, film, "fix it", 1, log=lambda *_: None)
-    assert "without changing a single file" in agent.prompts[1] and "I will now fix it" in agent.prompts[1]
-    with pytest.raises(RuntimeError, match="no changes"):
-        director.work(Director(*[lambda: "soon"] * 3), film, "fix it", 1, log=lambda *_: None)
+def test_a_plan_that_names_things_that_do_not_exist_is_sent_back(tmp_path):
+    (tmp_path / "screenplay.json").write_text(json.dumps(PLAY), encoding="utf-8")
+    plan = copy(PLAN)
+    plan["shots"] = {s["id"]: {} for s in PLAY["shots"]}
+    wrong = copy(plan)
+    first = PLAY["shots"][0]["id"]
+    wrong["shots"][first] = {"actors": {"nobody": [{"mood": "purple"}]}}
+    director.save_plan(tmp_path, wrong)
+    agent = Scripted({"shots": {first: {}}})
+    director.settle(agent, tmp_path, **SAY)
+    assert "nobody" in agent.prompts[0] and "purple" in agent.prompts[0]
+    assert not director.errors_in(tmp_path) and (tmp_path / "scene.js").exists()
 
 
-def test_the_best_version_is_kept_and_a_weak_film_is_called_weak(film, monkeypatch):
-    marks, said = iter([4, 7, 5]), []
-    monkeypatch.setattr(director, "review", lambda *_: {"scores": {"craft": next(marks)}, "fixes": ["x"]})
-    agent = Director(lambda: (film / "scene.js").write_text("v1") and None, lambda: (film / "scene.js").write_text("v2") and None)
-    verdict = director.polish(agent, film, 2, said.append)
-    assert verdict["scores"]["craft"] == 7 and (film / "scene.js").read_text() == "v1"
-    assert "below the bar" in said[-1]
+def test_a_correction_replaces_whole_entries_and_leaves_the_rest():
+    plan = {"sets": {"x": {"kind": "room"}}, "shots": {"s1": {"set": "x", "light": "night"}, "s2": {"set": "x"}}}
+    new = staging.merge(plan, {"shots": {"s1": {"set": "x"}, "s2": None}})
+    assert new["shots"] == {"s1": {"set": "x"}} and new["sets"] == plan["sets"]
+    assert plan["shots"]["s1"]["light"] == "night"
+
+
+def test_a_change_can_be_taken_back(tmp_path, monkeypatch):
+    monkeypatch.setattr(director.produce, "perform", lambda *_, **__: None)
+    (tmp_path / "scene.js").write_text("old")
+    director.keep_version(tmp_path, director.snapshot(tmp_path))
+    (tmp_path / "scene.js").write_text("new")
+    (tmp_path / "extra.js").write_text("new")
+    assert director.undo(tmp_path)
+    assert (tmp_path / "scene.js").read_text() == "old" and not (tmp_path / "extra.js").exists()
+    assert not director.undo(tmp_path)
+
+
+# ---------------------------------------------------------------- agents
+
+def test_claude_lists_the_models_of_the_plan():
+    found = llm.read_claude({"models": [{"value": "default", "displayName": "Default", "description": "d", "supportedEffortLevels": ["low", "max"]}, {"value": "haiku", "displayName": "Haiku"}]})
+    assert [(m.id, m.efforts, m.default) for m in found] == [("default", ("low", "max"), True), ("haiku", (), False)]
+
+
+def test_codex_lists_models_and_hides_what_the_plan_hides():
+    found = llm.read_codex({"data": [{"model": "a", "displayName": "A", "isDefault": True, "supportedReasoningEfforts": [{"reasoningEffort": "high"}], "inputModalities": ["text"]}, {"model": "b", "hidden": True}]})
+    assert [(m.id, m.efforts, m.sees) for m in found] == [("a", ("high",), False)]
+
+
+def test_opencode_lists_variants_and_leaves_out_models_without_tools():
+    row = {"providerID": "p", "id": "m", "name": "M", "capabilities": {"tools": True, "input": ["text", "image"]}, "variants": [{"id": "high"}], "cost": [{"output": 0}]}
+    found = llm.read_opencode({"data": [row, {**row, "id": "x", "capabilities": {"tools": False}}]})
+    assert [(m.id, m.efforts, m.sees) for m in found] == [("p/m", ("high",), True)] and "free" in found[0].about
+
+
+def test_a_saved_effort_belongs_to_the_saved_model():
+    settings.choose("claude", "opus", "max")
+    assert Agent("claude").signature == "claude/opus/max"
+    assert Agent("claude", "haiku").effort is None
+
+
+def command(agent, home=None, web=False):
+    s = llm.ClaudeSession.__new__(llm.ClaudeSession)
+    s.agent, s.home, s.web, s.system = agent, home, web, "x"
+    return s.command()
+
+
+def test_claude_can_only_write_in_its_film(tmp_path):
+    cmd = command(Agent("claude", "opus", "low"), tmp_path)
+    assert cmd[cmd.index("--permission-mode") + 1] == "default"
+    allowed = cmd[cmd.index("--allowedTools") + 1].split(",")
+    assert "Write(/**)" in allowed and not {"Write", "Edit", "Bash"} & set(allowed)
+    thinking = command(Agent("claude"))
+    assert thinking[thinking.index("--tools") + 1] == "" and "--allowedTools" not in thinking
+
+
+def test_the_stream_becomes_readable_events():
+    text = llm.read_claude_event({"type": "stream_event", "event": {"delta": {"type": "text_delta", "text": "hi"}}})
+    tool = llm.read_claude_event({"type": "assistant", "message": {"content": [{"type": "tool_use", "name": "Edit", "input": {"file_path": "/x/films/a/staging.json"}}]}})
+    assert (text[0].kind, text[0].text) == ("text", "hi") and tool[0].text == "Edit a/staging.json"
+
+
+def test_stopping_reaches_open_sessions_and_local_work():
+    agent, heard = Agent("claude"), []
+
+    class Fake(llm.Session):
+        def interrupt(self):
+            heard.append(1)
+    s = Fake(agent, None, None)
+    agent.stop()
+    assert heard == [1]
+    with pytest.raises(AgentError):
+        agent.halt()
+    s.close()
+    assert not agent.open
