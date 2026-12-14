@@ -48,3 +48,7 @@ Thumbs.db
 # Film engine: downloaded models and per-film build output
 /flick/models/
 /films/*/build/
+
+# Local choices and learned timings
+/.flick/
+/films/*/opencode.json
