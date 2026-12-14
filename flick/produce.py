@@ -3,33 +3,49 @@
 from __future__ import annotations
 
 import json
+import re
 import shutil
 import subprocess
+import sys
+import threading
 from pathlib import Path
 
 from flick import lipsync, mix, screenplay, voice
 from flick.timeline import compile_timeline
 
+class RenderError(RuntimeError):
+    """The scene could not be drawn. The message is the browser's own, for the director to act on."""
+
+
 RENDERER = Path(__file__).resolve().parent / "stage" / "render.mjs"
 
 
-def perform(film: Path, takes: int = 3, log=print) -> dict:
+def perform(film: Path, takes: int = 3, log=print, patient: bool = False, tick=lambda done, total: None) -> dict:
     """Record the voices, find the mouth shapes, cut the timeline, mix the sound."""
     play = screenplay.load(film / "screenplay.json")
     booth = film / "build" / "voice"
-    recorded = voice.record(play, booth, takes, log)
-    for name, take in recorded.items():
-        take["mouth"] = lipsync.cues(booth / take["wav"], next(ln["text"] for _, ln in screenplay.lines(play) if ln["id"] == name))
+    total, done = len(list(screenplay.lines(play))), [0]
+    count = threading.Lock()
+
+    def heard(take: dict, line: dict) -> None:
+        take["mouth"] = lipsync.cues(booth / take["wav"], line["text"])
+        with count:
+            done[0] += 1
+            tick(done[0], total)
+
+    recorded = voice.record(play, booth, takes, log, patient, heard)
     timeline = compile_timeline(play, recorded)
-    save_timeline(film, timeline)
     sound = mix.build(timeline, booth, film / "build" / "audio" / "mix.wav")
+    save_timeline(film, timeline)
     log(f"  {timeline['duration']:.1f}s  {sound['lufs']:.1f} LUFS  range {sound['lra']:.1f} LU  peak {sound['peak']:.1f} dBTP")
     return timeline
 
 
 def save_timeline(film: Path, timeline: dict) -> None:
     (film / "build").mkdir(parents=True, exist_ok=True)
-    (film / "build" / "timeline.json").write_text(json.dumps(timeline, indent=1), encoding="utf-8")
+    part = film / "build" / "timeline.part"
+    part.write_text(json.dumps(timeline, indent=1), encoding="utf-8")
+    part.replace(film / "build" / "timeline.json")  # whole or not at all: the stage may be reading it
 
 
 def animatic(film: Path) -> dict:
@@ -39,21 +55,48 @@ def animatic(film: Path) -> dict:
     return timeline
 
 
+def animatic_if_changed(film: Path) -> None:
+    """New marks or lines need a timeline before they can be drawn. Recorded lines that still fit are kept."""
+    play, now = screenplay.load(film / "screenplay.json"), timeline_of(film)
+    want = [(ln["id"], screenplay.spoken(ln["text"])) for _, ln in screenplay.lines(play)]
+    marks = {b["mark"] for s in play["shots"] for b in s["beats"] if "mark" in b}
+    if want != [(x["id"], x["text"]) for x in now["lines"]] or marks != set(now["marks"]) or [s["id"] for s in play["shots"]] != [s["id"] for s in now["shots"]]:
+        animatic(film)
+
+
 def timeline_of(film: Path) -> dict:
     path = film / "build" / "timeline.json"
     return json.loads(path.read_text(encoding="utf-8")) if path.exists() else animatic(film)
 
 
-def node(film: Path, *args: str) -> None:
+def node(film: Path, *args: str, tick=None) -> None:
+    """Run the renderer. `tick(done, total)` hears about every frame or still."""
     timeline_of(film)
-    if subprocess.run(["node", str(RENDERER), str(film), *args]).returncode:
-        raise RuntimeError("the renderer failed; its message is above")
+    if tick is None and "--serve" in args:
+        subprocess.run(["node", str(RENDERER), str(film), *args])
+        return
+    p = subprocess.Popen(["node", str(RENDERER), str(film), *args, "--progress"], stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, encoding="utf-8")
+    complaints: list[str] = []
+    listen = threading.Thread(target=lambda: complaints.extend(p.stderr), daemon=True)
+    listen.start()
+    try:
+        for line in p.stdout:
+            found = re.match(r"@(\d+)/(\d+)", line)
+            if found and tick:
+                tick(int(found[1]), int(found[2]))
+    finally:
+        if p.poll() is None and sys.exc_info()[0]:
+            p.terminate()
+        p.wait()
+        listen.join(5)
+    if p.returncode:
+        raise RenderError("".join(complaints).strip()[-3000:] or "the renderer failed without a message")
 
 
-def sheet(folder: Path, out: Path, columns: int = 4, width: int = 420) -> Path:
+def sheet(folder: Path, out: Path, columns: int = 4, width: int = 420, shots: list[Path] | None = None) -> Path:
     """Tile stills into one labelled contact sheet."""
     from PIL import Image, ImageDraw, ImageFont
-    shots = sorted(folder.glob("*.jpg"))
+    shots = shots or sorted(folder.glob("*.jpg"))
     if not shots:
         raise RuntimeError(f"no stills in {folder}")
     images = [Image.open(p) for p in shots]
@@ -70,10 +113,10 @@ def sheet(folder: Path, out: Path, columns: int = 4, width: int = 420) -> Path:
     return out
 
 
-def stills(film: Path, times: list[float], name: str = "stills") -> Path:
+def stills(film: Path, times: list[float], name: str = "stills", tick=None) -> Path:
     folder = film / "build" / name
     shutil.rmtree(folder, ignore_errors=True)
-    node(film, "--stills", ",".join(f"{t:.3f}" for t in times), "--scale", "0.5", "--samples", "2", "--out", str(folder))
+    node(film, "--stills", ",".join(f"{t:.3f}" for t in times), "--scale", "0.5", "--samples", "2", "--out", str(folder), tick=tick)
     return sheet(folder, folder.with_suffix(".jpg"))
 
 
@@ -88,10 +131,10 @@ def review_sheets(film: Path, per_sheet: int = 12) -> list[Path]:
     return [stills(film, ordered[i:i + per_sheet], f"review-{i // per_sheet + 1}") for i in range(0, len(ordered), per_sheet)]
 
 
-def render(film: Path, draft: bool = False, out: Path | None = None, log=print) -> Path:
+def render(film: Path, draft: bool = False, out: Path | None = None, log=print, tick=None) -> Path:
     out = out or film / "build" / ("draft.mp4" if draft else f"{film.name}.mp4")
     sound = film / "build" / "audio" / "mix.wav"
     quality = ["--scale", "0.5", "--samples", "1", "--crf", "21"] if draft else ["--scale", "1", "--samples", "6"]
-    node(film, *quality, *(["--audio", str(sound)] if sound.exists() else []), "--out", str(out))
+    node(film, *quality, *(["--audio", str(sound)] if sound.exists() else []), "--out", str(out), tick=tick)
     log(f"  {out}")
     return out

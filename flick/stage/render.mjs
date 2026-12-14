@@ -10,7 +10,7 @@ import { homedir, tmpdir } from 'node:os';
 import { extname, join, resolve, sep } from 'node:path';
 import { parseArgs } from 'node:util';
 
-const { values: o, positionals } = parseArgs({ allowPositionals: true, options: { out: { type: 'string' }, audio: { type: 'string' }, scale: { type: 'string', default: '1' }, samples: { type: 'string', default: '1' }, from: { type: 'string' }, to: { type: 'string' }, stills: { type: 'string' }, workers: { type: 'string', default: '2' }, captions: { type: 'string', default: '1' }, words: { type: 'boolean' }, crf: { type: 'string', default: '20' }, serve: { type: 'boolean' } } });
+const { values: o, positionals } = parseArgs({ allowPositionals: true, options: { out: { type: 'string' }, audio: { type: 'string' }, scale: { type: 'string', default: '1' }, samples: { type: 'string', default: '1' }, from: { type: 'string' }, to: { type: 'string' }, stills: { type: 'string' }, workers: { type: 'string', default: '2' }, captions: { type: 'string', default: '1' }, words: { type: 'boolean' }, progress: { type: 'boolean' }, crf: { type: 'string', default: '20' }, serve: { type: 'boolean' } } });
 const film = resolve(positionals[0]), stage = import.meta.dirname, root = resolve(stage, '../..');
 
 function chrome() {
@@ -74,15 +74,15 @@ try {
   const run = await open(), info = await run('({frames: flick.frames, fps: flick.fps, width: flick.width, height: flick.height})');
   if (o.words) writeFileSync(join(stage, 'library/words.json'), JSON.stringify(await run(`import('/stage/library/direct.js').then(m => m.WORDS)`), null, 1) + '\n');
   else if (o.stills) {
-    mkdirSync(o.out, { recursive: true }); const notes = [];
-    for (const t of o.stills.split(',').map(Number)) { const n = Math.min(info.frames - 1, Math.round(t * info.fps)); await run(`flick.shootFrame(${n}, .92)`); writeFileSync(join(o.out, `${t.toFixed(2).padStart(6, '0')}.jpg`), arrived.get(n)); arrived.delete(n); notes.push(...await run(`flick.report(${n / info.fps})`)); }
+    mkdirSync(o.out, { recursive: true }); const notes = [], wanted = o.stills.split(',').map(Number); let shot = 0;
+    for (const t of wanted) { const n = Math.min(info.frames - 1, Math.round(t * info.fps)); await run(`flick.shootFrame(${n}, .92)`); writeFileSync(join(o.out, `${t.toFixed(2).padStart(6, '0')}.jpg`), arrived.get(n)); arrived.delete(n); notes.push(...await run(`flick.report(${n / info.fps})`)); if (o.progress) console.log(`@${++shot}/${wanted.length}`); }
     writeFileSync(join(o.out, 'report.json'), JSON.stringify(notes));
   } else {
     const first = o.from ? Math.round(o.from * info.fps) : 0, last = o.to ? Math.min(info.frames, Math.round(o.to * info.fps)) : info.frames, count = last - first;
     const sound = o.audio ? ['-ss', String(first / info.fps), '-t', String(count / info.fps), '-i', o.audio] : [];
     const ff = spawn('ffmpeg', ['-v', 'error', '-y', '-f', 'image2pipe', '-framerate', String(info.fps), '-c:v', 'mjpeg', '-i', '-', ...sound, '-map', '0:v', ...(o.audio ? ['-map', '1:a', '-c:a', 'aac', '-b:a', '256k'] : []), '-vf', 'scale=in_range=pc:out_range=tv:out_color_matrix=bt709,format=yuv420p', '-c:v', 'libx264', '-preset', 'slow', '-crf', o.crf, '-colorspace', 'bt709', '-color_primaries', 'bt709', '-color_trc', 'bt709', '-movflags', '+faststart', o.out], { stdio: ['pipe', 'inherit', 'inherit'] });
     const finished = once(ff, 'exit'); let next = first; const began = Date.now();
-    onFrame = async () => { while (arrived.has(next)) { const b = arrived.get(next); arrived.delete(next++); if (!ff.stdin.write(b)) await once(ff.stdin, 'drain'); if ((next - first) % 120 === 0) { const s = (Date.now() - began) / 1000, f = (next - first) / s; console.log(`  ${next - first}/${count} frames  ${f.toFixed(1)} fps  ${Math.round((count - next + first) / f)}s left`); } } };
+    onFrame = async () => { while (arrived.has(next)) { const b = arrived.get(next); arrived.delete(next++); if (!ff.stdin.write(b)) await once(ff.stdin, 'drain'); if (o.progress) { if ((next - first) % 5 === 0 || next === last) console.log(`@${next - first}/${count}`); } else if ((next - first) % 120 === 0) { const s = (Date.now() - began) / 1000, f = (next - first) / s; console.log(`  ${next - first}/${count} frames  ${f.toFixed(1)} fps  ${Math.round((count - next + first) / f)}s left`); } } };
     let job = first; const pages = [run, ...await Promise.all(Array.from({ length: Math.max(0, +o.workers - 1) }, open))];
     await Promise.all(pages.map(async p => { while (job < last) { const n = job++; await p(`flick.shootFrame(${n})`); } }));
     ff.stdin.end(); const [code] = await finished; if (code) throw new Error(`ffmpeg exited with ${code}`);
