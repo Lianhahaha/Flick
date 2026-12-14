@@ -119,6 +119,15 @@ def breathe(audio: np.ndarray, amount: float) -> np.ndarray:
 
 # ---------------------------------------------------------------- engines
 
+def load_model(name: str):
+    import onnxruntime as ort
+    options = ort.SessionOptions()
+    options.log_severity_level = 3
+    # The full level crashes onnxruntime 1.32 while loading the half-precision Kokoro model.
+    options.graph_optimization_level = ort.GraphOptimizationLevel.ORT_ENABLE_EXTENDED
+    return ort.InferenceSession(str(MODELS / name), options, providers=["CPUExecutionProvider"])
+
+
 class Kokoro:
     """Small, clean, always available. Records references; acts if it must."""
 
@@ -133,8 +142,7 @@ class Kokoro:
 
     @cached_property
     def session(self):
-        import onnxruntime as ort
-        return ort.InferenceSession(str(MODELS / "kokoro/model.onnx"), providers=["CPUExecutionProvider"])
+        return load_model("kokoro/model.onnx")
 
     @cached_property
     def vocab(self) -> dict[str, int]:
@@ -182,12 +190,8 @@ class Chatterbox:
         return all((MODELS / f"chatterbox/{p}_q4.onnx_data").exists() for p in cls.PARTS)
 
     def __init__(self):
-        import onnxruntime as ort
         from tokenizers import Tokenizer
-        options = ort.SessionOptions()
-        options.log_severity_level = 3
-        self.run = {p: ort.InferenceSession(str(MODELS / f"chatterbox/{p}_q4.onnx"), options,
-                                            providers=["CPUExecutionProvider"]) for p in self.PARTS}
+        self.run = {p: load_model(f"chatterbox/{p}_q4.onnx") for p in self.PARTS}
         self.tokenizer = Tokenizer.from_file(str(MODELS / "chatterbox/tokenizer.json"))
         self.speakers: dict[str, list] = {}
 
@@ -258,7 +262,12 @@ class Ear:
         return (MODELS / "whisper/model.bin").exists()
 
     def words(self, wav: Path) -> list[dict]:
-        segments, _ = self.model.transcribe(str(wav), language="en", word_timestamps=True, beam_size=5,
+        # Hand over samples: faster-whisper's own reader breaks on newer PyAV.
+        import soundfile as sf
+        from scipy.signal import resample_poly
+        audio, sr = sf.read(wav, dtype="float32")
+        audio = resample_poly(audio, 16000, sr).astype(np.float32)
+        segments, _ = self.model.transcribe(audio, language="en", word_timestamps=True, beam_size=5,
                                             condition_on_previous_text=False)
         return [{"w": w.word.strip(), "start": round(float(w.start), 3), "end": round(float(w.end), 3)}
                 for s in segments for w in (s.words or [])]
