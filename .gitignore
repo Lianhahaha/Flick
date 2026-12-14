@@ -44,3 +44,7 @@ Thumbs.db
 /tools/
 /voice/out/
 /voice/.venv-tts/
+
+# Film engine: downloaded models and per-film build output
+/flick/models/
+/films/*/build/

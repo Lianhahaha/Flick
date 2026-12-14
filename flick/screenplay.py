@@ -1,0 +1,187 @@
+"""Screenplay format, structural validation, and the story linter.
+
+A screenplay is JSON. Shots contain beats in playing order; a beat is one of
+
+  {"line": {"id", "speaker", "text", "emotion", ...}}   someone speaks
+  {"hold": 1.2, "note": "..."}                           nobody speaks
+  {"mark": "door_opens"}                                 a named instant
+
+Nothing in it is timed by hand except holds. The performance sets the timing,
+and picture, music and sound effects all read the timeline that results.
+"""
+
+from __future__ import annotations
+
+import json
+import re
+from dataclasses import dataclass
+from pathlib import Path
+
+EMOTIONS = {
+    "neutral", "deadpan", "tender", "whisper", "wonder", "joy", "amused",
+    "fear", "menace", "anger", "grief", "resigned", "longing", "hope", "awe",
+}
+MOODS = {
+    "silence", "dread", "mischief", "action", "tender", "wonder",
+    "longing", "grief", "hope", "triumph",
+}
+ASPECTS = {"9:16": (1080, 1920), "16:9": (1920, 1080), "1:1": (1080, 1080)}
+TAG = re.compile(r"\[[a-z ]+\]")
+
+
+class ScreenplayError(ValueError):
+    """The screenplay cannot be produced as written."""
+
+
+@dataclass(frozen=True)
+class Note:
+    level: str  # "error" blocks production, "warn" goes back to the writer
+    where: str
+    message: str
+
+    def __str__(self) -> str:
+        return f"{self.level:5} {self.where}: {self.message}"
+
+
+def load(path: str | Path) -> dict:
+    data = json.loads(Path(path).read_text(encoding="utf-8"))
+    errors = [n for n in validate(data) if n.level == "error"]
+    if errors:
+        raise ScreenplayError("\n".join(map(str, errors)))
+    return data
+
+
+def lines(play: dict):
+    for shot in play["shots"]:
+        for beat in shot["beats"]:
+            if "line" in beat:
+                yield shot, beat["line"]
+
+
+def spoken(text: str) -> str:
+    """Caption text: what is said, without performance tags such as [sigh]."""
+    return re.sub(r"\s+", " ", TAG.sub("", text)).strip()
+
+
+def validate(play: dict) -> list[Note]:
+    """Structural problems. Every error here would break a later stage."""
+    out: list[Note] = []
+
+    def err(where, msg):
+        out.append(Note("error", where, msg))
+
+    if not isinstance(play, dict):
+        return [Note("error", "screenplay", "must be a JSON object")]
+    for key in ("title", "logline", "characters", "shots"):
+        if not play.get(key):
+            err("screenplay", f"missing '{key}'")
+    if out:
+        return out
+    if play.get("aspect", "9:16") not in ASPECTS:
+        err("screenplay", f"aspect must be one of {sorted(ASPECTS)}")
+
+    ids: set[str] = set()
+    marks: set[str] = set()
+    for i, shot in enumerate(play["shots"]):
+        where = shot.get("id") or f"shot[{i}]"
+        if not shot.get("id"):
+            err(where, "missing 'id'")
+        elif shot["id"] in ids:
+            err(where, "duplicate id")
+        ids.add(where)
+        if shot.get("mood", "silence") not in MOODS:
+            err(where, f"unknown mood '{shot['mood']}'; use {sorted(MOODS)}")
+        if not shot.get("beats"):
+            err(where, "has no beats")
+            continue
+        for beat in shot["beats"]:
+            kinds = [k for k in ("line", "hold", "mark") if k in beat]
+            if len(kinds) != 1:
+                err(where, f"a beat needs exactly one of line/hold/mark, got {sorted(beat)}")
+            elif kinds[0] == "mark":
+                if beat["mark"] in marks:
+                    err(where, f"duplicate mark '{beat['mark']}'")
+                marks.add(beat["mark"])
+            elif kinds[0] == "hold":
+                if not isinstance(beat["hold"], (int, float)) or beat["hold"] <= 0:
+                    err(where, "hold must be a positive number of seconds")
+            else:
+                line = beat["line"]
+                at = f"{where}/{line.get('id', '?')}"
+                if not line.get("id"):
+                    err(at, "line needs an 'id'")
+                elif line["id"] in ids:
+                    err(at, "duplicate id")
+                ids.add(line.get("id", ""))
+                if line.get("speaker") not in play["characters"]:
+                    err(at, f"unknown speaker '{line.get('speaker')}'")
+                if not spoken(line.get("text", "")):
+                    err(at, "line has no words")
+                if line.get("emotion", "neutral") not in EMOTIONS:
+                    err(at, f"unknown emotion '{line['emotion']}'; use {sorted(EMOTIONS)}")
+    for cue in play.get("sfx", []):
+        if cue.get("at") not in marks | ids:
+            err("sfx", f"cue '{cue.get('sound')}' is at unknown mark '{cue.get('at')}'")
+    return out
+
+
+CLICHES = (
+    "in a world", "little did", "once upon a time", "journey of", "testament to",
+    "tapestry", "unlock", "dive into", "the power of", "never give up",
+    "believe in yourself", "anything is possible", "heart of gold",
+)
+
+
+def lint(play: dict) -> list[Note]:
+    """Story problems that make viewers leave. Craft rules, not taste."""
+    out = validate(play)
+    if any(n.level == "error" for n in out):
+        return out
+
+    def warn(where, msg):
+        out.append(Note("warn", where, msg))
+
+    said = list(lines(play))
+    if not said:
+        warn("story", "nobody speaks; make sure the pictures alone carry it")
+        return out
+
+    quiet = 0.0
+    for beat in play["shots"][0]["beats"]:
+        if "line" in beat:
+            break
+        quiet += beat.get("hold", 0)
+    if quiet > 1.5:
+        warn("hook", f"{quiet:.1f}s pass before the first word; viewers decide in about 1.5s")
+    first = spoken(said[0][1]["text"])
+    if len(first.split()) > 12:
+        warn("hook", f"first line is {len(first.split())} words; land it in 12 or fewer")
+
+    feelings = [ln.get("emotion", "neutral") for _, ln in said]
+    if len(said) >= 5 and len(set(feelings)) < 4:
+        warn("performance", f"only {len(set(feelings))} emotions across {len(said)} lines; the read will sound flat")
+    for a, b, c in zip(feelings, feelings[1:], feelings[2:]):
+        if a == b == c:
+            warn("performance", f"three lines in a row are '{a}'; change the colour of one")
+            break
+    moods = [s.get("mood", "silence") for s in play["shots"]]
+    if len(moods) >= 4 and len(set(moods)) < 3:
+        warn("music", "the mood barely changes; the story needs a turn the score can play")
+    if not any(b.get("hold", 0) >= 1.2 for s in play["shots"][1:] for b in s["beats"]):
+        warn("rhythm", "no hold of 1.2s or longer; the big moment needs silence around it")
+
+    for shot, line in said:
+        text = spoken(line["text"])
+        if len(text.split()) > 22:
+            warn(line["id"], f"{len(text.split())} words in one breath; split it")
+        for phrase in CLICHES:
+            if phrase in text.lower():
+                warn(line["id"], f"stock phrase '{phrase}'; say something only this story could say")
+    for shot in play["shots"]:
+        if not shot.get("action"):
+            warn(shot["id"], "no 'action'; write what we SEE, not just what we hear")
+        if not shot.get("intent"):
+            warn(shot["id"], "no 'intent'; if you cannot say why the shot exists, cut it")
+    if not play.get("turn"):
+        warn("story", "no 'turn'; name the moment that changes what the audience believed")
+    return out
