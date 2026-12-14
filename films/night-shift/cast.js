@@ -120,8 +120,8 @@ export function folded() {
       { bone: 'hips', a: [s * .08, .12, -.02], b: [s * .085, .42, .2], r: .075, r2: .06, color: jeans }, { bone: 'hips', a: [s * .085, .42, .2], b: [s * .08, .07, .27], r: .058, r2: .042, color: jeans }, { bone: 'hips', a: [s * .08, .04, .27], b: [s * .085, .03, .37], r: .042, r2: .034, color: 0xf7efe0 },
       { bone: 'back', a: [s * .14, .42, -.03], b: [s * .2, .3, .14], r: .052, r2: .044, color: shirt }, { bone: 'back', a: [s * .2, .3, .14], b: [s * .03, .27, .30], r: .044, r2: .034, color: shirt }, { bone: 'back', a: [s * .03, .27, .305], b: [-s * .04, .265, .305], r: .03, r2: .022, color: SKIN }])] });
   const locks = [{ bone: 'head', a: [0, .585, .075], r: .142, color: HAIR }, { bone: 'back', a: [0, .56, -.02], b: [.01, .27, -.17], r: .095, r2: .035, color: HAIR }];
-  for (let i = 0; i < 18; i++) { const a = (i / 17 - .5) * 4.4, s = Math.sin(a), c = Math.cos(a), long = .33 + (i * 7 % 5) * .022; locks.push({ bone: 'head', a: [s * .025, .69, .07 + c * .02], b: [s * .142, .56, .085 + c * .112], r: .036, r2: .036, color: i % 3 ? HAIR : 0x6e3b28 }, { bone: 'head', a: [s * .142, .56, .085 + c * .112], b: [s * .168 + Math.sin(i * 5) * .012, long, .10 + c * .135], r: .036, r2: .009, color: i % 3 ? HAIR : 0x6e3b28 }); }
-  const mop = sculpt({ bones, detail: 120, blend: .009, material: paint(0xffffff, { vertex: true, rough: .62 }), clay: locks });
+  for (let i = 0; i < 20; i++) { const a = (i / 19 - .5) * 4.6, s = Math.sin(a), c = Math.cos(a), long = .33 + (i * 7 % 5) * .022; locks.push({ bone: 'head', a: [s * .095, .60, .08 + c * .085], b: [s * .168 + Math.sin(i * 5) * .012, long, .10 + c * .135], r: .052, r2: .009, color: i % 3 ? HAIR : 0x6e3b28 }); }
+  const mop = sculpt({ bones, detail: 120, blend: .016, material: paint(0xffffff, { vertex: true, rough: .62 }), clay: locks });
   const band = put(body.bone.back, new THREE.TorusGeometry(.028, .0045, 10, 30), paint(0xe23b3b), [.025, -.03, .385], [0, Math.PI / 2, 0]); band.castShadow = false;
   const g = new THREE.Group(); g.add(body, mop); g.sob = v => { for (const r of [body, mop]) r.pose({ back: [v, 0, 0], head: [v * 1.4, 0, v * .4] }); }; return g;
 }

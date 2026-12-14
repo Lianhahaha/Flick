@@ -26,10 +26,12 @@ export default function film({ scene, camera, T, grade, cuts }) {
   /** A sleeper's head on the pillow: lying on her side, facing the room. */
   function tucked(who, z, size, t, x = -.93) { who.position.set(x, BED.top + .175, z); who.scale.setScalar(size); who.rotation.set(0, .05, .10 + Math.sin(t * 1.55) * .008); }
   /** An arm over the edge of the bed. `down` 0..1 lowers it; returns where the fingertips are. */
-  function dangle(rig, sleeve, x, down, t, k) {
+  function dangle(rig, sleeve, x, down, t, k, seated = false) {
     const edge = BED.front + .055, drop = lerp(-.30, .155, down), sway = noise(t * .4, 5) * .008;
     const wrist = [x + sway, BED.top + .03 - drop, edge + .05 * k];
-    sleeve.bend([[x - .05, BED.top + .06, edge - .34], [x - .03, BED.top + .085, edge - .16], [x - .01 + sway * .3, BED.top + .07 - drop * .25, edge - .03], [wrist[0], wrist[1] + .058 * k, wrist[2] - .004]], u => lerp(.060, .039, u) * k);
+    // Seated, she lowers the whole arm on purpose; asleep, it simply hangs over the edge.
+    if (seated) sleeve.bend([[x - .10, wrist[1] + .70, edge - .10], [x - .05, wrist[1] + .42, edge - .01], [wrist[0] - .008, wrist[1] + .18 * k, wrist[2]], [wrist[0], wrist[1] + .068 * k, wrist[2]]], u => lerp(.066, .041, u) * k);
+    else sleeve.bend([[x - .05, BED.top + .06, edge - .34], [x - .03, BED.top + .085, edge - .16], [x - .01 + sway * .3, BED.top + .075 - drop * .2, edge - .035], [wrist[0], wrist[1] + .115 * k, wrist[2] - .002], [wrist[0], wrist[1] + .068 * k, wrist[2]]], u => lerp(.060, .041, u) * k);
     rig.position.set(...wrist); rig.rotation.set(.10, .25 + sway * 3, sway * 4); return [wrist[0], wrist[1] - .165 * k, wrist[2]];
   }
   const under = (t, push = 0, x = -.2) => { const h = handheld(t, .006); frame(camera, { from: [x + h[0], .20 + h[1], .62 - push], at: [x, .215, -.9], fov: 40 }); };
@@ -54,11 +56,11 @@ export default function film({ scene, camera, T, grade, cuts }) {
       room.dress('child'); room.blanketChild.drape(t); on(thing, maya); tucked(maya, -.98, 1, t);
       const door = keys(t, [[a, .02], [a + 1.5, 1.35, ease.out], [a + 3.3, 1.5]]); room.wardrobeDoor(door);
       const u = ramp(t, a + .7, 1.3), grab = ramp(t, r, .9, ease.out), x = 1.64;
-      const creep = [x - .02, 1.42 + .12 * u, lerp(-1.42, -1.16, u)];
+      const inside = [1.62, 1.0, -1.42], out = (p, v) => p.map((q, i) => lerp(inside[i], q, v)), creep = [x - .02, 1.42 + .12 * u, lerp(-1.42, -1.16, u)];
       thing.act({ t, stare: ramp(t, a + .95, .14, ease.out) * blink(t, 4, 1.9), face: [.12, -.42, .34 * ramp(t, r - .1, .9)], spine: [[x + .05, .1, -1.5], [x + .12, .7, -1.5], [x + .08, 1.2, -1.45], creep], hands: [
-        { from: [x - .1, 1.1, -1.35], via: [[x - .38, lerp(.9, 1.28, grab), -1.15]], to: [1.25 - .02 * grab, lerp(1.0, 1.36, grab), lerp(-1.2, -.94, grab)], aim: [-.75, .12, .62], up: [.3, .3, .9], curl: lerp(1.1, .75, grab), spread: lerp(.5, 1.15, grab) },
-        { from: [x - .12, .9, -1.35], via: [[x - .34, .72, -1.16]], to: [1.26, lerp(.55, .78, u), lerp(-1.25, -.93, u)], aim: [-.75, .05, .62], up: [.3, .3, .9], curl: .95, spread: .9 }] });
-      room.light({ t, night: .30, ambient: .42, air: .05, keyLight: .9 * u, keyFrom: [.4, 2.3, 1.2], keyTo: [1.6, 1.2, -1.2], keyColor: 0x8fb6ff });
+        { from: [x - .1, 1.1, -1.35], via: [[x - .38, lerp(.9, 1.28, grab), -1.15]], to: out([1.23, lerp(1.2, 1.36, grab), -.94], ramp(t, a + .75, .7, ease.out)), aim: [-.75, .12, .62], up: [.3, .3, .9], curl: lerp(1.1, .75, grab), spread: lerp(.5, 1.15, grab) },
+] });
+      room.light({ t, night: .42, ambient: .55, air: .05, keyLight: .30 + .6 * u, keyFrom: [.4, 2.3, 1.2], keyTo: [1.6, 1.2, -1.2], keyColor: 0x8fb6ff });
       const p = ramp(t, a, shot('closet').end - a, ease.linear), h = handheld(t, .014); frame(camera, { from: [lerp(.75, .98, p) + h[0], .95 + h[1], lerp(1.75, 1.1, p)], at: [1.62, lerp(1.12, 1.30, p), -1.2], size: lerp(1.5, 1.12, p), roll: .11 * p });
       Object.assign(grade, NIGHT, { exposure: 1.25, bloom: .7, focus: [1.6, 1.4, -1.05], aperture: 10, vignette: .6, sat: .92 });
     },
@@ -82,7 +84,7 @@ export default function film({ scene, camera, T, grade, cuts }) {
       mun.pose({ hips: [lerp(.2, -.10, up) + roar * .12, 0, 0], chest: [-.16 * up + roar * .30, 0, 0], head: [.10 * up * (1 - roar) + roar * .06, 0, noise(t * 24, 8) * shake], earL: [0, 0, roar * .6], earR: [0, 0, -roar * .6] });
       const wide = lerp(.2, 1, ramp(t, c - .2, .35, ease.back)); for (const [s, n] of [[-1, 'L'], [1, 'R']]) { mun.pose({ ['arm' + n]: [-.25 * wide, 0, s * (.2 + 1.05 * wide)], ['fore' + n]: [-.55 * wide, 0, s * .45 * wide], ['hand' + n]: [-.3 * wide, 0, 0] }); }
       mun.act({ open: 1 - roar * .12, squint: roar * .34, slant: -.34 * up, look: [.35, -.05], pupil: lerp(.42, .24, roar), glow: 1.15 + roar * .2 }); mun.talk(roar * (.92 + noise(t * 26, 4) * .07), .17 + roar * .09, -.25 * roar);
-      room.light({ t, night: .34, ambient: .46 + roar * .12, air: .08, keyLight: 1.25 * up, keyFrom: [1.5, .5, 2.2], keyTo: [-.25, 1.6, 0], keyColor: 0x9fc0ff });
+      room.light({ t, night: .34, ambient: .46 + roar * .12, air: .08, keyLight: t < b - .02 ? .95 : 1.25 * up, keyFrom: t < b - .02 ? [-.6, 2.3, 1.6] : [1.5, .5, 2.2], keyTo: t < b - .02 ? [.9, .9, -.7] : [-.25, 1.6, 0], keyColor: 0x9fc0ff });
       const h = handheld(t, .02);
       if (t < b - .02) frame(camera, { from: [-1.42 + h[0], 1.22 + h[1], .62], at: [.12, .98, -.62], size: lerp(1.55, 1.36, go), roll: -.08 });
       else { const p = ramp(t, c - .15, .5, ease.snap); frame(camera, { from: [lerp(.42, .22, p) + h[0], lerp(.34, .62, p) + h[1], lerp(3.0, 2.55, p)], at: [lerp(.05, -.14, p), lerp(1.2, 1.45, p), 0], size: lerp(2.3, 1.95, p), roll: .07 * p, shake: .045 * roar + .03 * Math.exp(-Math.max(0, t - d) * 9) * (t > d ? 1 : 0), t }); }
@@ -139,11 +141,11 @@ export default function film({ scene, camera, T, grade, cuts }) {
 
     'return'(t) {
       const a = mark('door_opens'), q = line('l14').start; room.dress('theo'); room.blanketTheo.drape(t, { body: 0, from: -.62 }); room.sky(0);
-      const open = ramp(t, a + .1, 1.0, ease.out); room.door(1.35 * open);
+      const open = ramp(t, a + .05, .95, ease.out); room.door(1.35 * open);
       if (t < q - .12) {
         // His view of the world for nine years: a slot of floor, and whoever walks through it.
         on(big, little); room.shade.visible = false;
-        const w = ramp(t, a + .55, 1.75, ease.linear), k = ramp(t, a + .35, 1.5, ease.linear), path = (u, x, z) => [lerp(DOOR.x - .1, x, u), 0, lerp(DOOR.z - .05, z, u)];
+        const w = ramp(t, a + .55, 1.75, ease.linear), k = ramp(t, a + .35, 1.5, ease.linear), path = (u, x, z) => [lerp(DOOR.x - .75, x, u), 0, lerp(DOOR.z - .05, z, u)];
         big.position.set(...path(w, -.80, -.02)); big.rotation.y = lerp(Math.PI * .62, Math.PI, ramp(t, a + 2.0, .5)); big.walk(w * 1.65, between(t, a + .5, a + 2.4, .15, .3));
         little.position.set(...path(k, -.30, -.06)); little.rotation.y = Math.PI * .60 + ramp(t, a + 1.6, .35) * Math.PI * .4; little.walk(k * 2.1, between(t, a + .3, a + 1.95, .12, .2));
         const hop = ramp(t, a + 2.05, .34, ease.in); little.position.y = -.05 * Math.sin(ramp(t, a + 1.88, .18) * Math.PI) + hop * 1.1; room.dip(between(t, a + 2.3, a + 2.9, .08, .5));
@@ -171,7 +173,7 @@ export default function film({ scene, camera, T, grade, cuts }) {
       tucked(theo, -1.20, .88, t + 1, -.66); theo.position.y += .03; theo.rotation.z = .42; tucked(mayaGrown, -.84, 1.12, t, -.95); hide(-.46, -.86, .42, .165);
       const tip = dangle(grown, sleeveGrown, -.24, 1, t, 1.12); hold(tip, t); const p = ramp(t, last, shot('touch').end - last, ease.linear);
       mun.act({ open: lerp(.8, .5, ramp(t, last + 1.2, 1.2)) * blink(t, 3, 2.6), look: [.55, .5], pupil: .78, slant: .26, squint: .3, glow: 1.25, tear: .8 });
-      room.light({ t, night: 1.25, ambient: .62, air: .13, moonlight: 3.0, keyLight: .30, keyFrom: [-.3, 1.4, 2.4], keyTo: [-.4, .6, -.6], keyColor: 0xffcf9a }); const h = handheld(t, .006); frame(camera, { from: [lerp(-.22, -.16, p) + h[0], lerp(.72, .96, p) + h[1], lerp(1.75, 2.5, p)], at: [lerp(-.34, -.30, p), lerp(.60, .84, p), -.75], size: lerp(1.16, 1.62, p) });
+      room.light({ t, night: 1.25, ambient: .62, air: .13, moonlight: 3.0, keyLight: .30, keyFrom: [-.3, 1.4, 2.4], keyTo: [-.4, .6, -.6], keyColor: 0xffcf9a }); const h = handheld(t, .006); frame(camera, { from: [lerp(-.34, -.30, p) + h[0], lerp(.72, .96, p) + h[1], lerp(1.75, 2.5, p)], at: [lerp(-.42, -.42, p), lerp(.60, .84, p), -.75], size: lerp(1.22, 1.66, p) });
       Object.assign(grade, NIGHT, { exposure: 1.22, gain: [1.05, 1, .98], bloom: .8, focus: [-.3, .5, -.45], aperture: 9, vignette: .5, captionY: .86 });
     },
 
@@ -190,8 +192,8 @@ export default function film({ scene, camera, T, grade, cuts }) {
   // The hand over the edge of the bed. Same lens, same light, same blocking, years apart.
   function rhyme(t, { rig, sleeve, age, arrive, rise, contact = null, end }) {
     const adult = rig === grown, k = adult ? 1.12 : 1, X = -.30; room.door(0); room.dress(age); const blanket = adult ? room.blanketTheo : room.blanketChild; blanket.drape(t, { from: -.02, body: .35 });
-    on(rig, sleeve, mun, paw); const down = adult ? ramp(t, arrive + .1, 1.25, ease.inOut) : ramp(t, arrive - .5, .75, ease.out), tip = dangle(rig, sleeve, X, down, t, k);
-    hide(X - .10, -.86, .42, .150); const up = ramp(t, rise, adult ? 1.25 : 1.5, ease.inOut), c = contact ? ramp(t, contact - .06, .34, ease.soft) : 0;
+    on(rig, sleeve, mun, paw); const down = adult ? ramp(t, arrive + .1, 1.25, ease.inOut) : ramp(t, arrive - .5, .75, ease.out), tip = dangle(rig, sleeve, X, down, t, k, adult);
+    hide(X - .09, -.86, .37, .145); const up = ramp(t, rise, adult ? 1.25 : 1.5, ease.inOut), c = contact ? ramp(t, contact - .06, .34, ease.soft) : 0;
     // As a child's hand: it stops a thumb's width short, trembles, and goes back down.
     const back = contact ? 0 : ramp(t, line('l07').end - .55, 1.1, ease.inOut), gap = contact ? lerp(.030, 0, c) : .034, shy = between(t, rise + .9, contact || end, .4, .3);
     const away = [tip[0] + .36, -.28, tip[2] - .02], near = [tip[0] + .078, tip[1] - gap - .168, tip[2] - .012], closed = [tip[0] + .035, tip[1] - .052, tip[2] - .040], go = up * (1 - back);
