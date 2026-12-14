@@ -73,7 +73,7 @@ export const PROP_NAMES = Object.keys(PROPS);
 /** prop({ kind, height?, color?, color2?, text?, seed? }) */
 export function prop(o) {
   const made = PROPS[o.kind]; if (!made) throw new Error(`unknown prop "${o.kind}"; there are: ${PROP_NAMES.join(', ')}`);
-  const g = new THREE.Group(), body = new THREE.Group(); g.add(body); made[2](body, o.color ?? made[1], o.color2, o); body.scale.setScalar((o.height ?? made[0]) / made[0]); g.body = body; g.tall = o.height ?? made[0];
+  const g = new THREE.Group(), body = new THREE.Group(); g.add(body); made[2](body, o.color ?? made[1], o.color2, o); body.scale.setScalar(Math.min((o.height ?? made[0]) / made[0], made[0] < .1 ? 6 : 99)); g.body = body; g.tall = o.height ?? made[0];
   if (body.light && o.lit !== false) { const [x, y, z, c, k] = body.light, l = new THREE.PointLight(c, k * (g.tall / made[0]), 9, 1.8); l.position.set(x, y, z); body.add(l); g.lamp = l; l.full = l.intensity; }
   g.box = new THREE.Box3().setFromObject(g); return g;
 }
