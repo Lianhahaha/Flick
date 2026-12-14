@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import subprocess
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 import numpy as np
@@ -54,9 +55,8 @@ def loudness(path: Path) -> dict[str, float]:
 def build(timeline: dict, voice_dir: Path, out: Path) -> dict[str, float]:
     import soundfile as sf
     n = int(timeline["duration"] * SR)
-    voice = dialogue(timeline, voice_dir)[:, :n]
-    music = score.compose(timeline)[:, :n]
-    sound = score.effects(timeline)[:, :n]
+    with ThreadPoolExecutor(3) as pool:
+        voice, music, sound = (f.result()[:, :n] for f in (pool.submit(dialogue, timeline, voice_dir), pool.submit(score.compose, timeline), pool.submit(score.effects, timeline)))
     out.parent.mkdir(parents=True, exist_ok=True)
     for name, stem in (("voice", voice), ("music", music), ("sfx", sound)):
         sf.write(out.parent / f"stem-{name}.wav", np.clip(stem, -1, 1).T, SR, subtype="PCM_16")

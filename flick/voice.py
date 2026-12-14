@@ -13,9 +13,12 @@ from __future__ import annotations
 
 import hashlib
 import json
+import os
 import re
 import shutil
 import subprocess
+import threading
+from concurrent.futures import ThreadPoolExecutor
 from functools import cached_property
 from pathlib import Path
 
@@ -25,7 +28,10 @@ from flick.screenplay import lines, spoken
 
 MODELS = Path(__file__).resolve().parent / "models"
 SR = 24000
-VERSION = 4  # bump when the sound of a take would change, to drop cached takes
+# Two lines are read at once. Memory bandwidth, not cores, is the limit: more readers or threads gain nothing.
+READERS = 2
+THREADS = max(2, min(4, (os.cpu_count() or 4) // 2))
+VERSION = 5  # bump when the sound of a take would change, to drop cached takes
 
 # How each feeling is played. `speed`/`pitch`/`range` shape the reference read;
 # `temp` is how far the actor may wander; `gain` is in dB; `read` is spoken in
@@ -123,6 +129,9 @@ def load_model(name: str):
     import onnxruntime as ort
     options = ort.SessionOptions()
     options.log_severity_level = 3
+    options.intra_op_num_threads = THREADS
+    # Spinning threads steal the cores the second line is being read on.
+    options.add_session_config_entry("session.intra_op.allow_spinning", "0")
     # The full level crashes onnxruntime 1.32 while loading the half-precision Kokoro model.
     options.graph_optimization_level = ort.GraphOptimizationLevel.ORT_ENABLE_EXTENDED
     return ort.InferenceSession(str(MODELS / name), options, providers=["CPUExecutionProvider"])
@@ -255,7 +264,7 @@ class Ear:
     def __init__(self):
         from faster_whisper import WhisperModel
         local = MODELS / "whisper"
-        self.model = WhisperModel(str(local), device="cpu", compute_type="int8")
+        self.model = WhisperModel(str(local), device="cpu", compute_type="int8", cpu_threads=THREADS, num_workers=READERS)
 
     @staticmethod
     def available() -> bool:
@@ -267,7 +276,7 @@ class Ear:
         from scipy.signal import resample_poly
         audio, sr = sf.read(wav, dtype="float32")
         audio = resample_poly(audio, 16000, sr).astype(np.float32)
-        segments, _ = self.model.transcribe(audio, language="en", word_timestamps=True, beam_size=5,
+        segments, _ = self.model.transcribe(audio, language="en", word_timestamps=True, beam_size=2,
                                             condition_on_previous_text=False)
         return [{"w": w.word.strip(), "start": round(float(w.start), 3), "end": round(float(w.end), 3)}
                 for s in segments for w in (s.words or [])]
@@ -312,8 +321,11 @@ def melody(audio: np.ndarray) -> tuple[float, float]:
     """
     import librosa
     f0, voiced, _ = librosa.pyin(audio, fmin=50, fmax=600, sr=SR, frame_length=4096)
+    loud = librosa.feature.rms(y=audio, frame_length=2048, hop_length=1024)[0]
+    speaking = np.resize(loud > loud.max() * 0.06, len(voiced))  # a pause is not a croak
+    share = float(np.mean(voiced[speaking])) if speaking.any() else 0.0
     f0 = f0[voiced & np.isfinite(f0)]
-    return (float(np.std(12 * np.log2(f0 / np.median(f0)))) if len(f0) > 8 else 0.0), float(np.mean(voiced))
+    return (float(np.std(12 * np.log2(f0 / np.median(f0)))) if len(f0) > 8 else 0.0), share
 
 
 def align(text: str, heard: list[dict], length: float) -> list[dict]:
@@ -327,13 +339,13 @@ def align(text: str, heard: list[dict], length: float) -> list[dict]:
 # ---------------------------------------------------------------- the booth
 
 class Booth:
-    def __init__(self, play: dict, folder: Path, takes: int = 3, log=print):
+    def __init__(self, play: dict, folder: Path, takes: int = 3, log=print, patient: bool = False):
         self.play, self.folder, self.takes, self.log = play, folder, takes, log
+        self.patient = patient  # always read every take and choose, instead of stopping at a good one
+        self.desk = threading.Lock()
         if not Kokoro.available():
             raise VoiceError("no voice models; run: python -m flick setup")
-        self.kokoro = Kokoro()
-        self.actor = Chatterbox() if Chatterbox.available() else None
-        self.ear = Ear() if Ear.available() else None
+        self.kokoro, self.actor, self.ear = equipment()
         if not self.actor:
             log("  ! Chatterbox is not installed: falling back to Kokoro, which is far less emotional")
 
@@ -346,8 +358,11 @@ class Booth:
         # depth makes it croak; the character's size is added to the finished read.
         pitch = how["pitch"] * 0.5
         tag = hashlib.sha1(json.dumps([voice, pitch, cast.get("speed", 1), how, VERSION], sort_keys=True).encode()).hexdigest()[:10]
-        path = self.folder / "refs" / f"{character}-{emotion}-{tag}.wav"
-        if not path.exists():
+        # Kept beside the models, not in the film: the next film with this voice starts with it ready.
+        path = MODELS / "refs" / f"{voice}-{emotion}-{tag}.wav"
+        with self.desk:
+            if path.exists():
+                return path
             audio = self.kokoro.say(how["read"], voice, how["speed"] * cast.get("speed", 1))
             audio = breathe(shift_pitch(audio, pitch), how.get("breath", 0) * 0.6)
             write_wav(path, level(trim(audio), -20))
@@ -390,6 +405,8 @@ class Booth:
                         heard=" ".join(w["w"] for w in heard), words=align(spoken(text), heard, length), file=str(wav))
             if best is None or take["score"] > best["score"]:
                 best = take
+            if not self.patient and good(take, how):
+                break
         shutil.copy(best.pop("file"), final)
         meta.write_text(json.dumps(best, indent=1), encoding="utf-8")
         flag = "  <-- CHECK" if best["errors"] > 0.2 else ""
@@ -398,7 +415,36 @@ class Booth:
         return best
 
 
-def record(play: dict, folder: Path, takes: int = 3, log=print) -> dict[str, dict]:
-    """Record every line and return {line id: take}. Unchanged lines are reused."""
-    booth = Booth(play, folder, takes, log)
-    return {line["id"]: booth.perform(line) for _, line in lines(play)}
+def good(take: dict, how: dict) -> bool:
+    """Every word right, a voice that moves as this feeling should, at a human speed."""
+    return take["errors"] == 0 and take["melody"] >= 1.5 * how["range"] and 0.9 <= take["rate"] <= 3.6 and (take["voiced"] >= 0.4 or bool(how.get("breath")))
+
+
+_ready: tuple | None = None
+_loading = threading.Lock()
+
+
+def equipment() -> tuple:
+    """The models, loaded once per process. Call early from a thread: it takes a few seconds."""
+    global _ready
+    with _loading:
+        if _ready is None:
+            _ready = (Kokoro(), Chatterbox() if Chatterbox.available() else None, Ear() if Ear.available() else None)
+        return _ready
+
+
+def record(play: dict, folder: Path, takes: int = 3, log=print, patient: bool = False, heard=None) -> dict[str, dict]:
+    """Record every line and return {line id: take}. Unchanged lines are reused.
+
+    `heard(take, line)` runs as soon as a line is in the can, for work such as
+    lip-sync that need not wait for the others.
+    """
+    booth, said = Booth(play, folder, takes, log, patient), [line for _, line in lines(play)]
+
+    # Finishing a line uses other cores than reading one, so the next read starts at once.
+    with ThreadPoolExecutor(READERS) as readers, ThreadPoolExecutor(3) as finishers:
+        taken = [readers.submit(booth.perform, line) for line in said]
+        done = [finishers.submit(lambda f=f, line=line: heard(f.result(), line)) for f, line in zip(taken, said)] if heard else []
+        for f in done:
+            f.result()
+        return {line["id"]: f.result() for line, f in zip(said, taken)}
