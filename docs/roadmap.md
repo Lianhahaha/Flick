@@ -21,12 +21,15 @@
 - [x] Story linter and review rubric
 - [x] 3D characters rendered and reviewed by the agent
 - [x] First finished film: `films/night-shift`
+- [x] A shared library of characters, sets and walk cycles, so a new film starts further along
+- [x] Interactive studio with model, effort and format selection
 
 ## Next
 
 - [ ] Human listening test of the voices: the automatic checks catch wrong words, not bad acting
 - [ ] Filipino/Tagalog voices with emotion
-- [ ] A shared library of characters, sets and walk cycles, so a new film starts further along
+- [ ] Run the voices on the GPU; they are the slowest step
+- [ ] Test Codex against a live install
 - [ ] Re-render only the shots that changed
 - [ ] Test on macOS and Windows
 - [ ] Publish a few films and feed real retention curves back into the writing guide

@@ -14,7 +14,17 @@ All notable changes to Flick are documented here. The format follows
 - Synthesised score with a recurring theme, 18 sound effects, ducking, mastering to -14 LUFS
 - Film engine on Three.js: sculpted skinned characters, fur, acting eyes, depth of field, bloom, motion blur, cel look
 - `films/night-shift`: the first original film
-- Writing and directing guides used by the agent
+- Writing and blocking guides used by the agent
+- The studio (`python -m flick`): talk to the agent, watch it work, type ahead, interrupt, resume and undo
+- Model and effort selector for Claude Code, Codex and OpenCode, read from the account in use
+- Nine film formats, from viral explainer to horror; factual ones look up and show their sources
+- MCP connectors for the writer
+- Percent and time left that are learned on each machine and checked after every run
+- A stage library of actors, sets, props, lights and motion graphics
+
+### Changed
+
+- The director writes a checked plan instead of scene code, and voices are recorded while it works
 
 ### Fixed
 

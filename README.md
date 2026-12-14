@@ -17,38 +17,54 @@ spent her whole childhood protecting her from something worse, and is certain sh
 note and sound effect is generated on a laptop by the code in this repo. No stock assets, no video model.
 
 ```bash
-python -m flick setup                      # voice models, about 950 MB, once
-python -m flick make "a lighthouse keeper who is afraid of the dark"
+python -m flick setup     # voice models, about 950 MB, once
+python -m flick           # open the studio and type an idea
 ```
+
+## The studio
+
+`python -m flick` opens a conversation, like a coding agent, except that it makes films. Type an idea and watch it being
+written, recorded, staged and rendered. Then keep talking: *"make her sadder in shot two"*, *"why did you cut there?"*
+
+- **Your own plan, your choice of model.** It runs on Claude Code, Codex or OpenCode, whichever is installed. `/model` lists
+  the models your account offers, and then the effort levels that model takes (low, medium, high, xhigh, max).
+- **It never goes quiet.** You see searches, edits and answers as they happen. Type ahead while it works; Ctrl-C stops it
+  and `/resume` carries on.
+- **A progress bar that means it.** 56% means 56% of the time has passed. It learns how long each step takes on your machine
+  with your model, and every run ends by telling you how far off it was.
+- **Formats.** `/format` picks story, explainer, facts, myth, history, comedy, horror, lesson or ad. Each has its own
+  rules; the factual ones look their claims up and show the sources.
+- **Connectors.** `/connect` lets the writer use an MCP server you have already set up in your agent.
+- **Nothing is lost.** Every change is checked before it is kept, and `/undo` takes it back.
 
 ## How it works
 
 ```text
-brief -> pitch -> write -> perform -> stage -> review -> render
-         six      linter   several    director  a fresh   GPU,
-         ideas,   and a    takes per  builds    critic    motion blur,
-         a critic critic   line; the  the scene scores    mastered
-         picks    send it  best read  and looks the film; sound
-         one      back     sets the   at its    fixes go
-                           timing     frames    back
+         +-> record the voices --------------------+
+write -> |                                         +-> look again -> render
+         +-> stage the film -> look at the frames -+
 ```
 
 - **Story first.** A writer pitches, a separate critic chooses, and a linter enforces what keeps viewers: words within
   1.5 s, a planted turn, contrast between lines, silence around the big moment. [The writing guide](flick/guides/writing.md).
 - **Acted, not read.** Fifteen emotions, each with its own reference performance in the character's voice. Every line is
-  recorded several times, transcribed, and scored for wrong words, flat pitch and croaking. All voices are synthetic.
+  transcribed and scored for wrong words, flat pitch and croaking, and read again until a take is good. All voices are synthetic.
 - **The performance is the clock.** Picture, lip-sync, captions, music and effects are cut to the recorded voices, so
   nothing drifts when a line changes.
 - **Music that knows the story.** Scored to each shot's mood from one recurring theme. Synthesised, so nothing to license.
 - **Real characters.** Clay-like bodies that deform, fur, wet eyes that act, hands that hold. Depth of field, bloom,
   motion blur. `--look cel2d` gives flat colour and ink lines instead.
-- **It looks at its own work.** The director renders frames and checks them while it builds. [The directing guide](flick/guides/directing.md).
+- **A stage that is ready.** Actors, sets, props, lights, cameras and motion graphics exist already. The director gives orders to
+  them in a short plan that is checked before a frame is drawn. [The blocking guide](flick/guides/blocking.md).
+- **It looks at its own work.** The director sees contact sheets of its film and corrects them before the final render.
 
 ## Commands
 
 | Command | What it does |
 |---|---|
-| `python -m flick make "brief"` | The whole pipeline. `--seconds`, `--aspect 9:16\|16:9\|1:1`, `--look`, `--agent`, `--model` |
+| `python -m flick` | The studio: talk, choose models, change films |
+| `python -m flick make "brief"` | One film without the conversation. `--format`, `--seconds`, `--aspect`, `--look`, `--pace fast\|balanced\|best`, `--agent`, `--model`, `--effort`, `--connect` |
+| `python -m flick models` | The models your plan offers, and their effort levels |
 | `python -m flick make --resume <film>` | Continue a film that stopped |
 | `python -m flick lint <film>` | Check a screenplay's structure and story |
 | `python -m flick voice <film>` | Record voices, cut the timeline, mix and master the sound |
@@ -58,11 +74,12 @@ brief -> pitch -> write -> perform -> stage -> review -> render
 | `python -m flick doctor` | What is installed and what is missing |
 
 **You need** Python 3.10+, Node.js 22+, FFmpeg, espeak-ng, Chrome or Chromium, `pip install -r requirements.txt`, and
-[Claude Code](https://claude.com/claude-code) or OpenCode for `make`. A GPU is strongly recommended. Rhubarb is optional
+[Claude Code](https://claude.com/claude-code), OpenCode or Codex for the agent. Codex support follows its published protocol but has
+not been run against a live Codex yet. A GPU is strongly recommended. Rhubarb is optional
 and improves lip-sync. Developed on Linux; macOS and Windows should work but are not tested yet.
 
-A film is a folder: `screenplay.json` (the story), `scene.js` (the direction) and any files it imports. Edit either by
-hand and re-run one command. [`films/night-shift/`](films/night-shift/) is the reference.
+A film is a folder: `screenplay.json` (the story), `staging.json` (the direction) and `scene.js` (only for what the stage cannot do). Edit either by
+hand and re-run one command. [`films/night-shift/`](films/night-shift/) is staged entirely in code.
 
 ---
 
