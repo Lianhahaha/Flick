@@ -35,10 +35,16 @@ return `t => { ... }`, which poses the whole frame for film time `t` in seconds.
 - Give every move anticipation, overshoot and settle. `ease.back` and `ease.spring` exist for this.
 - Nothing alive is ever still: breath, blinks, weight. Nothing alive moves evenly either.
 - Play the reaction. When A says something that matters, be on B.
+- **Touch is the hardest thing and the most important.** When two things meet, work out the contact point in world
+  space, drive the limb there with `reach`, and look at it close up. Check that nothing passes through anything:
+  hands through legs, objects through feet. If bodies are in the way, move the bodies, not the truth.
 - Feet plant. A character that slides is broken.
 
 ## Camera and light
 
+- **The hero is big and whole.** Whoever the shot is about fills a third to two thirds of the frame and is never
+  cut off by its edge unless it is a deliberate close-up. If half the frame is floor, wall or sky, move closer or
+  lower the aim. A low camera aimed level gives you half a frame of floor; tilt it up.
 - One idea per frame, readable at thumbnail size. Decide what the eye hits first and light only that.
 - Vertical frames stack: something above, something below, a relationship between them.
 - Move the camera for a reason: push in on a realisation, pull out on loneliness. Otherwise a breath of `handheld`.
@@ -57,4 +63,5 @@ After every round of changes:
 then **open the sheet it prints and look at it**. Check every mark, the frame before and after each cut, and at least
 two moments inside every shot. Ask of each frame: can I tell what is happening with the sound off? Is anything
 floating, clipping, inside out, cropped, or too dark? Would I stop scrolling? Fix the worst thing and look again.
-The film is not finished until a full pass finds nothing.
+The film is not finished until a full pass finds nothing. Expect five or more rounds; one is never enough. Spend
+half of them on the single most important moment in the story, rendered at several times through the action.

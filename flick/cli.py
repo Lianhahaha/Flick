@@ -54,7 +54,7 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--look", choices=("storybook3d", "cel2d"), default="storybook3d", help="soft 3D, or flat 2D cel with ink lines")
     p.add_argument("--agent", choices=("claude", "opencode"))
     p.add_argument("--model")
-    p.add_argument("--rounds", type=int, default=2, help="review-and-fix rounds")
+    p.add_argument("--rounds", type=int, default=3, help="review-and-fix rounds")
     p.add_argument("--resume", metavar="FILM", help="continue an unfinished film")
 
     p = sub.add_parser("lint", help="check a screenplay's structure and story")
