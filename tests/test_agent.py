@@ -66,7 +66,7 @@ def test_the_editor_changes_lines_but_cannot_break_the_script():
     line = next(x for _, x in screenplay.lines(PLAY))
     better = director.take_notes(PLAY, {"lines": {line["id"]: {"text": "Wait. Who turned that on?"}}}, **SAY)
     assert next(x for _, x in screenplay.lines(better))["text"] == "Wait. Who turned that on?"
-    assert director.take_notes(PLAY, {"lines": {line["id"]: {"emotion": "no such feeling"}}}, **SAY) == {**PLAY, "look": OPTIONS["look"]}
+    assert director.take_notes(PLAY, {"lines": {line["id"]: {"emotion": "no such feeling"}}}, **SAY) == PLAY
 
 
 def test_guides_have_no_leftover_placeholders():
