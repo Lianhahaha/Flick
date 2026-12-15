@@ -17,6 +17,14 @@ class RenderError(RuntimeError):
     """The scene could not be drawn. The message is the browser's own, for the director to act on."""
 
 
+RUNNING: set[subprocess.Popen] = set()  # renderers at work, so that a stop need not wait for their next frame
+
+
+def stop() -> None:
+    for p in list(RUNNING):
+        p.terminate()
+
+
 RENDERER = Path(__file__).resolve().parent / "stage" / "render.mjs"
 
 
@@ -76,6 +84,7 @@ def node(film: Path, *args: str, tick=None) -> None:
         subprocess.run(["node", str(RENDERER), str(film), *args])
         return
     p = subprocess.Popen(["node", str(RENDERER), str(film), *args, "--progress"], stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, encoding="utf-8")
+    RUNNING.add(p)
     complaints: list[str] = []
     listen = threading.Thread(target=lambda: complaints.extend(p.stderr), daemon=True)
     listen.start()
@@ -88,6 +97,7 @@ def node(film: Path, *args: str, tick=None) -> None:
         if p.poll() is None and sys.exc_info()[0]:
             p.terminate()
         p.wait()
+        RUNNING.discard(p)
         listen.join(5)
     if p.returncode:
         raise RenderError("".join(complaints).strip()[-3000:] or "the renderer failed without a message")
@@ -133,8 +143,13 @@ def review_sheets(film: Path, per_sheet: int = 12) -> list[Path]:
 
 def render(film: Path, draft: bool = False, out: Path | None = None, log=print, tick=None) -> Path:
     out = out or film / "build" / ("draft.mp4" if draft else f"{film.name}.mp4")
+    part = out.with_name(f".{out.stem}.part.mp4")  # a render that is stopped must not spoil the film that is there
     sound = film / "build" / "audio" / "mix.wav"
     quality = ["--scale", "0.5", "--samples", "1", "--crf", "21"] if draft else ["--scale", "1", "--samples", "6"]
-    node(film, *quality, *(["--audio", str(sound)] if sound.exists() else []), "--out", str(out), tick=tick)
+    try:
+        node(film, *quality, *(["--audio", str(sound)] if sound.exists() else []), "--out", str(part), tick=tick)
+        part.replace(out)
+    finally:
+        part.unlink(missing_ok=True)
     log(f"  {out}")
     return out

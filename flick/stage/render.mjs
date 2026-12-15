@@ -45,7 +45,7 @@ const gl = process.platform === 'linux' ? ['--use-angle=gl-egl'] : [];
 const browser = spawn(chrome(), ['--headless=new', '--enable-gpu', '--ignore-gpu-blocklist', '--enable-unsafe-swiftshader', ...gl, '--remote-debugging-port=0', `--user-data-dir=${profile}`, '--no-first-run', '--hide-scrollbars', '--disable-background-timer-throttling', '--disable-renderer-backgrounding', 'about:blank'], { env, stdio: ['ignore', 'ignore', 'pipe'] });
 let failed = true;
 const stop = () => { browser.kill(); server.close(); server.closeAllConnections(); };
-process.on('SIGINT', () => { stop(); process.exit(130); });
+for (const [signal, code] of [['SIGINT', 130], ['SIGTERM', 143]]) process.on(signal, () => { stop(); process.exit(code); });
 const endpoint = await new Promise((ok, no) => { let log = ''; browser.stderr.on('data', d => { log += d; const m = log.match(/ws:\/\/\S+/); if (m) ok(m[0]); }); browser.on('exit', () => no(new Error('Chrome quit:\n' + log.slice(-1500)))); });
 const socket = new WebSocket(endpoint); await once(socket, 'open');
 let serial = 0; const waiting = new Map(), troubles = [];

@@ -13,7 +13,7 @@ export function direct(extra = {}) {
   return async ctx => {
     const plan = extra.plan || await (await fetch('/film/staging.json')).json(), { scene, camera, T, grade, cuts } = ctx, tallFrame = T.height > T.width, aspect = T.width / T.height;
     const actors = {}, sets = {}, marks = {}, stage = { ...ctx, plan, actors, sets, props: {}, feel };
-    for (const [id, o] of Object.entries(plan.cast || {})) { const a = o.build ? o.build(stage) : actor(o); a.name = id; a.visible = false; a.traverse(m => { m.owner = id; }); scene.add(a); actors[id] = a; }
+    for (const [id, o] of Object.entries(plan.cast || {})) { const a = typeof o.build === 'function' ? o.build(stage) : actor(o); a.name = id; a.visible = false; a.traverse(m => { m.owner = id; }); scene.add(a); actors[id] = a; }
     for (const [id, o] of Object.entries(plan.sets || {})) { sets[id] = world(scene, o); sets[id].show(false); for (const [k, p] of Object.entries(sets[id].props)) p.traverse(m => { m.owner = 'prop:' + k; }); }
     await extra.build?.(stage);
 
