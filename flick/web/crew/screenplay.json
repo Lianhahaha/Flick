@@ -1,0 +1,137 @@
+{
+ "title": "The Crew",
+ "logline": "Pip, who lives in the window of the app, does whatever the agent is doing.",
+ "format": "story",
+ "aspect": "1:1",
+ "look": "storybook3d",
+ "turn": "none",
+ "characters": {
+  "pip": {
+   "name": "Pip",
+   "role": "lead",
+   "voice": {
+    "ref": "af_heart"
+   }
+  }
+ },
+ "shots": [
+  {
+   "id": "idle",
+   "action": "idle",
+   "intent": "idle",
+   "mood": "wonder",
+   "beats": [
+    {
+     "mark": "idle_in"
+    },
+    {
+     "hold": 4
+    }
+   ]
+  },
+  {
+   "id": "write",
+   "action": "write",
+   "intent": "write",
+   "mood": "wonder",
+   "beats": [
+    {
+     "mark": "write_in"
+    },
+    {
+     "hold": 4
+    }
+   ]
+  },
+  {
+   "id": "voice",
+   "action": "voice",
+   "intent": "voice",
+   "mood": "wonder",
+   "beats": [
+    {
+     "mark": "voice_in"
+    },
+    {
+     "line": {
+      "id": "la",
+      "speaker": "pip",
+      "text": "La la la, la la laaa, la la la la!",
+      "emotion": "joy",
+      "after": 0.6
+     }
+    }
+   ]
+  },
+  {
+   "id": "stage",
+   "action": "stage",
+   "intent": "stage",
+   "mood": "wonder",
+   "beats": [
+    {
+     "mark": "stage_in"
+    },
+    {
+     "hold": 4
+    }
+   ]
+  },
+  {
+   "id": "look",
+   "action": "look",
+   "intent": "look",
+   "mood": "wonder",
+   "beats": [
+    {
+     "mark": "look_in"
+    },
+    {
+     "hold": 4
+    }
+   ]
+  },
+  {
+   "id": "draw",
+   "action": "draw",
+   "intent": "draw",
+   "mood": "wonder",
+   "beats": [
+    {
+     "mark": "draw_in"
+    },
+    {
+     "hold": 4
+    }
+   ]
+  },
+  {
+   "id": "done",
+   "action": "done",
+   "intent": "done",
+   "mood": "wonder",
+   "beats": [
+    {
+     "mark": "done_in"
+    },
+    {
+     "hold": 4
+    }
+   ]
+  },
+  {
+   "id": "sorry",
+   "action": "sorry",
+   "intent": "sorry",
+   "mood": "wonder",
+   "beats": [
+    {
+     "mark": "sorry_in"
+    },
+    {
+     "hold": 4
+    }
+   ]
+  }
+ ]
+}

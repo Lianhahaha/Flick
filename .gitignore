@@ -52,3 +52,11 @@ Thumbs.db
 # Local choices and learned timings
 /.flick/
 /films/*/opencode.json
+
+# The web app: working files of its little actor, and of the design tool
+/flick/web/crew/build/
+/.impeccable/mocks/
+/.impeccable/questions/
+/.impeccable/review/
+/.impeccable/shots/
+/.impeccable/payload.json

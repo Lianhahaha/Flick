@@ -1,0 +1,410 @@
+{
+ "cast": {
+  "pip": {
+   "kind": "thing",
+   "shape": "egg",
+   "legs": true,
+   "arms": true,
+   "height": 0.9,
+   "colors": {
+    "body": "#f0613a",
+    "limbs": "#7d2416",
+    "eyes": "#22110c"
+   }
+  }
+ },
+ "sets": {
+  "plain": {
+   "kind": "studio",
+   "light": "studio",
+   "colors": {
+    "wall": "#2f6f5e"
+   },
+   "props": []
+  },
+  "desk": {
+   "kind": "studio",
+   "light": "studio",
+   "colors": {
+    "wall": "#2f6f5e"
+   },
+   "props": [
+    {
+     "id": "desk",
+     "kind": "table",
+     "at": [
+      0.0,
+      0.48
+     ],
+     "height": 0.34,
+     "color": "#e8b84a"
+    },
+    {
+     "id": "pad",
+     "kind": "laptop",
+     "at": [
+      0.16,
+      0.34,
+      0.5
+     ],
+     "height": 0.17,
+     "turn": 150
+    }
+   ]
+  },
+  "props": {
+   "kind": "studio",
+   "light": "studio",
+   "colors": {
+    "wall": "#2f6f5e"
+   },
+   "props": [
+    {
+     "id": "house",
+     "kind": "house",
+     "at": [
+      0.75,
+      -0.1
+     ],
+     "height": 0.8
+    },
+    {
+     "id": "tree",
+     "kind": "tree",
+     "at": [
+      -0.8,
+      -0.2
+     ],
+     "height": 0.9
+    },
+    {
+     "id": "star",
+     "kind": "star",
+     "at": [
+      0,
+      0.5
+     ],
+     "height": 0.22
+    }
+   ]
+  },
+  "tv": {
+   "kind": "studio",
+   "light": "studio",
+   "colors": {
+    "wall": "#2f6f5e"
+   },
+   "props": [
+    {
+     "id": "tv",
+     "kind": "tv",
+     "at": [
+      0.75,
+      0.1
+     ],
+     "height": 0.75,
+     "turn": -35
+    }
+   ]
+  }
+ },
+ "shots": {
+  "idle": {
+   "set": "plain",
+   "light": "studio",
+   "actors": {
+    "pip": [
+     {
+      "pos": [
+       0,
+       0
+      ],
+      "face": "camera",
+      "look": "camera",
+      "mood": "amused"
+     },
+     {
+      "at": 1,
+      "do": "wave"
+     },
+     {
+      "at": 2.8,
+      "look": "down"
+     }
+    ]
+   },
+   "camera": [
+    {
+     "on": "pip",
+     "size": "full",
+     "angle": 8,
+     "height": "eye"
+    }
+   ]
+  },
+  "write": {
+   "set": "desk",
+   "light": "studio",
+   "actors": {
+    "pip": [
+     {
+      "pos": [
+       -0.02,
+       0
+      ],
+      "face": "front",
+      "look": "pad",
+      "mood": "wonder",
+      "do": "type"
+     },
+     {
+      "at": 1.5,
+      "do": "think",
+      "look": "up"
+     },
+     {
+      "at": 2.6,
+      "do": "type",
+      "look": "pad"
+     }
+    ]
+   },
+   "camera": [
+    {
+     "on": [
+      "pip",
+      "desk",
+      [
+       -0.45,
+       0.3,
+       0.4
+      ],
+      [
+       0.5,
+       0.3,
+       0.4
+      ]
+     ],
+     "size": "wide",
+     "angle": -24,
+     "height": "high"
+    }
+   ]
+  },
+  "voice": {
+   "set": "plain",
+   "light": "studio",
+   "actors": {
+    "pip": [
+     {
+      "pos": [
+       0,
+       0
+      ],
+      "face": "front",
+      "look": "up",
+      "mood": "joy",
+      "do": "arms_wide"
+     },
+     {
+      "at": 2,
+      "mood": "awe",
+      "do": "heart"
+     }
+    ]
+   },
+   "camera": [
+    {
+     "on": "pip",
+     "size": "full",
+     "angle": 8,
+     "height": "eye"
+    }
+   ]
+  },
+  "stage": {
+   "set": "props",
+   "light": "studio",
+   "actors": {
+    "pip": [
+     {
+      "pos": [
+       0,
+       0
+      ],
+      "face": "front",
+      "look": "house",
+      "mood": "amused",
+      "do": "hold"
+     },
+     {
+      "at": 1.8,
+      "look": "tree",
+      "do": "hold_up"
+     }
+    ]
+   },
+   "camera": [
+    {
+     "on": [
+      "pip",
+      "house",
+      "tree"
+     ],
+     "size": "full",
+     "angle": 0,
+     "height": "eye"
+    }
+   ],
+   "props": {
+    "star": {
+     "held": "pip"
+    }
+   }
+  },
+  "look": {
+   "set": "tv",
+   "light": "studio",
+   "actors": {
+    "pip": [
+     {
+      "pos": [
+       -0.35,
+       0.2
+      ],
+      "face": 45,
+      "look": "tv",
+      "mood": "wonder",
+      "do": "think"
+     },
+     {
+      "at": 2,
+      "do": "nod"
+     }
+    ]
+   },
+   "camera": [
+    {
+     "on": [
+      "pip",
+      "tv"
+     ],
+     "size": "full",
+     "angle": 0,
+     "height": "eye"
+    }
+   ]
+  },
+  "draw": {
+   "set": "plain",
+   "light": "studio",
+   "actors": {
+    "pip": [
+     {
+      "pos": [
+       -0.3,
+       0
+      ],
+      "face": 35,
+      "look": [
+       0.6,
+       0.6,
+       0.1
+      ],
+      "mood": "amused",
+      "do": "reach"
+     },
+     {
+      "at": 1.3,
+      "do": "reach"
+     },
+     {
+      "at": 2.6,
+      "do": "reach",
+      "mood": "joy"
+     }
+    ]
+   },
+   "camera": [
+    {
+     "on": [
+      "pip",
+      [
+       0.78,
+       0.5,
+       0.1
+      ]
+     ],
+     "size": "full",
+     "angle": 0,
+     "height": "eye"
+    }
+   ]
+  },
+  "done": {
+   "set": "plain",
+   "light": "studio",
+   "actors": {
+    "pip": [
+     {
+      "pos": [
+       0,
+       0
+      ],
+      "face": "camera",
+      "look": "camera",
+      "mood": "joy",
+      "do": "cheer"
+     },
+     {
+      "at": 1.5,
+      "do": "jump"
+     },
+     {
+      "at": 2.5,
+      "do": "cheer"
+     }
+    ]
+   },
+   "camera": [
+    {
+     "on": "pip",
+     "size": "full",
+     "angle": 8,
+     "height": "eye"
+    }
+   ]
+  },
+  "sorry": {
+   "set": "plain",
+   "light": "studio",
+   "actors": {
+    "pip": [
+     {
+      "pos": [
+       0,
+       0
+      ],
+      "face": "camera",
+      "look": "down",
+      "mood": "grief",
+      "do": "slump"
+     },
+     {
+      "at": 2,
+      "look": "camera",
+      "do": "shrug"
+     }
+    ]
+   },
+   "camera": [
+    {
+     "on": "pip",
+     "size": "full",
+     "angle": 8,
+     "height": "eye"
+    }
+   ]
+  }
+ }
+}
