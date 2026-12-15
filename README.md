@@ -18,10 +18,25 @@ note and sound effect is generated on a laptop by the code in this repo. No stoc
 
 ```bash
 python -m flick setup     # voice models, about 950 MB, once
-python -m flick           # open the studio and type an idea
+python -m flick web       # open the studio in your browser and type an idea
 ```
 
-## The studio
+## The studio in your browser
+
+[![A finished film in the studio, with its shots underneath and its script beside it](docs/assets/web.jpg)](docs/web.md)
+
+`python -m flick web` opens the studio at `http://127.0.0.1:4747`. Pip, a little clay actor, plays whatever the agent is doing:
+typing the script, singing the voices, building the set, watching it back, painting the frames.
+
+- **Type an idea, press Make film.** The script appears as it is written, then the frames, with the percent and minutes left.
+- **Change it by talking,** or click a line in the script, rewrite it, pick a feeling and have it recorded again. That last one
+  needs no model at all. Every change can be taken back.
+- **Any agent, any model.** Claude Code, Codex or OpenCode, each with the models your account offers and how hard they think.
+- **Your account or your key.** Sign in from Settings, or paste an API key, and choose which one pays.
+
+It runs on your computer and only your computer can reach it. [More about it](docs/web.md).
+
+## The studio in a terminal
 
 `python -m flick` opens a conversation, like a coding agent, except that it makes films. Type an idea and watch it being
 written, recorded, staged and rendered. Then keep talking: *"make her sadder in shot two"*, *"why did you cut there?"*
@@ -66,7 +81,8 @@ average, and the time left by 12 to 15% of the run, with little or no history to
 
 | Command | What it does |
 |---|---|
-| `python -m flick` | The studio: talk, choose models, change films |
+| `python -m flick web` | The studio in your browser. `--port`, `--no-open` |
+| `python -m flick` | The studio in a terminal: talk, choose models, change films |
 | `python -m flick make "brief"` | One film without the conversation. `--format`, `--seconds`, `--aspect`, `--look`, `--pace fast\|balanced\|best`, `--agent`, `--model`, `--effort`, `--connect` |
 | `python -m flick models` | The models your plan offers, and their effort levels |
 | `python -m flick make --resume <film>` | Continue a film that stopped |

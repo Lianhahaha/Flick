@@ -20,6 +20,9 @@ All notable changes to Flick are documented here. The format follows
 - Nine film formats, from viral explainer to horror; factual ones look up and show their sources
 - MCP connectors for the writer
 - Percent and time left that are learned on each machine and checked after every run
+- The studio in a browser (`python -m flick web`): films, live progress, script and frames as they are made, a player with the shots under it, conversation, line editing, settings
+- Sign in to Claude Code, Codex or OpenCode from Flick, or paste an API key, and choose which one pays
+- Pip, who acts out what the agent is doing, rendered by Flick's own stage
 - A stage library of actors, sets, props, lights and motion graphics
 
 ### Changed
@@ -28,6 +31,8 @@ All notable changes to Flick are documented here. The format follows
 
 ### Fixed
 
+- Stopping a render stops it at once, closes its browser, and leaves the finished film as it was
+- A character with an unexpected `build` in the plan no longer breaks the scene
 - `voice/tts_lipsync.py` finds Piper and Rhubarb on Linux and macOS
 - `scripts/check_links.py` no longer scans virtual environments and upstream clones
 

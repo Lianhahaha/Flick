@@ -1,0 +1,53 @@
+# The studio in your browser
+
+```bash
+python -m flick web                 # opens http://127.0.0.1:4747
+python -m flick web --port 5000     # another port
+python -m flick web --no-open       # only print the address
+```
+
+Keep the terminal open while you use it; Ctrl-C closes the studio. Nothing extra to install.
+
+## Making a film
+
+Type an idea and press **Make film**. Beside the box you choose the kind of film, its shape and length, its look, how much care is
+taken, and the model. While it works you see the plan with the minutes left, the script line by line as it is written, the
+frames as they are checked, and every step the agent takes. **Stop** keeps what is done, and **Carry on** continues from there.
+
+## Changing a film
+
+| Tab | What it is for |
+|---|---|
+| Talk | Say what should change, or ask why. You can send several; they wait their turn |
+| Script | Click a line to hear it. The pencil changes its words or its feeling, and only that line is recorded again |
+| Notes | What you asked for, the director's own score, what it fixed, and where the facts come from |
+
+After a change Flick draws a quick half-size version, so you see the result soon. Press **Full quality** when you are happy, or
+change this under Settings. The menu beside **Save video** takes back changes and moves a film to the trash (`.flick/trash`).
+
+Keys: space plays and pauses, the arrows jump two seconds, `f` is full screen, `m` is mute.
+
+## Accounts
+
+Flick thinks with an agent that is installed on your computer. In **Settings, Accounts** you can:
+
+| Agent | Sign in | API key |
+|---|---|---|
+| Claude Code | With your Claude account | Kept in `.flick/keys.json`, readable only by you |
+| Codex | With your ChatGPT account | Given to Codex, which keeps it |
+| OpenCode | With providers that offer it | Given to OpenCode, which keeps it, one per provider |
+
+With both a Claude account and a key, you choose which one pays. An `ANTHROPIC_API_KEY` in your environment is not used unless you
+choose it. A key is never shown again, logged or sent anywhere except to the company it belongs to.
+
+Claude Code and OpenCode have been tested live. Codex follows its documentation, but has not been tested against a real install.
+
+## Who can reach it
+
+The studio listens on `127.0.0.1`, so other machines cannot open it. Other websites in your browser cannot use it either: it checks
+the address and origin of each request, and every change needs a token that only its own page has.
+
+## Pip
+
+Pip is made by Flick itself. `python flick/web/crew/make.py` renders the acts again from the little film in `flick/web/crew`:
+once on a dark floor and once on a light one, and the difference becomes transparency, so Pip can stand on any backdrop.

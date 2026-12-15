@@ -23,6 +23,7 @@
 - [x] First finished film: `films/night-shift`
 - [x] A shared library of characters, sets and walk cycles, so a new film starts further along
 - [x] Interactive studio with model, effort and format selection
+- [x] The studio in a browser, with sign-in, API keys and settings
 
 ## Next
 
