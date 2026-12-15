@@ -4,6 +4,9 @@
 python -m flick web                 # opens http://127.0.0.1:4747
 python -m flick web --port 5000     # another port
 python -m flick web --no-open       # only print the address
+
+# Linux and macOS: make it one word, `flick`, from any folder
+ln -s "$PWD/scripts/flick" ~/.local/bin/flick
 ```
 
 Keep the terminal open while you use it; Ctrl-C closes the studio. Nothing extra to install.

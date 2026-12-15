@@ -1,0 +1,12 @@
+#!/bin/sh
+# The flick command. On its own it opens the studio in your browser; `flick terminal` opens the one in the terminal,
+# and anything else goes to Flick as it is: flick make "an idea", flick doctor.
+# To have it everywhere: ln -s "$PWD/scripts/flick" ~/.local/bin/flick
+here=$(dirname -- "$(dirname -- "$(readlink -f -- "$0")")")
+PYTHONPATH="$here${PYTHONPATH:+:$PYTHONPATH}"
+export PYTHONPATH
+case "${1-web}" in
+  web) [ $# -gt 0 ] && shift; set -- web "$@" ;;
+  terminal) shift ;;
+esac
+exec "$here/.venv/bin/python" -m flick "$@"

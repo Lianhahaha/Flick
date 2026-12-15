@@ -278,3 +278,11 @@ def test_notes_show_no_ids():
     shots = [{"id": "s2_kite", "lines": [{"id": "l4", "text": "Then stay up there. Hold on."}]}]
     note = rooms.Room.for_viewers("3s: s2_kite hid her face at l4.start (angle -30)", shots)
     assert "s2_kite" not in note and "l4" not in note and "angle" not in note and "shot 1" in note
+
+
+def test_a_second_start_reuses_the_first(web, monkeypatch, capsys):
+    port = web.server_address[1]
+    shown = []
+    monkeypatch.setattr(server.webbrowser, "open", shown.append)
+    assert server.main(port) == 0
+    assert shown == [f"http://127.0.0.1:{port}/"] and "already open" in capsys.readouterr().out

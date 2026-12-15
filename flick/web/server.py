@@ -8,6 +8,7 @@ the Host must be ours, other sites are refused, and anything that changes someth
 from __future__ import annotations
 
 import hmac
+import http.client
 import json
 import mimetypes
 import re
@@ -15,6 +16,7 @@ import secrets
 import threading
 import time
 import urllib.parse
+import urllib.request
 import webbrowser
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -335,12 +337,27 @@ class Page(BaseHTTPRequestHandler):
                 left -= len(piece)
 
 
+def already(port: int) -> str | None:
+    """The address of a Flick that has this port, if that is what has it."""
+    url = f"http://127.0.0.1:{port}/"
+    try:
+        with urllib.request.build_opener(urllib.request.ProxyHandler({})).open(url, timeout=3) as r:
+            return url if b'<meta name="flick"' in r.read(4000) else None
+    except (OSError, http.client.HTTPException):
+        return None
+
+
 def main(port: int = 4747, show: bool = True) -> int:
     settings.HOME.mkdir(parents=True, exist_ok=True)
     try:
         studio = Studio(port)
     except OSError:
-        studio = Studio(0)  # that port is taken, perhaps by another Flick
+        if url := already(port):  # two studios would write over each other
+            print(f"\n  Flick is already open at {url}\n")
+            if show:
+                webbrowser.open(url)
+            return 0
+        studio = Studio(0)  # something else has that port
     print(f"\n  Flick is open at {studio.url}\n  Only this computer can reach it. Ctrl-C closes it.\n", flush=True)
     if show:
         webbrowser.open(studio.url)
