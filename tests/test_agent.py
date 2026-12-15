@@ -50,7 +50,7 @@ def test_json_is_found_in_chatty_replies():
 def test_a_fast_film_is_written_in_one_call(monkeypatch):
     monkeypatch.setattr(screenplay, "lint", lambda play: [])
     agent = Scripted(PLAY)
-    assert director.write(agent, "b", OPTIONS, director.PACES["fast"], **SAY) == PLAY
+    assert director.write(agent, "b", OPTIONS, director.PACES["fast"], **SAY) == {**PLAY, "look": OPTIONS["look"]}
     assert len(agent.prompts) == 1
 
 
@@ -58,7 +58,7 @@ def test_broken_drafts_go_back_to_the_writer():
     broken = copy(PLAY)
     broken["shots"][0]["beats"][2]["line"]["speaker"] = "ghost"
     agent = Scripted(broken, PLAY, {"score": 9})
-    assert director.write(agent, "b", OPTIONS, director.PACES["balanced"], **SAY) == PLAY
+    assert director.write(agent, "b", OPTIONS, director.PACES["balanced"], **SAY) == {**PLAY, "look": OPTIONS["look"]}
     assert "unknown speaker 'ghost'" in agent.prompts[1]
 
 
@@ -66,7 +66,7 @@ def test_the_editor_changes_lines_but_cannot_break_the_script():
     line = next(x for _, x in screenplay.lines(PLAY))
     better = director.take_notes(PLAY, {"lines": {line["id"]: {"text": "Wait. Who turned that on?"}}}, **SAY)
     assert next(x for _, x in screenplay.lines(better))["text"] == "Wait. Who turned that on?"
-    assert director.take_notes(PLAY, {"lines": {line["id"]: {"emotion": "no such feeling"}}}, **SAY) == PLAY
+    assert director.take_notes(PLAY, {"lines": {line["id"]: {"emotion": "no such feeling"}}}, **SAY) == {**PLAY, "look": OPTIONS["look"]}
 
 
 def test_guides_have_no_leftover_placeholders():
