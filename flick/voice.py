@@ -5,8 +5,9 @@ clip it is given, so every character gets a small set of *emotional* reference
 clips, recorded by a synthetic Kokoro voice (Apache-2.0) and shaped to the
 feeling. No real person's voice is cloned. Kokoro alone is the fallback.
 
-Each line is read several times. Takes are transcribed and scored, and a take
-that drops or invents words loses to one that says what was written.
+Each line is read several times. Takes are transcribed and scored: a take that
+drops or invents words loses to one that says what was written, and among those
+the one closest to the tone of the feeling wins (see TONE).
 """
 
 from __future__ import annotations
@@ -31,7 +32,8 @@ SR = 24000
 # Two lines are read at once. Memory bandwidth, not cores, is the limit: more readers or threads gain nothing.
 READERS = 2
 THREADS = max(2, min(4, (os.cpu_count() or 4) // 2))
-VERSION = 5  # bump when the sound of a take would change, to drop cached takes
+VERSION = 6  # bump when the sound of a take would change, to drop cached takes
+KEPT = 5     # takes from this version still stand, so that changing one line of an old film leaves its other voices alone
 
 # How each feeling is played. `speed`/`pitch`/`range` shape the reference read;
 # `temp` is how far the actor may wander; `gain` is in dB; `read` is spoken in
@@ -53,6 +55,18 @@ DIRECTION = {
     "hope":     dict(speed=0.92, pitch=0.4, range=1.3, temp=0.80, gain=0, read="Maybe it isn't over. Maybe, if we leave the light on, somebody will find their way back."),
     "awe":      dict(speed=0.74, pitch=0.1, range=1.15, temp=0.80, gain=-3, breath=0.2, read="Oh. Oh, you remembered. After all of that time, you still remembered me."),
 }
+
+
+# What each feeling sounds like next to the same person talking calmly: how much higher the voice sits and how far it
+# moves (semitones), and how fast it goes (1 is their calm pace). A shout is high, wide and quick; grief is low, narrow and slow.
+TONE = {
+    "neutral": (0, 2.6, 1.0), "deadpan": (-0.8, 1.7, 0.96), "tender": (-0.5, 2.3, 0.86), "whisper": (None, None, 0.90), "wonder": (1.6, 3.5, 0.92),
+    "joy": (3.0, 4.0, 1.10), "amused": (0.9, 3.4, 1.0), "fear": (2.2, 2.9, 1.10), "menace": (-2.0, 1.9, 0.82), "anger": (2.6, 3.5, 1.10), "grief": (-1.0, 2.0, 0.80),
+    "resigned": (-1.5, 1.8, 0.84), "longing": (-0.4, 2.4, 0.82), "hope": (0.8, 3.0, 0.94), "awe": (0.4, 2.9, 0.80),
+}
+# Cues the actor knows. Measured over two voices: these push the delivery the right way. [fear] garbles words, and [crying] sends
+# grief up instead of down, so they are left out. Even a good cue is only tried on one take, and has to win.
+CUE = {"anger": "[angry]", "wonder": "[surprised]", "joy": "[happy]", "amused": "[sarcastic]", "menace": "[dramatic]"}
 
 
 class VoiceError(RuntimeError):
@@ -341,6 +355,45 @@ def melody(audio: np.ndarray) -> tuple[float, float]:
     return (float(np.std(12 * np.log2(f0 / np.median(f0)))) if len(f0) > 8 else 0.0), share
 
 
+def syllables(text: str) -> int:
+    """Near enough: groups of vowels, without a silent e at the end."""
+    return sum(max(1, len(re.findall(r"[aeiouy]+", re.sub(r"(?<=[^aeiouy])e$", "", w)))) for w in normal(text)) or 1
+
+
+def voiceprint(audio: np.ndarray, text: str) -> dict:
+    """Where the voice sits (Hz), how far it moves (semitones; a few octave slips do not count) and syllables a second."""
+    import librosa
+    f0, voiced, _ = librosa.pyin(audio, fmin=50, fmax=600, sr=SR, frame_length=2048, hop_length=512)
+    f0 = f0[voiced & np.isfinite(f0)]
+    if len(f0) < 12:
+        return {"pitch": None, "move": None, "pace": syllables(text) * SR / len(audio)}
+    steps = 12 * np.log2(f0 / np.median(f0))
+    low, high = np.percentile(steps, (10, 90))
+    return {"pitch": float(np.median(f0)), "move": float((high - low) / 2.56), "pace": syllables(text) * SR / len(audio)}
+
+
+def off_tone(now: dict, calm: dict, emotion: str) -> float:
+    """How far a take is from its feeling: 0 is right on it, 1 is clearly something else."""
+    pitch, move, pace = TONE[emotion]
+    miss = [min(2.0, abs(np.log(now["pace"] / (calm["pace"] * pace))) / 0.35)]
+    if pitch is not None and now["pitch"] and calm["pitch"]:
+        miss += [min(2.0, abs(12 * np.log2(now["pitch"] / calm["pitch"]) - pitch) / 2.5)] * 2 + [min(2.0, abs(now["move"] - move) / 1.6)]
+    return round(float(np.mean(miss)), 3)
+
+
+def nudge(audio: np.ndarray, now: dict, calm: dict, emotion: str) -> np.ndarray:
+    """Finish what the actor began: up to a semitone and a tenth of the pace towards the feeling. More would sound processed."""
+    pitch, _, pace = TONE[emotion]
+    up = 0.0 if pitch is None or not now["pitch"] or not calm["pitch"] else float(np.clip((pitch - 12 * np.log2(now["pitch"] / calm["pitch"])) * 0.5, -1.0, 1.0))
+    audio = shift_pitch(audio, up)
+    speed = float(np.clip((calm["pace"] * pace / now["pace"]) ** 0.5, 0.90, 1.10))
+    if abs(speed - 1) < 0.02:
+        return audio
+    done = subprocess.run(["ffmpeg", "-v", "error", "-f", "f32le", "-ar", str(SR), "-ac", "1", "-i", "-", "-af", f"atempo={speed:.4f}", "-f", "f32le", "-"],
+                          input=audio.astype(np.float32).tobytes(), capture_output=True, check=True)
+    return np.frombuffer(done.stdout, np.float32).copy()
+
+
 def align(text: str, heard: list[dict], length: float) -> list[dict]:
     """Put recognised times on the written words; None if the two do not match."""
     words = text.split()
@@ -356,6 +409,7 @@ class Booth:
         self.play, self.folder, self.takes, self.log = play, folder, takes, log
         self.patient = patient  # always read every take and choose, instead of stopping at a good one
         self.desk = threading.Lock()
+        self.prints: dict[str, dict] = {}
         if not Kokoro.available():
             raise VoiceError("no voice models; run: python -m flick setup")
         self.kokoro, self.actor, self.ear = equipment()
@@ -370,7 +424,7 @@ class Booth:
         # The actor gets a natural voice to follow. Shifting the reference to monster
         # depth makes it croak; the character's size is added to the finished read.
         pitch = how["pitch"] * 0.5
-        tag = hashlib.sha1(json.dumps([voice, pitch, cast.get("speed", 1), how, VERSION], sort_keys=True).encode()).hexdigest()[:10]
+        tag = hashlib.sha1(json.dumps([voice, pitch, cast.get("speed", 1), how, KEPT], sort_keys=True).encode()).hexdigest()[:10]
         # Kept beside the models, not in the film: the next film with this voice starts with it ready.
         path = MODELS / "refs" / f"{voice}-{emotion}-{tag}.wav"
         with self.desk:
@@ -381,20 +435,29 @@ class Booth:
             write_wav(path, level(trim(audio), -20))
         return path
 
+    def calm(self, character: str) -> dict:
+        """This character talking about nothing much: what every feeling is measured against."""
+        if character not in self.prints:
+            import soundfile as sf
+            audio, _ = sf.read(self.reference(character, "neutral"), dtype="float32")
+            self.prints[character] = voiceprint(audio, DIRECTION["neutral"]["read"])
+        return self.prints[character]
+
     def perform(self, line: dict) -> dict:
         emotion = line.get("emotion", "neutral")
         how = DIRECTION[emotion]
         cast = self.play["characters"][line["speaker"]].get("voice", {})
         text = line.get("say", line["text"])
         engine = self.actor.name if self.actor else self.kokoro.name
-        key = hashlib.sha1(json.dumps([text, emotion, cast, how, engine, self.takes, bool(self.ear),
-                                       line.get("seed", 0), VERSION], sort_keys=True).encode()).hexdigest()[:12]
+        key, kept = (hashlib.sha1(json.dumps([text, emotion, cast, how, engine, self.takes, bool(self.ear),
+                                              line.get("seed", 0), v], sort_keys=True).encode()).hexdigest()[:12] for v in (VERSION, KEPT))
         final, meta = self.folder / f"{line['id']}.wav", self.folder / f"{line['id']}.json"
         if meta.exists() and final.exists():
             saved = json.loads(meta.read_text(encoding="utf-8"))
-            if saved.get("key") == key:
+            if saved.get("key") in (key, kept):
                 return saved
-        best = None
+        best, still = None, self.calm(line["speaker"])
+        cue = CUE.get(emotion) if "[" not in text else None  # a written sound is direction enough
         before: list[str] | None = None
         for n in range(self.takes + 1 if self.actor else 1):
             garbled = bool(best) and is_garbled(best)
@@ -404,9 +467,10 @@ class Booth:
             # Short shouted lines can send the actor rambling. After two such takes, ask for the bare words, calmly.
             calm = garbled and n >= 2
             if acted:
-                audio = self.actor.say(spoken(text) if calm else text, self.reference(line["speaker"], emotion),
+                audio = self.actor.say(spoken(text) if calm else f"{cue} {text}" if cue and n == 0 else text, self.reference(line["speaker"], emotion),
                                        how["temp"] * (0.6 if calm else 1), line.get("seed", 0) * 100 + n)
-                audio = shift_pitch(audio, cast.get("pitch", 0))
+                audio = trim(audio)
+                audio = shift_pitch(nudge(audio, voiceprint(audio, text), still, emotion), cast.get("pitch", 0))
             else:
                 audio = self.kokoro.say(spoken(text), cast.get("ref", "af_heart"), how["speed"] * cast.get("speed", 1))
                 audio = shift_pitch(audio, cast.get("pitch", 0) + how["pitch"])
@@ -416,12 +480,15 @@ class Booth:
             heard = self.ear.words(wav) if self.ear else []
             errors = word_errors(spoken(text), " ".join(w["w"] for w in heard)) if self.ear else 0.0
             length, (tune, voiced) = len(audio) / SR, melody(audio)
+            # The size of the body is not a feeling: take the character's own pitch out again before judging the tone.
+            now = voiceprint(audio, text)
+            away = off_tone({**now, "pitch": now["pitch"] and now["pitch"] / 2 ** (cast.get("pitch", 0) / 12)}, still, emotion)
             rate = len(normal(spoken(text))) / max(length, 0.1)
             # Words first, then expression; a read faster than speech is a glitch.
-            score = -8 * errors + min(tune, 5) * 0.35 * how["range"] - max(0, rate - 3.6) * 1.5 - max(0, 0.9 - rate) * 2 \
+            score = -8 * errors + min(tune, 5) * 0.12 * how["range"] - 1.6 * away - max(0, rate - 3.6) * 1.5 - max(0, 0.9 - rate) * 2 \
                 - (0 if how.get("breath") else max(0, 0.55 - voiced) * 5)
             take = dict(key=key, engine=engine if acted else self.kokoro.name, take=n, wav=str(final.name), duration=round(length, 4),
-                        errors=round(errors, 3), melody=round(tune, 2), voiced=round(voiced, 2), rate=round(rate, 2), score=round(score, 3),
+                        errors=round(errors, 3), melody=round(tune, 2), voiced=round(voiced, 2), rate=round(rate, 2), tone=away, score=round(score, 3),
                         heard=" ".join(w["w"] for w in heard), words=align(spoken(text), heard, length), file=str(wav))
             if best is None or take["score"] > best["score"]:
                 best = take
@@ -434,10 +501,12 @@ class Booth:
         meta.write_text(json.dumps(best, indent=1), encoding="utf-8")
         flag = "  <-- CHECK" if is_garbled(best) else ""
         self.log(f"  {line['id']} {emotion:9} {best['duration']:5.2f}s  take {best['take']}  "
-                 f"melody {best['melody']:.1f}st  voiced {best['voiced']:.0%}  heard: {best['heard'] or '-'}{flag}")
+                 f"tone off by {best['tone']:.2f}  melody {best['melody']:.1f}st  voiced {best['voiced']:.0%}  heard: {best['heard'] or '-'}{flag}")
         return best
 
 
+# Closer to the feeling than this, and reading it again is not worth the time.
+NEAR = 0.6
 # A take with more wrong words than this is a glitch, not a reading. If none is better, the plainer voice steps in.
 GARBLED = 0.2
 
@@ -448,9 +517,9 @@ def is_garbled(take: dict) -> bool:
 
 
 def good(take: dict, how: dict) -> bool:
-    """Every word right, a voice that moves as this feeling should, at a human speed."""
+    """Every word right, the right tone, a voice that moves as this feeling should, at a human speed."""
     breathy = bool(how.get("breath"))  # a whisper has no pitch to move
-    return take["errors"] <= (0 if len(take["heard"].split()) > 2 else GARBLED) and 0.9 <= take["rate"] <= 4.3 and (breathy or (take["melody"] >= 1.5 * how["range"] and take["voiced"] >= 0.4))
+    return take["errors"] <= (0 if len(take["heard"].split()) > 2 else GARBLED) and 0.9 <= take["rate"] <= 4.3 and take.get("tone", 0) <= NEAR and (breathy or (take["melody"] >= 1.5 * how["range"] and take["voiced"] >= 0.4))
 
 
 _ready: tuple | None = None

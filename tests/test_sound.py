@@ -69,3 +69,24 @@ def test_ordinals_and_rambling_takes():
     from flick.voice import is_garbled, word_errors
     assert word_errors("A tenth of the twenty-first", "A 10th of the 21st") == 0
     assert is_garbled(dict(errors=0.2, rate=0.64)) and not is_garbled(dict(errors=0.0, rate=1.1))
+
+
+def test_tone_tells_feelings_apart():
+    from flick.voice import DIRECTION, TONE, off_tone, syllables
+    calm = {"pitch": 110.0, "move": 2.6, "pace": 4.2}
+    shout = {"pitch": 110 * 2 ** (2.6 / 12), "move": 3.5, "pace": 4.2 * 1.1}
+    assert off_tone(shout, calm, "anger") < 0.1 < 1 < off_tone(shout, calm, "grief")
+    assert off_tone(calm, calm, "neutral") == 0 and off_tone(calm, calm, "joy") > 0.5
+    assert off_tone({"pitch": None, "move": None, "pace": 3.8}, calm, "whisper") < 0.2  # a whisper has no pitch to judge
+    assert set(TONE) == set(DIRECTION)
+    assert syllables("Everyone has the same mark.") in (7, 8)
+
+
+def test_a_nudge_moves_towards_the_feeling_and_stays_small():
+    from flick.voice import nudge, voiceprint
+    t = np.arange(SR * 2) / SR
+    flat = (np.sin(2 * np.pi * 120 * t + 2 * np.sin(2 * np.pi * 3 * t)) * 0.4).astype(np.float32)
+    now = voiceprint(flat, "one two three four five six")
+    up = voiceprint(nudge(flat, now, now, "anger"), "one two three four five six")
+    down = voiceprint(nudge(flat, now, now, "menace"), "one two three four five six")
+    assert down["pitch"] < now["pitch"] < up["pitch"] <= now["pitch"] * 2 ** (1.2 / 12)
