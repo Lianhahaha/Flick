@@ -21,14 +21,14 @@ export function lengthField(after = () => {}) {
 export default function home(main) {
   const pip = new Pip('idle'), note = h('div.notice', { hidden: true, role: 'alert' }); let rest;
   const go = async () => {
-    const brief = box.value.trim(); if (!brief) { box.focus(); return; }
+    const brief = box.value.trim(); if (!brief) { say('Write an idea first, or tap one of these.'); box.focus(); return; }
     button.disabled = true;
-    try { await act('make', { brief }); setDraft(''); location.hash = '#/making'; } catch (e) { say(sentence(e.message)); } finally { button.disabled = !box.value.trim(); }
+    try { await act('make', { brief }); setDraft(''); location.hash = '#/making'; } catch (e) { say(sentence(e.message)); } finally { button.disabled = false; }
   };
   const say = (text, link) => { note.hidden = false; note.replaceChildren(h('span', text), link || ''); };
   const box = field({ id: 'idea', placeholder: 'An idea, a feeling, or a whole scene', value: draft, 'aria-label': 'What is the next film about?', maxLength: 6000 }, go);
-  box.addEventListener('input', () => { setDraft(box.value); button.disabled = !box.value.trim(); pip.play('write'); clearTimeout(rest); rest = setTimeout(() => pip.play('idle'), 2200); });
-  const button = h('button.main', { onclick: go, disabled: !draft.trim() }, 'Make film');
+  box.addEventListener('input', () => { setDraft(box.value); note.hidden = true; pip.play('write'); clearTimeout(rest); rest = setTimeout(() => pip.play('idle'), 2200); });
+  const button = h('button.main', { onclick: go }, 'Make film');
   const chip = name => h('button.chip', { 'data-chip': name }, h('span'), icon('down', 16));
   const what = chip('what'), shape = chip('shape'), style = chip('style'), model = chip('model');
   const row = h('div.controls', what, shape, style, h('span.grow'), model, button);
@@ -45,7 +45,7 @@ export default function home(main) {
   function fresh() {
     chips(); const all = IDEAS[store.state.options.format] || IDEAS.story;
     redraw(ideas, [store.state.options.format, deal], () => {
-      const [one, two, three] = [0, 1, 2].map(i => all[(deal + i) % all.length]).map(t => h('button.idea', { onclick: () => { box.value = t; box.fit(); setDraft(t); button.disabled = false; box.focus(); } }, t));
+      const [one, two, three] = [0, 1, 2].map(i => all[(deal + i) % all.length]).map(t => h('button.idea', { onclick: () => { box.value = t; box.fit(); setDraft(t); note.hidden = true; box.focus(); } }, t));
       return [one, two, h('span', three, h('button.round', { 'aria-label': 'Other ideas', title: 'Other ideas', onclick: () => { deal += 3; fresh(); } }, icon('shuffle', 18)))];
     });
   }

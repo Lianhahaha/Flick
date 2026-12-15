@@ -131,7 +131,7 @@ input[type=range]::-moz-range-thumb { width: 20px; height: 20px; border: 0; bord
 /* ------------------------------------------------------------ rail */
 #top { display: none; }
 #rail { background: var(--rail); display: flex; flex-direction: column; gap: 10px; padding: 18px 14px 12px; min-height: 0; transition: background .25s; }
-.logo { font-size: 26px; font-weight: 800; letter-spacing: -.04em; text-decoration: none; padding: 0 8px; }
+.logo { font-size: 26px; font-weight: 800; letter-spacing: -.04em; text-decoration: none; padding: 0 8px; border-radius: 10px; width: fit-content; }
 .new { background: var(--card); color: var(--ink); padding: 11px; margin: 4px 0; }
 .new:hover { background: var(--chip-over); }
 .list { flex: 1; overflow: auto; display: grid; align-content: start; gap: 2px; margin: 0 -6px; padding: 3px 6px; }
@@ -172,7 +172,7 @@ textarea { width: 100%; resize: none; display: block; max-height: 240px; scrollb
 .idea { background: var(--lift); color: var(--on); padding: 9px 16px; font-weight: 600; font-size: 14px; white-space: normal; text-align: left; }
 .ideas > span { display: inline-flex; align-items: center; gap: 4px; }
 .idea:hover { background: var(--card); color: var(--ink); }
-.notice { display: flex; align-items: center; gap: 8px; justify-content: center; flex-wrap: wrap; background: var(--yolk); color: var(--ink); border-radius: 22px; padding: 7px 7px 7px 18px; min-height: 52px; font-weight: 600; }
+.notice { display: flex; align-items: center; gap: 8px; justify-content: center; flex-wrap: wrap; background: var(--yolk); color: var(--ink); border-radius: 22px; padding: 7px 7px 7px 18px; min-height: 52px; font-weight: 600; } .notice:not(:has(.pill)) { padding-right: 18px; }
 .notice span { flex: 1 1 auto; } .home .notice { margin-top: 16px; } .notice .pill { padding: 7px 14px; }
 .films { width: 100%; max-width: 1060px; margin-top: 46px; } .films h2 { margin-bottom: 12px; }
 .shelf { display: flex; gap: 18px; overflow-x: auto; padding: 4px 4px 12px; margin: 0 -4px; scroll-snap-type: x proximity; }

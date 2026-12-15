@@ -53,7 +53,7 @@ def written(text: str) -> dict:
         return [(m.start(), json.loads(m[1], strict=False)) for m in re.finditer(r'"%s"\s*:\s*("(?:[^"\\]|\\.)*")' % key, text)]
     names = dict(re.findall(r'"(\w+)"\s*:\s*\{\s*"name"\s*:\s*"([^"\\]+)"', text))
     title, log, who = all_of("title"), all_of("logline"), all_of("speaker")
-    said = [{"text": words, "who": names.get(w := next((w for at, w in reversed(who) if at < where), ""), w.title())} for where, words in all_of("text")] if '"shots"' in text else []
+    said = [{"text": screenplay.spoken(words), "who": names.get(w := next((w for at, w in reversed(who) if at < where), ""), w.title())} for where, words in all_of("text")] if '"shots"' in text else []
     return {"title": title[0][1] if title else "", "logline": log[0][1] if log else "", "lines": said[-60:]}
 
 

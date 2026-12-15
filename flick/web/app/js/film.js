@@ -56,7 +56,7 @@ export default function film(main, name) {
   ].map(x => x(tools)), { label: 'More for this film' });
 
   async function load() {
-    try { f = await ask('film', { name }); } catch (e) { if (!f || /not here/.test(e.message)) { gone = true; main.replaceChildren(h('div.empty', new Pip('sorry').el, h('h1', 'That film is not here'), h('p', sentence(e.message)), h('a.pill', { href: '#/' }, 'Make another'))); } return; }
+    try { f = await ask('film', { name }); } catch (e) { if (!f || /not here/.test(e.message)) { gone = true; main.replaceChildren(h('div.empty', new Pip('sorry').el, h('h1', 'That film is not here'), h('p', 'It may have been renamed, or moved to the trash.'), h('a.pill', { href: '#/' }, 'Make another'))); } return; }
     if (main.contains(page)) draw();
   }
 
