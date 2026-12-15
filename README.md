@@ -72,7 +72,7 @@ average, and the time left by 12 to 15% of the run, with little or no history to
   nothing drifts when a line changes.
 - **Music that knows the story.** Scored to each shot's mood from one recurring theme. Synthesised, so nothing to license.
 - **Real characters.** Clay-like bodies that deform, fur, wet eyes that act, hands that hold. Depth of field, bloom,
-  motion blur. `--look cel2d` gives flat colour and ink lines instead.
+  motion blur. `--look blocks3d` builds everything from square blocks, with drawn faces; `--look cel2d` gives flat colour and ink lines.
 - **A stage that is ready.** Actors, sets, props, lights, cameras and motion graphics exist already. The director gives orders to
   them in a short plan that is checked before a frame is drawn. [The blocking guide](flick/guides/blocking.md).
 - **It looks at its own work.** The director sees contact sheets of its film and corrects them before the final render.

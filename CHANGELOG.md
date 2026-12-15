@@ -24,6 +24,8 @@ All notable changes to Flick are documented here. The format follows
 - Sign in to Claude Code, Codex or OpenCode from Flick, or paste an API key, and choose which one pays
 - Pip, who acts out what the agent is doing, rendered by Flick's own stage
 - A stage library of actors, sets, props, lights and motion graphics
+- The block world (`--look blocks3d`): square people, animals, robots and objects with drawn faces, a `town` set, and big one-word captions
+- Every feeling has a measured tone (how high, how lively, how fast, next to the same voice talking calmly); the take closest to it is kept
 
 ### Changed
 
