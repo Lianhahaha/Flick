@@ -25,7 +25,7 @@ DIM, BOLD, GOLD, GREEN, RED, OFF = "\x1b[2m", "\x1b[1m", "\x1b[38;5;221m", "\x1b
 COMMANDS = {
     "new": "start another film: /new <idea>", "open": "work on a film: /open <name>", "films": "your films", "model": "choose the agent, model and effort",
     "effort": "how hard the model thinks: /effort low|medium|high|xhigh|max", "format": "kind of film: /format explainer", "seconds": "length: /seconds 30", "aspect": "/aspect 9:16|16:9|1:1",
-    "look": "/look storybook3d|cel2d", "pace": "/pace fast|balanced|best", "connect": "let the writer use your MCP connectors", "watch": "open the film in your player",
+    "look": "/look storybook3d|blocks3d|cel2d", "pace": "/pace fast|balanced|best", "connect": "let the writer use your MCP connectors", "watch": "open the film in your player",
     "sheet": "open the contact sheet", "render": "render the film in full quality", "draft": "render a quick half-size version", "resume": "carry on with a film that was stopped, or improve a finished one", "undo": "take back the last change",
     "status": "settings, plan use, and how accurate the clock has been", "help": "this list", "quit": "leave",
 }
@@ -256,7 +256,7 @@ class Studio:
             if rest:
                 self.use(self.agent.backend, self.agent.model, rest)
         elif name in ("format", "aspect", "look", "pace"):
-            rows = {"format": [(f.name, f.about) for f in formats.FORMATS.values()], "aspect": [("9:16", "phones"), ("16:9", "screens"), ("1:1", "square")], "look": [("storybook3d", "soft 3D"), ("cel2d", "flat colour with ink lines")],
+            rows = {"format": [(f.name, f.about) for f in formats.FORMATS.values()], "aspect": [("9:16", "phones"), ("16:9", "screens"), ("1:1", "square")], "look": [("storybook3d", "soft 3D"), ("blocks3d", "square people with drawn faces"), ("cel2d", "flat colour with ink lines")],
                     "pace": [("fast", "the director looks once"), ("balanced", "an editor reads the script, the director looks twice"), ("best", "four looks, every take recorded; much slower")]}[name]
             if rest not in [r[0] for r in rows]:
                 n = ask(name.title(), rows)

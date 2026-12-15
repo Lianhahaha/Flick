@@ -37,7 +37,7 @@ export default function home(main) {
   const row = h('div.controls', what, shape, style, h('span.grow'), model, button);
   popover(what, ({ close }) => segments('Kind of film', store.choices.formats.map(f => ({ id: f.id, label: f.label, about: f.about })), store.state.options.format, id => { set({ format: id }); fresh(); }, { column: true }), { label: 'Kind of film', size: 'double' });
   popover(shape, () => [segments('Shape', store.choices.aspects.map(a => ({ ...a, icon: { '9:16': 'tall', '16:9': 'wide', '1:1': 'square' }[a.id] })), store.state.options.aspect, id => { set({ aspect: id }); chips(); }), lengthField(chips)], { label: 'Shape and length' });
-  popover(style, () => [segments('Look', store.choices.looks, store.state.options.look, id => { set({ look: id }); chips(); }, { column: true }), segments('Care taken', store.choices.paces, store.state.options.pace, id => { set({ pace: id }); chips(); }, { column: true })], { label: 'Look and care' });
+  popover(style, () => [segments('Look', store.choices.looks.map(l => ({ ...l, picture: `/app/looks/${l.id}.webp` })), store.state.options.look, id => { set({ look: id }); chips(); }, { column: true }), segments('Care taken', store.choices.paces, store.state.options.pace, id => { set({ pace: id }); chips(); }, { column: true })], { label: 'Look and care' });
   popover(model, tools => picker(tools), { label: 'Model and effort', size: 'wide' });
 
   const ideas = h('div.ideas'), films = h('section.films');

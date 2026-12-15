@@ -87,7 +87,7 @@ input[type=range]::-moz-range-thumb { width: 20px; height: 20px; border: 0; bord
 .segments label { position: relative; display: flex; align-items: center; gap: 8px; padding: 8px 14px; border-radius: 999px; background: var(--chip); transition: background .16s; }
 .segments label:hover { background: var(--chip-over); }
 .segments input, .model input, .backdrops input { position: absolute; opacity: 0; inset: 0; width: 100%; height: 100%; cursor: pointer; }
-.segments b { font-weight: 600; } .segments svg:last-child { display: none; } .segments label:has(:checked) svg:last-child { display: block; } .segments.column label > span { flex: 1; }
+.segments img { width: 90px; height: 68px; border-radius: 10px; flex: none; } .segments b { font-weight: 600; } .segments svg:last-child { display: none; } .segments label:has(:checked) svg:last-child { display: block; } .segments.column label > span { flex: 1; }
 .segments label:has(:checked) { background: var(--yolk); }
 .segments label:has(:focus-visible), .model:has(:focus-visible), .backdrops label:has(:focus-visible) i { outline: 3px solid var(--ring); outline-offset: 2px; }
 .segments.column > div { display: grid; gap: 4px; }

@@ -35,7 +35,7 @@ Give each character one strong silhouette and one colour nobody else has. Light 
 
 ### Sets and props
 Sets: {sets}. Lights: {lights}.
-room: colors {wall wall2 (stripes) floor trim curtain}, window false or {x}. street, nature (trees tree|pine|none, colors {ground trees}), space
+town: a paved square with a row of shops (signs ["MARKET", ...], colors {ground road buildings awnings}). room: colors {wall wall2 (stripes) floor trim curtain}, window false or {x}. street, nature (trees tree|pine|none, colors {ground trees}), space
 (colors {ground planet}, ring), studio (one seamless colour, best for explainers: colors {wall}), stage, sea, rooftop, void.
 Prop: { "id": "lamp", "kind": "lamp", "at": [x, z] or [x, y, z], "turn": degrees, "height": metres, "color": "#..", "color2": "#..", "text": "for signs", "show": false }.
 Kinds: {props}. Things on a table sit at y = 0.74. Dress a set with 5 to 9 props: something behind, something beside, one detail that tells

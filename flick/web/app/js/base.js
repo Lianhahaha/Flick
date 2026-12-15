@@ -120,7 +120,7 @@ let names = 0;
 /** One choice out of a few, always visible. */
 export function segments(label, rows, now, change, { column = false } = {}) {
   const name = `s${++names}`;
-  return h(`fieldset.segments${column ? '.column' : ''}`, h('legend', label), h('div', rows.map(r => h('label', h('input', { type: 'radio', name, value: r.id ?? '', checked: (r.id ?? null) === (now ?? null), onchange: () => change(r.id) }), r.icon && icon(r.icon), h('span', h('b', r.label), r.about && h('small', r.about)), icon('check', 16)))));
+  return h(`fieldset.segments${column ? '.column' : ''}`, h('legend', label), h('div', rows.map(r => h('label', h('input', { type: 'radio', name, value: r.id ?? '', checked: (r.id ?? null) === (now ?? null), onchange: () => change(r.id) }), r.icon && icon(r.icon), r.picture && h('img', { src: r.picture, alt: '', width: 90, height: 68 }), h('span', h('b', r.label), r.about && h('small', r.about)), icon('check', 16)))));
 }
 export const toggle = (label, about, on, change) => h('label.toggle', h('span', h('b', label), about && h('small', about)), h('input', { type: 'checkbox', role: 'switch', checked: on, onchange: e => change(e.target.checked) }));
 export const fold = (label, ...kids) => h('details', h('summary', label, icon('down', 16)), kids);

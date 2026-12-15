@@ -286,3 +286,11 @@ def test_a_second_start_reuses_the_first(web, monkeypatch, capsys):
     monkeypatch.setattr(server.webbrowser, "open", shown.append)
     assert server.main(port) == 0
     assert shown == [f"http://127.0.0.1:{port}/"] and "already open" in capsys.readouterr().out
+
+
+def test_every_look_can_be_seen_and_staged():
+    from flick import director
+    for look in rooms.LOOKS:
+        assert (server.APP / "looks" / f"{look}.webp").exists()
+    assert "block world" in director.guide("blocking", "blocks3d") and "block world" not in director.guide("blocking", "storybook3d")
+    assert "town" in director.staging.WORDS["sets"] and "shop" in director.staging.WORDS["props"]

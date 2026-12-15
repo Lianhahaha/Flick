@@ -19,7 +19,7 @@ from flick.llm import ROOT, Agent, AgentError, Event, Interrupted
 from flick.progress import Heartbeat, Progress, Step
 
 FILMS = ROOT / "films"
-LOOKS = {"storybook3d": ("Soft 3D", "rounded shapes, warm light"), "cel2d": ("Flat cartoon", "bold colour, ink lines")}
+LOOKS = {"storybook3d": ("Soft 3D", "rounded shapes, warm light"), "blocks3d": ("Block world", "square people, lively drawn faces"), "cel2d": ("Flat cartoon", "bold colour, ink lines")}
 PACES = {"fast": ("Quick", "one look, then done"), "balanced": ("Careful", "an editor reads it, two looks"), "best": ("Best", "four looks and every take; much slower")}
 ASPECTS = {"9:16": "Phone", "16:9": "Screen", "1:1": "Square"}
 PREFS = {"backdrop": "moss", "pip": True, "motion": True, "sound": True, "notify": False, "after_change": "draft"}

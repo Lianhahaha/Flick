@@ -43,8 +43,11 @@ class Pace:
 PACES = {"fast": Pace(1, False, False, "low"), "balanced": Pace(2, True, False, "medium"), "best": Pace(4, True, True, "high")}
 
 
-def guide(name: str) -> str:
+def guide(name: str, look: str | None = None) -> str:
+    """A guide, with what is different about this film's look added to it."""
     text = (GUIDES / f"{name}.md").read_text(encoding="utf-8")
+    if look == "blocks3d":
+        text += "\n" + (GUIDES / "blocks.md").read_text(encoding="utf-8")
     for key, words in staging.WORDS.items():
         text = text.replace("{%s}" % key, " ".join(words))
     return text
@@ -63,7 +66,7 @@ Effects: {', '.join(score.EFFECTS)}.
 Use aspect {options['aspect']!r}, look {options['look']!r} and format {kind.name!r}. Aim for {options['seconds']} seconds in total, silences included."""
     with agent.session(None, "You write short films that strangers finish and send to a friend. When asked for JSON, reply with the JSON and nothing else.", web=kind.facts) as s:
         def first():
-            return answer(s, f"""{guide('writing')}
+            return answer(s, f"""{guide('writing', options['look'])}
 
 {formats.rules(kind)}
 {rules}
@@ -102,7 +105,7 @@ Emotions: {', '.join(sorted(screenplay.EMOTIONS))}. No line over 22 words.""")
     errors = [n for n in screenplay.validate(play) if n.level == "error"]
     if errors:
         raise screenplay.ScreenplayError("\n".join(map(str, errors)))
-    return play
+    return {**play, "look": options["look"]}  # the person chose it, not the writer
 
 
 def take_notes(play: dict, notes: dict, log=print) -> dict:
@@ -184,7 +187,7 @@ def script_for_director(play: dict) -> str:
 
 def block(s: Session, film: Path, log=print) -> None:
     """The first plan for the whole film, in one answer."""
-    change = answer(s, f"""{guide('blocking')}
+    change = answer(s, f"""{guide('blocking', play_of(film).get('look'))}
 
 # The screenplay
 {script_for_director(play_of(film))}
@@ -411,7 +414,7 @@ def make(brief: str, options: dict, agent: Agent | None = None, log=print, show=
             else:
                 if not (film / "scene.js").exists():
                     save_plan(film, {})
-                session.send(f"{guide('blocking')}\n\n# The screenplay\n{script_for_director(play)}\n\n# The plan so far\n{json.dumps(plan_of(film))}\n\nYou will now be shown this film and asked to improve it. Reply with: ready")
+                session.send(f"{guide('blocking', play.get('look'))}\n\n# The screenplay\n{script_for_director(play)}\n\n# The plan so far\n{json.dumps(plan_of(film))}\n\nYou will now be shown this film and asked to improve it. Reply with: ready")
             safe = None
             for n in range(1, pace.looks + 1):
                 final = n == pace.looks
@@ -497,7 +500,7 @@ def warm_up() -> None:
 # ---------------------------------------------------------------- changing a finished film
 
 def brief_for_changes(film: Path) -> str:
-    return f"""{guide('blocking')}
+    return f"""{guide('blocking', play_of(film).get('look'))}
 
 # The film
 You are working on `{film.name}`, which exists. The folder you are in holds `screenplay.json`, `staging.json` (the plan) and `scene.js`. The stage library is in

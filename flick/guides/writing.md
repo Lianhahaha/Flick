@@ -53,7 +53,7 @@ Return one JSON object. Shots hold beats in playing order. Never write times exc
 
 {
   "title": "...", "logline": "one sentence with the want and the irony", "turn": "what changes, and where it was planted", "format": "<format>",
-  "aspect": "9:16", "fps": 24, "look": "storybook3d" or "cel2d", "key": "D",
+  "aspect": "9:16", "fps": 24, "look": "<look>", "key": "D",
   "characters": { "id": { "name": "...", "role": "who they are and what they hide",
       "voice": { "ref": "<installed voice>", "pitch": 0, "speed": 1.0 } } },
   "shots": [ { "id": "snake_case", "mood": "silence|dread|mischief|action|tender|wonder|longing|grief|hope|triumph",
