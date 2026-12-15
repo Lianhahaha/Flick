@@ -50,7 +50,7 @@ export default function film(main, name) {
   const trash = () => tap('delete', { film: name }, r => { location.hash = '#/'; toast(`“${f.title}” is in the trash.`, { seconds: 12, action: { label: 'Put it back', go: () => tap('put_back', r, x => { location.hash = `#/film/${x.film}`; }) } }); });
   const item = (what, label, about, go, off) => ({ close }) => h('button.item', { disabled: off, onclick: () => { close(); go(); } }, icon(what), h('span', h('b', label), h('small', about)));
   popover(more, tools => [
-    item('film', 'Render in full quality', 'Every frame at full size', () => tap('render', { film: name, draft: false })), item('play', 'Render a quick version', 'Half size, to check a change', () => tap('render', { film: name, draft: true })),
+    item('film', 'Draw in full quality', 'Every frame at full size', () => tap('render', { film: name, draft: false })), item('play', 'Draw a quick version', 'Half size, to check a change', () => tap('render', { film: name, draft: true })),
     item('wand', 'Ask the director to improve it', 'Looks at every shot again; takes a few minutes', () => tap('resume', { film: name })), item('undo', 'Take back the last change', f?.undo ? `${f.undo} to go back through` : 'Nothing has been changed yet', () => tap('undo', { film: name }), !f?.undo),
     item('trash', 'Move to the trash', 'You can put it back', trash),
   ].map(x => x(tools)), { label: 'More for this film' });
