@@ -67,7 +67,7 @@ export function direct(extra = {}) {
       const u = clamp((t - e.t) / e.over), k = e.over > .9 ? lerp(u, ease.soft(u), .6) : ease.soft(u), a = v3(e.from), b = v3(e.to), dir = Math.atan2(b[0] - a[0], b[2] - a[2]), edge = Math.min(.28, e.over * .3);
       return { at: a.map((x, i) => lerp(x, b[i], k)), d: e.d * k, w: e.how === 'glide' ? 0 : between(t, e.t, e.t + e.over, edge, edge) * (u < 1 ? 1 : 0), run: e.how === 'run', dir, turn: between(t, e.t - .05, e.t + e.over + .1, .25, .3), moving: u < 1 };
     }
-    const bodyOf = id => { const a = actors[id]; return a && { tall: a.tall, R: a.plan.R * a.scale.x, headY: a.plan.headY * a.scale.x, thing: a.plan.kind === 'thing', wide: a.plan.kind === 'thing' ? a.plan.torso * 2 * a.scale.x : Math.max(a.plan.wide * 2.5, a.plan.R * 2) * a.scale.x }; };
+    const bodyOf = id => { const a = actors[id]; return a && { tall: a.tall, R: a.plan.R * (a.plan.snug || 1) * a.scale.x, headY: a.plan.headY * a.scale.x, thing: a.plan.kind === 'thing', wide: a.plan.kind === 'thing' ? a.plan.torso * 2 * a.scale.x : Math.max(a.plan.wide * 2.5, a.plan.R * 2) * a.scale.x }; };
     /** The space a subject takes up: centre x, z, feet, top, and where its face is. */
     function bounds(id, S, t) {
       if (Array.isArray(id)) return { x: id[0], z: id.at(-1), low: id.length > 2 ? id[1] - .25 : 0, top: id.length > 2 ? id[1] + .25 : .5, face: id.length > 2 ? id[1] : .3, R: .15, wide: .5 };

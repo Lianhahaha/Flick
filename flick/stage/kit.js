@@ -47,7 +47,7 @@ export function blink(t, seed = 0, every = 3.4) {
 }
 
 // ---------------------------------------------------------------- materials
-export const look = { cel: false };
+export const look = { cel: false, blocks: false };
 let steps;
 function celRamp() {
   if (!steps) { steps = new THREE.DataTexture(new Uint8Array([70, 150, 255]), 3, 1, THREE.RedFormat); steps.minFilter = steps.magFilter = THREE.NearestFilter; steps.needsUpdate = true; }
@@ -84,6 +84,7 @@ export function put(parent, geometry, material, at = [0, 0, 0], turn = [0, 0, 0]
 }
 /** Box with rounded edges. Real objects never have razor edges; they catch light. */
 export function slab(w, h, d, r = .02, seg = 3) {
+  if (look.blocks) r = Math.min(r * .4, .014);   // there, edges only just catch the light
   r = Math.min(r, w / 2, h / 2, d / 2);
   const n = seg * 2 + 1, g = new THREE.BoxGeometry(1, 1, 1, n, n, n), p = g.attributes.position, nn = g.attributes.normal, half = [w / 2 - r, h / 2 - r, d / 2 - r];
   const v = new THREE.Vector3(), c = new THREE.Vector3();

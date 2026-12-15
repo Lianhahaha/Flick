@@ -1,6 +1,7 @@
 // Ready-made actors: people, animals, creatures, robots, and things with faces.
 // One rig, one way to act. A body is measured in fractions of its height, then scaled to metres.
 import { THREE, sculpt, paint, put, eye, tube, slab, lerp, clamp, noise, blink, reach, TAU, look } from '../kit.js';
+import { blockActor } from './blocks.js';
 
 const tint = (c, k) => new THREE.Color(c).multiplyScalar(k).getHex();
 const pick = (o, names) => Object.fromEntries(names.filter(n => o[n] !== undefined).map(n => [n, o[n]]));
@@ -50,6 +51,7 @@ export function feel(a, b = a, u = 1) {
  */
 export function actor(o = {}) {
   const kind = o.kind || 'person';
+  if (look.blocks) { const rig = blockActor({ ...o, kind }); finish(rig, o); return rig; }
   return kind === 'thing' ? thing(o) : body(o, kind);
 }
 
@@ -313,7 +315,7 @@ function finish(rig, o) {
     const dart = Math.floor(t * 1.1 + seed), jump = [noise(dart, seed) * .05 * L, noise(dart, seed + 2) * .03 * L]; rig.express(f, { t, seed, shut, mouth: mouth || { open: 0, shape: 'X' }, gaze: [Math.tan(clamp(gx - hx, -.6, .6)) + jump[0], Math.tan(clamp(gy - hy, -.5, .5)) + jump[1]] });
     for (const n of ['L', 'R']) { const e = rig.bone['ear' + n]; if (e) e.rotation.set(noise(t * .9, seed + 11) * .05 + f.chest * .5, 0, (n === 'L' ? 1 : -1) * ((f.tilt > .4 || f.smile < -.4 ? .42 : 0) + Math.max(0, Math.sin(t * .7 + seed) - .985) * 14)); }
     if (rig.bone.tail) rig.bone.tail.rotation.set(0, Math.sin(t * (2 + 3.5 * Math.max(0, f.smile))) * (.16 + .34 * Math.max(0, f.smile)), 0);
-    for (const n of ['L', 'R']) { const s = n === 'L' ? -1 : 1; rig.bone['arm' + n].position.y += shrug * P.R * .20 + breath * .12; rig.bone['arm' + n].rotation.set(Math.sin(gait + (s > 0 ? 0 : Math.PI)) * .55 * w + noise(t * .5, seed + s) * .03, 0, -s * (P.kind === 'person' || P.kind === 'robot' ? .14 : .12)); rig.bone['fore' + n].rotation.set(-.18 - .30 * w, 0, 0); }
+    for (const n of ['L', 'R']) { const s = n === 'L' ? -1 : 1; rig.bone['arm' + n].position.y += shrug * P.R * .20 + breath * .12; rig.bone['arm' + n].rotation.set(Math.sin(gait + (s > 0 ? 0 : Math.PI)) * .55 * w + noise(t * .5, seed + s) * .03, 0, -s * (P.spread ?? (P.kind === 'person' || P.kind === 'robot' ? .14 : .12))); rig.bone['fore' + n].rotation.set(-.18 - .30 * w, 0, 0); }
 
     // A hand sent further than the arm is long takes the body with it.
     for (const g of gestures) if (g.target && rig.hands) { const b = rig.bone['arm' + (g.left ? 'L' : 'R')].getWorldPosition(v1), far = b.distanceTo(v2.set(...g.target)) / (P.A * k) - .96; if (far > 0) { const more = Math.min(.85, far * 1.1) * g.w; rig.bone.chest.rotation.x += more; rig.bone.head.rotation.x -= more * .5; } }
@@ -329,13 +331,13 @@ function finish(rig, o) {
     }
     // Hands: what the gesture asks for, over what talking hands do on their own.
     if (rig.hands) for (const n of ['L', 'R']) {
-      const s = n === 'L' ? -1 : 1, arm = ['arm' + n, 'fore' + n, 'hand' + n], pole = [s * .9, -.55, -.5], beat = Math.max(0, talking) * (1 - weight[n]);
+      const s = n === 'L' ? -1 : 1, arm = ['arm' + n, 'fore' + n, 'hand' + n], pole = P.pole ? [s * P.pole[0], P.pole[1], P.pole[2]] : [s * .9, -.55, -.5], beat = Math.max(0, talking) * (1 - weight[n]);
       const spot = (x, y, z) => { const b = rig.bone['arm' + n]; b.updateWorldMatrix(true, false); const o = rig.worldToLocal(b.getWorldPosition(new THREE.Vector3())); return rig.localToWorld(new THREE.Vector3(o.x + s * x * P.A, o.y + y * P.A, o.z + z * P.A)).toArray(); };
       if (sit && !weight[n]) reach(rig, arm, spot(-.10, -.60, .58), pole, sit * .9);
       if (beat > .01) { const a = .5 + .5 * noise(t * 1.55, seed + s * 4), b = .5 + .5 * noise(t * 2.1, seed + s * 6); reach(rig, arm, spot(.18 + .30 * b, -.66 + .42 * a, .52 + .14 * b), pole, beat * clamp(.25 + .75 * a) * .8); }
       if (weight[n] > .001) {
         let goal = hands[n]; const F = rig.headAt, R = F.R;
-        if (typeof goal === 'string') { const g = rig.face.localToWorld.bind(rig.face), l = { chin: [s * R * .22, -R * 1.08, F.r[2] * 1.02], mouth: [s * R * .30, -R * .62, F.r[2] * 1.18], eyes: [s * R * .40, R * .02, F.r[2] * 1.30], temple: [s * R * .95, R * .38, F.r[2] * .62] }[goal]; goal = l ? g(new THREE.Vector3(...l)).toArray() : rig.bone.chest.localToWorld(new THREE.Vector3(...({ heart: [s * P.torso * .18, P.torso * .42, P.torso * 1.22], ribs: [-s * P.torso * .62, P.torso * .18, P.torso * 1.25] }[goal]))).toArray(); }
+        if (typeof goal === 'string') { const g = rig.face.localToWorld.bind(rig.face), l = { chin: [s * R * .22, -R * 1.08, F.r[2] * 1.02], mouth: [s * R * .30, -R * .62, F.r[2] * 1.18], eyes: [s * R * .40, R * .02, F.r[2] * 1.30], temple: [s * R * .95, R * .38, F.r[2] * .62] }[goal]; goal = l ? g(new THREE.Vector3(...l)).toArray() : rig.bone.chest.localToWorld(new THREE.Vector3(...({ heart: [s * P.torso * .18, P.torso * .42, P.torso * 1.22], ribs: P.ribs ? [-s * P.ribs, P.torso * (s > 0 ? 1.0 : .45), P.torso * (s > 0 ? 1.9 : 1.35)] : [-s * P.torso * .62, P.torso * .18, P.torso * 1.25] }[goal]))).toArray(); }
         else goal = goal.world ? goal.world : spot(...goal);
         reach(rig, arm, goal, pole, weight[n]);
       }

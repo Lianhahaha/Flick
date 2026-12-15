@@ -2,6 +2,7 @@
  "sets": [
   "room",
   "street",
+  "town",
   "nature",
   "space",
   "studio",
@@ -42,6 +43,7 @@
   "mushroom",
   "house",
   "building",
+  "shop",
   "car",
   "rocket",
   "cup",
