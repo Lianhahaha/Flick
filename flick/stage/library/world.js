@@ -99,6 +99,7 @@ export const PROP_NAMES = Object.keys(PROPS);
 /** prop({ kind, height?, color?, color2?, text?, seed? }) */
 export function prop(o) {
   const made = PROPS[o.kind]; if (!made) throw new Error(`unknown prop "${o.kind}"; there are: ${PROP_NAMES.join(', ')}`);
+  if (look.blocks && o.kind === 'sun') o = { height: 1, ...o }; // a square sun at full size reads as a wall
   const g = new THREE.Group(), body = new THREE.Group(); g.add(body); made[2](body, o.color ?? made[1], o.color2, o); body.scale.setScalar(Math.min((o.height ?? made[0]) / made[0], made[0] < .1 ? 6 : 99)); g.body = body; g.tall = o.height ?? made[0];
   if (body.light && o.lit !== false) { const [x, y, z, c, k] = body.light, l = new THREE.PointLight(c, k * (g.tall / made[0]), 9, 1.8); l.position.set(x, y, z); body.add(l); g.lamp = l; l.full = l.intensity; }
   g.box = new THREE.Box3().setFromObject(g); return g;
@@ -106,6 +107,7 @@ export function prop(o) {
 
 // ---------------------------------------------------------------- light
 
+const WHITE = new THREE.Color(0xffffff); // flat drawn faces take the whole tint of a lamp, so the block world's lamps are paler
 /** A time of day: key light, sky light, rim, sky colours, and how the film stock takes it. */
 export const LIGHT = {
   day: { key: [0xfff2dc, 3.0, [-4, 6, 5]], sky: [0xcfe4ff, 0xb09a7c, 1.25], rim: [0xffffff, 1.3], air: ['#6fb4ea', '#d8ecf6'], grade: { exposure: 1.0, sat: 1.1, vignette: .25 } },
@@ -184,7 +186,7 @@ export function world(scene, o) {
   W.light = (name, from = name, u = 1, aim = [0, 0, 0]) => {
     const b = LIGHT[name], a = LIGHT[from]; if (!b || !a) throw new Error(`unknown light "${b ? from : name}"; there are: ${Object.keys(LIGHT).join(', ')}`);
     key.color.copy(mix3(a.key[0], b.key[0], u)); key.intensity = lerp(a.key[1], b.key[1], u); key.target.position.set(...aim); key.position.set(...a.key[2].map((x, i) => lerp(x, b.key[2][i], u) * 1.5 + aim[i]));
-    fill.color.copy(mix3(a.sky[0], b.sky[0], u)); fill.groundColor.copy(mix3(a.sky[1], b.sky[1], u)); fill.intensity = lerp(a.sky[2], b.sky[2], u) * (look.blocks ? 1.3 : 1); rim.color.copy(mix3(a.rim[0], b.rim[0], u)); rim.intensity = lerp(a.rim[1], b.rim[1], u);
+    fill.color.copy(mix3(a.sky[0], b.sky[0], u)); fill.groundColor.copy(mix3(a.sky[1], b.sky[1], u)); fill.intensity = lerp(a.sky[2], b.sky[2], u) * (look.blocks ? 1.3 : 1); if (look.blocks) for (const l of [key, fill]) l.color.lerp(WHITE, .45); rim.color.copy(mix3(a.rim[0], b.rim[0], u)); rim.intensity = lerp(a.rim[1], b.rim[1], u);
     const air = x => x.air ?? (W.tone ? ['#' + new THREE.Color(W.tone).getHexString(), '#' + new THREE.Color(W.tone).getHexString()] : ['#dfeaf2', '#f6f1ea']); U.top.value.copy(mix3(air(a)[0], air(b)[0], u)); U.low.value.copy(mix3(air(a)[1], air(b)[1], u)); if (o.kind === 'space') { U.top.value.set(0x03040c); U.low.value.set(0x0c1030); }
     const dark = n => ['night', 'spooky', 'neon', 'cozy'].includes(n) ? 1 : n === 'dusk' ? .35 : 0; U.stars.value = W.stars ? 1 : lerp(dark(from), dark(name), u);
     for (const id in W.props) if (W.props[id].lamp) W.props[id].lamp.intensity = W.props[id].lamp.full * lerp(.15, 1, Math.max(lerp(dark(from), dark(name), u), 0)); g.traverse(m => { if (m.isPointLight && !Object.values(W.props).some(p => p.lamp === m)) m.intensity = 9 * lerp(dark(from), dark(name), u); });

@@ -137,8 +137,8 @@ function drawnFace(rig, F, o) {
 /** A mitten of blocks: it closes, and one finger can stay out to point. */
 function hand(rig, n, w, material) {
   const s = n === 'L' ? -1 : 1, g = new THREE.Group(); rig.bone['hand' + n].add(g); (rig.hands ||= {})[n] = g;
-  put(g, slab(w * 1.84, w * 1.15, w * 1.84, .007, 2), material, [0, -w * .38, 0]);
-  const rest = new THREE.Group(); rest.position.set(0, -w * .95, -w * .22); g.add(rest); put(rest, slab(w * 1.80, w * .95, w * 1.28, .007, 2), material, [0, -w * .46, 0]);
+  put(g, slab(w * 1.995, w * 1.30, w * 2.015, .004, 2), material, [0, -w * .32, 0]);
+  const rest = new THREE.Group(); rest.position.set(0, -w * .95, -w * .22); g.add(rest); put(rest, slab(w * 1.98, w * .95, w * 1.50, .004, 2), material, [0, -w * .46, 0]);
   const index = put(g, slab(w * .62, w * 1.9, w * .56, .006, 2), material, [-s * w * .3, -w * 1.85, w * .62]), thumb = put(g, slab(w * .50, w * .95, w * .55, .006, 2), material, [-s * w * 1.02, -w * .55, w * .58]);
   g.curl = (v, point = false) => { rest.scale.y = lerp(1, .42, v); index.scale.y = point ? 1 : lerp(.56, .30, v); index.position.y = -w * (.95 + .95 * index.scale.y); thumb.rotation.z = s * lerp(.35, -.1, v); };
   g.curl(.28);
