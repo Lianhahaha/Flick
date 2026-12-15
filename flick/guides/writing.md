@@ -23,6 +23,7 @@ that they want someone else to feel too.
 ## Dialogue
 
 - Short. Most lines under 10 words, none over 22. One idea per breath.
+- Never a line of one word. The voice needs three words or more to carry a feeling: "Moss, is that you?", not "Moss?".
 - Characters talk around what they feel. "And then I fix her blanket" beats "I love her".
 - Be specific. A red thread bracelet, not "a keepsake". Sixteen, not "older".
 - Cut any line the picture already says. If the action shows him waiting, do not narrate that he waits.

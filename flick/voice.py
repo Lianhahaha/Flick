@@ -494,7 +494,8 @@ class Booth:
                 best = take
             said = normal(take["heard"])
             # Hearing the same wrong word twice means the ear is wrong, not the actor.
-            same, before = said == before and not is_garbled(take), said
+            # If the tone is still far off, though, another reading can only help.
+            same, before = said == before and not is_garbled(take) and away <= NEAR, said
             if not self.patient and (good(take, how) or same):
                 break
         shutil.copy(best.pop("file"), final)
