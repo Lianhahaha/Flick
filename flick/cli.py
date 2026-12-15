@@ -79,6 +79,9 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--out", type=Path)
     p = sub.add_parser("preview", help="serve the film to a browser")
     p.add_argument("film")
+    p = sub.add_parser("web", help="the studio in your browser")
+    p.add_argument("--port", type=int, default=4747)
+    p.add_argument("--no-open", action="store_true", help="print the address, do not open a browser")
     sub.add_parser("setup", help="download the voice models (about 950 MB)")
     sub.add_parser("doctor", help="check what is installed")
     a = ap.parse_args(argv)
@@ -91,6 +94,9 @@ def main(argv: list[str] | None = None) -> int:
     if a.command is None:
         from flick.studio import main as studio
         return studio()
+    if a.command == "web":
+        from flick.web.server import main as web
+        return web(a.port, not a.no_open)
     if a.command == "models":
         return list_models(a.agent)
     if a.command == "make":

@@ -1,0 +1,263 @@
+import http.client
+import json
+import os
+import threading
+import time
+
+import pytest
+
+from flick import accounts, llm, settings
+from flick.llm import AgentError, Event, Model
+from flick.progress import Progress, Step
+from flick.web import room as rooms
+from flick.web import server
+
+PLAY = {"title": "Tiny", "logline": "A dot moves.", "aspect": "9:16", "look": "storybook3d", "characters": {"dot": {"name": "Dot", "voice": {"base": "af_heart"}}},
+        "shots": [{"id": "one", "mood": "wonder", "action": "Dot waits.", "beats": [{"line": {"id": "l1", "speaker": "dot", "text": "Hello.", "emotion": "joy"}}]}]}
+CLOCK = {"duration": 4.0, "frames": 96, "shots": [{"id": "one", "start": 0.0, "end": 4.0}], "lines": [{"id": "l1", "start": 0.5, "end": 1.5}], "marks": {}}
+
+
+@pytest.fixture
+def films(tmp_path, monkeypatch):
+    monkeypatch.setattr(rooms, "FILMS", tmp_path / "films")
+    monkeypatch.setattr(llm, "installed", lambda: ["claude"])
+    monkeypatch.setattr(llm, "models", lambda b: [Model("default", "Default", "Opus 9 · Best", ("low", "high"), True), Model("haiku", "Haiku"), Model("blind", "Blind", sees=False)])
+    film = tmp_path / "films" / "tiny"
+    (film / "build").mkdir(parents=True)
+    (film / "screenplay.json").write_text(json.dumps(PLAY))
+    (film / "build" / "timeline.json").write_text(json.dumps(CLOCK))
+    (film / "build" / "tiny.mp4").write_bytes(bytes(range(256)) * 8)
+    return film
+
+
+@pytest.fixture
+def web(films):
+    s = server.Studio()
+    threading.Thread(target=s.serve_forever, daemon=True).start()
+    yield s
+    s.stop()
+    s.shutdown()
+    s.server_close()
+
+
+def call(s, method, path, body=None, **headers):
+    c = http.client.HTTPConnection("127.0.0.1", s.port, timeout=10)
+    given = {"Host": f"127.0.0.1:{s.port}", **({"X-Flick": s.token, "Content-Type": "application/json"} if method == "POST" else {}), **{k.replace("_", "-"): v for k, v in headers.items()}}
+    c.request(method, path, json.dumps(body or {}) if method == "POST" else None, given)
+    r = c.getresponse()
+    return r.status, r.read(), dict(r.getheaders())
+
+
+def wait(check, seconds=5):
+    until = time.time() + seconds
+    while time.time() < until:
+        if check():
+            return
+        time.sleep(0.02)
+    raise AssertionError("it did not happen in time")
+
+
+# ---------------------------------------------------------------- who may talk to it
+
+def test_only_its_own_page_may_read_or_change_anything(web):
+    assert call(web, "GET", "/api/state")[0] == 200
+    assert call(web, "GET", "/api/state", Host="evil.example")[0] == 403
+    assert call(web, "GET", "/film/tiny/video", Sec_Fetch_Site="cross-site")[0] == 403
+    assert call(web, "POST", "/api/prefs", {"sound": False}, X_Flick="guess")[0] == 403
+    assert call(web, "POST", "/api/prefs", {"sound": False}, Origin="https://evil.example")[0] == 403
+    assert call(web, "POST", "/api/prefs", {"sound": False}, Content_Type="text/plain")[0] == 415
+    assert web.room.prefs["sound"] is True
+    assert call(web, "POST", "/api/prefs", {"sound": False}, Origin=f"http://127.0.0.1:{web.port}")[0] == 200
+    assert web.room.prefs["sound"] is False
+    assert web.server_address[0] == "127.0.0.1"
+
+
+def test_files_outside_the_app_and_the_films_stay_private(web, films):
+    (films / "build" / "secret.txt").write_text("no")
+    for path in ("/app/../server.py", "/app/%2e%2e/server.py", "/app/../../accounts.py", "/film/../../etc/passwd", "/film/%2e%2e/video", "/film/tiny/frame/..%2fsecret", "/film/tiny/secret.txt", "/app/index.html"):
+        status, body, _ = call(web, "GET", path)
+        assert status in (400, 404), path
+        assert b"def " not in body and b"root:" not in body
+
+
+def test_a_player_can_jump_about_in_the_video(web):
+    whole = bytes(range(256)) * 8
+    status, body, head = call(web, "GET", "/film/tiny/video", Range="bytes=100-199")
+    assert (status, body, head["Content-Range"]) == (206, whole[100:200], "bytes 100-199/2048")
+    assert call(web, "GET", "/film/tiny/video", Range="bytes=-10")[1] == whole[-10:]
+    assert call(web, "GET", "/film/tiny/video", Range="bytes=9000-")[0] == 416
+    assert 'filename="tiny.mp4"' in call(web, "GET", "/film/tiny/video?save")[2]["Content-Disposition"]
+
+
+def test_the_page_carries_the_token_and_says_what_is_wrong(web):
+    assert web.token.encode() in call(web, "GET", "/")[1]
+    status, body, _ = call(web, "POST", "/api/options", {"seconds": 9999})
+    assert status == 400 and "5 to 300" in json.loads(body)["error"]
+    assert call(web, "POST", "/api/options", {"format": "opera"})[0] == 400
+    assert call(web, "POST", "/api/talk", {"film": "gone", "text": "hi"})[0] == 400
+
+
+# ---------------------------------------------------------------- work
+
+@pytest.fixture
+def room(films):
+    r = rooms.Room()
+    threading.Thread(target=r.worker, daemon=True).start()
+    yield r
+    r.close()
+
+
+class Talk:
+    def __init__(self, agent=None):
+        self.agent = agent
+
+    def close(self):
+        pass
+
+
+def test_a_film_is_made_and_its_story_is_kept(room, films, monkeypatch):
+    def make(brief, options, agent, log, show, keep_session, opened):
+        p = Progress([Step("write", "Writing", "write", who="x")], show, store=False)
+        p.start("write")
+        agent.on_event(Event("text", json.dumps(PLAY)[:-12]))
+        assert room.live["script"]["lines"] == [{"text": "Hello.", "who": "Dot"}] and room.live["script"]["title"] == "Tiny"
+        p.finish("write")
+        opened(films)
+        return films / "build" / "tiny.mp4", Talk(agent)
+    monkeypatch.setattr(rooms.director, "make", make)
+    room.make("a dot that moves", {"seconds": 20})
+    wait(lambda: room.last)
+    assert room.last["status"] == "done" and room.last["film"] == "tiny" and room.session_film == "tiny"
+    assert [c["who"] for c in room.chat("tiny")] == ["you", "flick"]
+
+
+def test_a_failure_before_the_film_exists_gives_the_idea_back(room, monkeypatch):
+    def make(*a, **k):
+        raise AgentError("not signed in")
+    monkeypatch.setattr(rooms.director, "make", make)
+    room.make("a dot that moves", {})
+    wait(lambda: room.last)
+    assert room.last["status"] == "failed" and room.last["text"] == "a dot that moves" and room.last["film"] is None
+
+
+def test_several_changes_end_in_one_video(room, films, monkeypatch):
+    drawn, hold = [], threading.Event()
+    monkeypatch.setattr(rooms.Agent, "session", lambda self, *a, **k: Talk(self))
+
+    def revise(session, film, text, log, first):
+        hold.wait(5)
+        return f"did: {text.splitlines()[-1]}", "why" not in text.splitlines()[-1]
+    monkeypatch.setattr(rooms.director, "revise", revise)
+    monkeypatch.setattr(room, "do_render", lambda job: drawn.append(job["draft"]) or "ready")
+    room.talk("tiny", "make it blue")
+    room.talk("tiny", "why blue?")
+    hold.set()
+    wait(lambda: drawn and not room.live)
+    assert drawn == [True]  # the question came after the change, and the change was still shown
+    assert [c["text"] for c in room.chat("tiny") if c["who"] == "flick"] == ["did: make it blue", "did: why blue?"]
+
+
+def test_a_line_can_be_rewritten_without_a_model_and_a_bad_recording_changes_nothing(room, films, monkeypatch):
+    monkeypatch.setattr(room, "do_render", lambda job: "")
+    monkeypatch.setattr(rooms.produce, "perform", lambda film, **k: None)
+    room.line("tiny", "l1", "Goodbye.", "grief")
+    wait(lambda: room.last and not room.queue and not room.live)
+    said = json.loads((films / "screenplay.json").read_text())["shots"][0]["beats"][0]["line"]
+    assert (said["text"], said["emotion"]) == ("Goodbye.", "grief") and room.film("tiny")["undo"] == 1
+
+    def broken(*a, **k):
+        raise RuntimeError("no voice")
+    monkeypatch.setattr(rooms.produce, "perform", broken)
+    room.line("tiny", "l1", "Never heard.", "joy")
+    wait(lambda: room.last["status"] == "failed")
+    assert "Goodbye." in (films / "screenplay.json").read_text()
+
+
+def test_stopping_is_not_a_failure_and_the_next_job_still_runs(room, films, monkeypatch):
+    started = threading.Event()
+
+    def render(job):
+        started.set()
+        for _ in range(500):
+            room.agent.halt()
+            time.sleep(0.01)
+    monkeypatch.setattr(room, "do_render", render)
+    room.render("tiny", False)
+    started.wait(5)
+    room.stop()
+    wait(lambda: room.last)
+    assert room.last["status"] == "stopped" and not room.live
+    monkeypatch.setattr(room, "do_render", lambda job: "ready")
+    room.render("tiny", True)
+    wait(lambda: room.last["status"] == "done")
+
+
+def test_the_trash_gives_films_back(room, films):
+    key = room.delete("tiny")["trash"]
+    assert not films.exists() and room.state()["films"] == []
+    assert room.put_back(key) == {"film": "tiny"} and (films / "screenplay.json").exists()
+    with pytest.raises(rooms.Refused):
+        room.put_back("../tiny~1")
+
+
+def test_only_what_the_account_offers_can_be_chosen(room):
+    assert [m["id"] for m in room.models("claude")] == ["default", "haiku"]  # one of them cannot see pictures
+    room.use("claude", None, "high")
+    assert room.state()["agent"]["model_name"] == "Opus 9" and settings.choice("claude")["effort"] == "high"
+    for wrong in (("claude", "haiku", "high"), ("claude", "gpt", None), ("codex", None, None)):
+        with pytest.raises(rooms.Refused):
+            room.use(*wrong)
+
+
+# ---------------------------------------------------------------- accounts
+
+def test_a_claude_key_is_kept_private_and_used_only_when_chosen(monkeypatch):
+    monkeypatch.setenv("ANTHROPIC_API_KEY", "sk-ant-from-the-shell")
+    monkeypatch.setattr(accounts, "refused", lambda key: False)
+    monkeypatch.setattr(accounts, "run", lambda *a, **k: type("R", (), {"stdout": '{"loggedIn": true, "subscriptionType": "pro"}', "stderr": "", "returncode": 0})())
+    monkeypatch.setattr(accounts.shutil, "which", lambda b: b)
+    assert accounts.flags("claude") == [] and accounts.status("claude")["use"] == "account"
+    accounts.add_key("claude", "  sk-ant-my-own-key-1234 ")
+    if os.name != "nt":
+        assert (settings.HOME / "keys.json").stat().st_mode & 0o777 == 0o600
+    env = accounts.env("claude")
+    assert env["FLICK_CLAUDE_KEY"] == "sk-ant-my-own-key-1234" and "ANTHROPIC_API_KEY" not in env and "my-own-key" not in " ".join(accounts.flags("claude"))
+    assert "my-own-key" not in json.dumps(accounts.status("claude")) and accounts.status("claude")["key"] == "ends in 1234"
+    accounts.choose("account")
+    assert "FLICK_CLAUDE_KEY" not in accounts.env("claude") and "ANTHROPIC_API_KEY" not in accounts.env("claude") and accounts.flags("claude") == []
+    accounts.remove_key("claude")
+    assert accounts.held() is None
+
+
+def test_keys_go_in_by_the_side_door_never_the_command_line(monkeypatch):
+    seen = []
+    monkeypatch.setattr(accounts, "run", lambda command, given=None, **k: seen.append((command, given)) or type("R", (), {"stdout": "", "stderr": "bad key sk-secret-0001", "returncode": len(seen) > 2})())
+    accounts.add_key("codex", "sk-secret-0001")
+    accounts.add_key("opencode", "sk-secret-0001", "openrouter")
+    assert all("sk-secret" not in " ".join(c) and "sk-secret" in given for c, given in seen)
+    with pytest.raises(accounts.AccountError) as e:
+        accounts.add_key("codex", "sk-secret-0001")
+    assert "sk-secret" not in str(e.value)
+    for wrong in ("short", "has a space in it", ""):
+        with pytest.raises(accounts.AccountError):
+            accounts.add_key("codex", wrong)
+    with pytest.raises(accounts.AccountError):
+        accounts.remove_key("opencode", "cred_somebody_elses")
+
+
+@pytest.mark.skipif(os.name == "nt", reason="needs a Unix terminal")
+def test_signing_in_finds_the_address_and_passes_the_code_on(monkeypatch, tmp_path):
+    cli = tmp_path / "claude"
+    cli.write_text("#!/bin/sh\necho 'Opening. If not, visit: https://claude.ai/oauth/authorize?code=true&state=abc'\nprintf 'Paste code here if prompted > '\nread code\n[ \"$code\" = right-code ]\n")
+    cli.chmod(0o755)
+    monkeypatch.setenv("PATH", f"{tmp_path}:{os.environ['PATH']}")
+    s = accounts.SignIn("claude")
+    wait(lambda: s.state == "waiting" and s.needs_code)
+    assert s.url == "https://claude.ai/oauth/authorize?code=true&state=abc"
+    s.code("right-code")
+    wait(lambda: s.state == "done")
+    s = accounts.SignIn("claude")
+    wait(lambda: s.state == "waiting")
+    s.stop()
+    wait(lambda: s.p.poll() is not None)
+    assert s.state == "stopped"

@@ -23,7 +23,7 @@ from flick import settings
 KEEP = 12
 EFFORT = {"minimal": 0.6, "low": 0.7, "default": 1.0, "medium": 1.0, "high": 1.5, "xhigh": 2.2, "max": 3.2}
 # Seconds per unit before this machine has any history. Measured on a Ryzen 7 4800H with an RTX 3050.
-GUESS = {"write": 9.0, "write-facts": 14.0, "edit": 6.0, "voices": 5.5, "mix": 0.4, "block": 11.0, "stills": 0.45, "look": 5.5, "render": 0.16, "critic": 4.0}
+GUESS = {"write": 9.0, "write-facts": 14.0, "edit": 6.0, "voices": 5.5, "mix": 0.4, "block": 11.0, "stills": 0.45, "look": 5.5, "render": 0.16, "draft": 0.06, "line": 30.0, "critic": 4.0}
 
 
 @dataclass
@@ -160,7 +160,11 @@ class Progress:
             # Never run backwards: hold still until reality catches up with an early estimate.
             self.best = max(self.best, share)
             active = [s for s in self.steps.values() if s.began is not None and s.ended is None]
-            return {"percent": 100 * self.best, "left": left, "spent": spent, "active": [self.describe(s) for s in active], "over": self.over}
+            return {"percent": 100 * self.best, "left": left, "spent": spent, "active": [self.describe(s) for s in active], "over": self.over, "steps": [self.row(s) for s in self.steps.values()]}
+
+    def row(self, s: Step) -> dict:
+        now = "done" if s.ended is not None else "next" if s.began is None else "now"
+        return {"name": s.name, "label": s.label, "kind": s.kind, "state": now, "done": int(s.done), "total": 0 if s.who else int(s.total), "spent": round((s.ended if s.ended is not None else self.clock()) - s.began, 1) if s.began is not None else 0}
 
     @staticmethod
     def describe(s: Step) -> str:
