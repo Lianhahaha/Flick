@@ -44,7 +44,9 @@ def friendly(e: Event) -> tuple[str, str]:
         return ("Looking at the frames" if path.suffix in (".jpg", ".png") else f"Reading {what}" if what and path.parent.name != "library" else "Reading how the stage works"), e.text
     if name in ("grep", "glob"):
         return "Searching the stage's library", e.text
-    return e.text, ""
+    if name in ("execute", "bash", "shell"):
+        return "Trying something out", e.text
+    return e.text[:1].upper() + e.text[1:], ""
 
 
 def written(text: str) -> dict:
