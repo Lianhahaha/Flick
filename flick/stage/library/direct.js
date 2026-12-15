@@ -25,7 +25,7 @@ export function direct(extra = {}) {
       if (!(name in known)) throw new Error(`staging, shot "${shot.id}": no mark or line called "${name}"`); return known[name] + more;
     };
     stage.when = (x, id) => when(x, T.shot(id));
-    const timed = (cues, shot) => list(cues).map(c => ({ ...c, t: Math.max(shot.start, Math.min(when(c.at, shot), shot.end)) })).sort((a, b) => a.t - b.t);
+    const timed = (cues, shot) => list(cues).flat(Infinity).map(c => ({ ...c, t: Math.max(shot.start, Math.min(when(c.at, shot), shot.end)) })).sort((a, b) => a.t - b.t);
 
     // ---------------------------------------------------------- every shot becomes tracks
     const carry = {}, shots = {}; let lastSet = Object.keys(sets)[0], lastLight = null;
@@ -141,7 +141,7 @@ export function direct(extra = {}) {
       const out = S.set.light(L.light, prev?.light ?? L.light, prev ? ease.soft(clamp((t - L.t) / (L.over ?? 1.2))) : 1, [cam.at[0], 0, cam.at[2]]); for (const p of Object.values(S.set.props)) if (p.glow && p.lamp) p.lamp.intensity += p.lamp.full * 1.5 * p.glow; S.set.tick(t); Object.assign(grade, out, { focus: cam.focus, aperture: cam.aperture }, S.p.grade || {});
       const first = T.shots[0].id === S.id, final = T.shots.at(-1).id === S.id; if (S.p.in === 'fade') grade.black = 1 - ramp(t, S.start, .45); if (S.p.in === 'flash') grade.flash = .85 * (1 - ramp(t, S.start, .3, ease.out)); if (S.p.out === 'fade') grade.black = Math.max(grade.black, ramp(t, S.end - .5, .48));
       if (tallFrame) { const f = cam.all.map(b => onScreenY(b)).filter(y => y !== null); grade.captionY = S.p.captionY ?? (f.some(y => y > .62 && y < .80) ? .84 : .74); } else if (S.p.captionY) grade.captionY = S.p.captionY;
-      if (S.graphics.length) grade.overlay = (pen, W, H) => drawGraphics(pen, W, H, t, S.graphics, g => { if (Array.isArray(g)) return onScreen(camera, g); const b = String(g).split('.')[0]; if (!actors[b]) return onScreen(camera, spot(g, S, t)); const face = onScreen(camera, actors[b].point('head').toArray()), top = onScreen(camera, actors[b].point('top').toArray()); return face && top ? { ...face, top: Math.min(top.y, face.y), r: Math.abs(face.y - top.y) } : face; }, plan.accent);
+      if (S.graphics.length) grade.overlay = (pen, W, H) => drawGraphics(pen, W, H, t, S.graphics, g => { if (Array.isArray(g)) return onScreen(camera, g); const [b, part] = String(g).split('.'); if (!actors[b]) return onScreen(camera, spot(g, S, t)); const palm = { left: 'L', right: 'R' }[part]; if (palm && actors[b].hands?.[palm]) return onScreen(camera, actors[b].hands[palm].localToWorld(new THREE.Vector3()).toArray()); const face = onScreen(camera, actors[b].point('head').toArray()), top = onScreen(camera, actors[b].point('top').toArray()); return face && top ? { ...face, top: Math.min(top.y, face.y), r: Math.abs(face.y - top.y) } : face; }, plan.accent);
       extra.shots?.[S.id]?.(t, stage); extra.after?.(t, stage);
     }
     const _v = new THREE.Vector3(); function onScreenY(b) { camera.updateMatrixWorld(); _v.set(b.x, b.face, b.z).project(camera); return _v.z < 1 ? (1 - _v.y) / 2 : null; }

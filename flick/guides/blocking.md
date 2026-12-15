@@ -62,7 +62,7 @@ The stage does the framing: heads are placed, faces are kept clear of captions, 
 ### Graphics
 "graphics": [ { "kind": "...", "at": "...", "until": "..." } ], drawn over the picture. {graphics}.
 title {text, hot: [words to colour], size, y} · number {value, prefix, suffix, label, start, over} · list {text, items} · bars {text, items: [{label, value}], suffix} ·
-line {text, values} · versus {left, right, hot} ("Big|small" puts small under Big) · label {text, on} · ring {on} · bubble {text, on} · stamp {text, color} ·
+line {text, values} · versus {left, right, hot} ("Big|small" puts small under Big) · label {text, on} · ring {on: "<actor>" circles the face, "<actor>.left" or "<actor>.right" that hand, or a prop} · bubble {text, on} · stamp {text, color} ·
 source {text} · icon {name: check|cross}. x and y are fractions of the frame; the default is the upper part, clear of faces in a medium shot.
 
 ## What makes it good
