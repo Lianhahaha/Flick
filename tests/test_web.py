@@ -264,11 +264,14 @@ def test_signing_in_finds_the_address_and_passes_the_code_on(monkeypatch, tmp_pa
 
 
 def test_failures_are_told_in_plain_words_with_a_way_out():
-    for raw, fix in (("401 unauthorized", "accounts"), ("usage limit reached", "model"), ("ECONNRESET", "again")):
+    for raw, fix in (("401 unauthorized", "accounts"), ("usage limit reached", "model"), ("ECONNRESET", "resume")):
         message, detail, way = rooms.plainly(AgentError(raw))
         assert way == fix and detail == raw and raw not in message
     message, _, way = rooms.plainly(KeyError("beats"))
-    assert way == "again" and "beats" not in message
+    assert way == "resume" and "beats" not in message
+    for kind, way in (("make", "resume"), ("render", "redraw"), ("line", "")):  # only a film offers Carry on
+        said = rooms.plainly(rooms.produce.RenderError("frame 9"), kind)
+        assert said[2] == way and ("Carry on" in said[0]) == (kind == "make")
 
 
 def test_notes_show_no_ids():

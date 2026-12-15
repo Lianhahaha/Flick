@@ -59,22 +59,25 @@ def written(text: str) -> dict:
     return {"title": title[0][1] if title else "", "logline": log[0][1] if log else "", "lines": said[-60:]}
 
 
-def plainly(e: Exception) -> tuple[str, str, str]:
-    """What went wrong for a person, the original words, and which way out to offer: accounts, model, again."""
+def plainly(e: Exception, kind: str = "make") -> tuple[str, str, str]:
+    """What went wrong for a person, the original words, and which way out to offer: accounts, model, resume, redraw or none."""
+    again = {"make": "resume", "render": "redraw"}.get(kind, "")
     raw = str(e).strip()[:900] or type(e).__name__
     if isinstance(e, Refused):
         return raw, "", ""
     if isinstance(e, (produce.RenderError, screenplay.ScreenplayError)):  # written for the director
-        return "A shot would not play, and the director could not mend it. Carry on to let it try again, perhaps with a stronger model.", raw, "again"
+        if kind == "render":
+            return "The video could not be drawn. The film itself is safe.", raw, again
+        return "A shot would not play, and the director could not mend it." + (" Carry on to let it try again, perhaps with a stronger model." if kind == "make" else ""), raw, again
     if isinstance(e, AgentError):
         if re.search(r"log ?in\b|api key|unauthori[sz]ed|\b401\b|authenticat|credential|signed? in", raw, re.I):
             return "The agent is not signed in, or its key is not accepted.", raw, "accounts"
         if re.search(r"limit|quota|\b429\b|credit|billing|overloaded|\b529\b", raw, re.I):
             return "The agent has reached a limit, or is too busy. Wait a little, or choose another model.", raw, "model"
         if re.search(r"network|connect|ENOTFOUND|ECONN|timed? ?out|did not finish within", raw, re.I):
-            return "The agent could not be reached. Check your connection, then try again.", raw, "again"
-        return "The agent stopped before it was done.", raw, "again"
-    return "Something in Flick went wrong.", raw, "again"
+            return "The agent could not be reached. Check your connection, then try again.", raw, again
+        return "The agent stopped before it was done.", raw, again
+    return "Something in Flick went wrong.", raw, again
 
 
 class Room:
@@ -453,14 +456,14 @@ class Room:
                     if job["kind"] == "make":
                         self.drop_session()
                 else:
-                    status, (message, detail, fix) = "failed", plainly(e)
+                    status, (message, detail, fix) = "failed", plainly(e, job["kind"])
                 if isinstance(e, AgentError):
                     self.drop_session()
             film = self.live["film"]
             if status == "stopped":
                 self.said(film, "note", "Stopped. Everything made so far is kept.")
             elif status == "failed":
-                self.said(film, "problem", message, detail=detail, fix=fix)
+                self.said(film, "problem", message, detail=detail, fix=fix, draft=job.get("draft", False))
             with self.lock:
                 took = time.time() - self.live["began"]
                 self.last = {"id": job["id"], "kind": job["kind"], "film": film, "text": job["text"], "status": status, "message": message, "detail": detail, "fix": fix, "took": round(took), "draft": job.get("draft", False), "before": self.live["progress"] and [s["label"] for s in self.live["progress"]["steps"] if s["state"] == "now"]}
