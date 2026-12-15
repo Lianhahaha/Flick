@@ -1,7 +1,7 @@
 """Talk to whichever coding agent is installed: Claude Code, Codex or OpenCode.
 
-Using their CLIs means Flick never touches an API key and works on the user's
-own plan. Everything streams: `on_event` hears each word, thought and file edit
+Using their CLIs means Flick works on the user's own plan, or on a key they
+chose to add (see accounts.py). Everything streams: `on_event` hears each word, thought and file edit
 as it happens. A Session keeps one conversation open, so the second request
 does not have to read the project again.
 """
@@ -20,7 +20,7 @@ import time
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from flick import settings
+from flick import accounts, settings
 
 ROOT = Path(__file__).resolve().parent.parent
 BACKENDS = {"claude": "Claude Code", "codex": "Codex", "opencode": "OpenCode"}
@@ -67,7 +67,7 @@ def models(backend: str) -> list[Model]:
 
 def chat(command: list[str], messages: list[dict], done, seconds: float = 30) -> dict:
     """Send JSON lines to a CLI and return the first reply that `done` accepts."""
-    p = subprocess.Popen(command, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True, encoding="utf-8", cwd=ROOT)
+    p = subprocess.Popen(command, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True, encoding="utf-8", cwd=ROOT, env=accounts.env(command[0]))
     timer = threading.Timer(seconds, p.kill)
     timer.start()
     try:
@@ -91,7 +91,7 @@ def chat(command: list[str], messages: list[dict], done, seconds: float = 30) ->
 
 
 def claude_start() -> dict:
-    return chat(["claude", "-p", "--input-format", "stream-json", "--output-format", "stream-json", "--verbose", "--strict-mcp-config"],
+    return chat(["claude", "-p", "--input-format", "stream-json", "--output-format", "stream-json", "--verbose", "--strict-mcp-config", *accounts.flags("claude")],
                 [{"type": "control_request", "request_id": "models", "request": {"subtype": "initialize"}}],
                 lambda m: (m["response"].get("response") or {}) if m.get("type") == "control_response" else None)
 
@@ -256,7 +256,7 @@ class ClaudeSession(Session):
 
     def command(self) -> list[str]:
         a = self.agent
-        cmd = ["claude", "-p", "--input-format", "stream-json", "--output-format", "stream-json", "--include-partial-messages", "--verbose"]
+        cmd = ["claude", "-p", "--input-format", "stream-json", "--output-format", "stream-json", "--include-partial-messages", "--verbose", *accounts.flags("claude")]
         if a.model and a.model != "default":
             cmd += ["--model", a.model]
         if a.effort:
@@ -281,7 +281,7 @@ class ClaudeSession(Session):
         return cmd + (["--allowedTools", ",".join(allowed)] if allowed else [])
 
     def start(self) -> None:
-        self.p = subprocess.Popen(self.command(), stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, encoding="utf-8", cwd=self.home or settings_home())
+        self.p = subprocess.Popen(self.command(), stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, encoding="utf-8", cwd=self.home or settings_home(), env=accounts.env(self.agent.backend))
         self.lines, self.errors = reader(self.p)
 
     def close(self) -> None:
@@ -399,7 +399,7 @@ class OneShotSession(Session):
         self.agent.halt()
         first, self.stopped, said, self.failed = self.id is None, False, [], ""
         name = BACKENDS[self.agent.backend]
-        self.p = subprocess.Popen(self.command([str(Path(i).resolve()) for i in images]), stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, encoding="utf-8", cwd=self.home or settings_home())
+        self.p = subprocess.Popen(self.command([str(Path(i).resolve()) for i in images]), stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, encoding="utf-8", cwd=self.home or settings_home(), env=accounts.env(self.agent.backend))
         lines, errors = reader(self.p)
         self.p.stdin.write((self.system + "\n\n" if first else "") + prompt)
         self.p.stdin.close()
@@ -515,7 +515,7 @@ class OpenCodeSession(OneShotSession):
 
 def connectors(backend: str) -> list[str]:
     """MCP servers the user has set up in their agent, by name."""
-    done = subprocess.run([backend, "mcp", "list"], capture_output=True, text=True, cwd=ROOT, timeout=60)
+    done = subprocess.run([backend, "mcp", "list"], capture_output=True, text=True, cwd=ROOT, timeout=60, env=accounts.env(backend))
     names = []
     for line in re.sub(r"\x1b\[[0-9;]*m", "", done.stdout).splitlines():
         found = re.match(r"^[^\w]*(\w[\w .@/-]*?)(?::|\s{2,})", line.strip()) if re.search(r"✔|✓|\bconnected\b|\benabled\b", line, re.I) else None
