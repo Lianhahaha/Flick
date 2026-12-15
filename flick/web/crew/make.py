@@ -57,6 +57,10 @@ def main(only: list[str]) -> None:
             through = np.where(through > 0.97, 1, through)
             a = np.maximum(a - through * shine, 0)
             alpha = 1 - through
+            # A shadow may reach the edge of the picture; let it fade there instead of being cut.
+            edge = np.clip(np.minimum(np.arange(SIZE), np.arange(SIZE)[::-1]) / (SIZE * 0.07), 0, 1)
+            solid = np.clip((alpha - 0.5) * 4, 0, 1)
+            alpha = alpha * np.maximum(edge[None, None, :, None], solid)
             colour = np.clip(np.where(alpha > 0.004, a / np.maximum(alpha, 0.004), 0), 0, 1)
             film = np.concatenate([colour, alpha], -1)
             # The end melts into the beginning, so the act can go round and round.

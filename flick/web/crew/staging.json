@@ -251,7 +251,7 @@
       "house",
       "tree"
      ],
-     "size": "full",
+     "size": "wide",
      "angle": 0,
      "height": "eye"
     }
@@ -289,7 +289,7 @@
       "pip",
       "tv"
      ],
-     "size": "full",
+     "size": "wide",
      "angle": 0,
      "height": "eye"
     }
@@ -335,7 +335,7 @@
        0.1
       ]
      ],
-     "size": "full",
+     "size": "wide",
      "angle": 0,
      "height": "eye"
     }
@@ -394,6 +394,53 @@
       "at": 2,
       "look": "camera",
       "do": "shrug"
+     }
+    ]
+   },
+   "camera": [
+    {
+     "on": "pip",
+     "size": "full",
+     "angle": 8,
+     "height": "eye"
+    }
+   ]
+  },
+  "type": {
+   "set": "plain",
+   "light": "studio",
+   "actors": {
+    "pip": [
+     {
+      "pos": [
+       0,
+       0
+      ],
+      "face": "front",
+      "look": [
+       0.25,
+       -0.5,
+       1.2
+      ],
+      "mood": "wonder"
+     },
+     {
+      "at": 1.4,
+      "look": [
+       -0.25,
+       -0.5,
+       1.2
+      ],
+      "do": "nod"
+     },
+     {
+      "at": 2.6,
+      "look": [
+       0.2,
+       -0.5,
+       1.2
+      ],
+      "mood": "amused"
      }
     ]
    },

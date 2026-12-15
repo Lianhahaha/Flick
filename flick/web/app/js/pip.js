@@ -1,7 +1,7 @@
 // Pip acts out what the agent is doing. Each act is a see-through film made by Flick itself (see flick/web/crew).
 import { h, store } from './base.js';
 
-const DROP = { idle: 0, write: 2, voice: 0, stage: 4.6, look: 4, draw: 0, done: 0, sorry: 0 };
+const DROP = { idle: 0, type: 0, write: 2, voice: 0, stage: 8.4, look: 7, draw: 4.8, done: 0, sorry: 0 };
 const still = () => matchMedia('(prefers-reduced-motion: reduce)').matches || store.state?.prefs.motion === false;
 
 export class Pip {

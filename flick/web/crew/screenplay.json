@@ -132,6 +132,20 @@
      "hold": 4
     }
    ]
+  },
+  {
+   "id": "type",
+   "action": "Pip looks down at the words being typed below.",
+   "intent": "idle",
+   "mood": "wonder",
+   "beats": [
+    {
+     "mark": "type_in"
+    },
+    {
+     "hold": 4
+    }
+   ]
   }
  ]
 }
