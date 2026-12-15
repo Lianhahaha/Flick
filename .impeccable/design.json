@@ -1,0 +1,474 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-15T09:28:39Z",
+  "title": "Design System: Flick",
+  "extensions": {
+    "colorMeta": {
+      "ground": {
+        "role": "neutral",
+        "displayName": "Moss Ground",
+        "canonical": "#1f5f4b",
+        "tonalRamp": [
+          "#000f09",
+          "#002c20",
+          "#074f3b",
+          "#33715c",
+          "#57957e",
+          "#84b8a4",
+          "#b5d7c9",
+          "#e3f3ec"
+        ]
+      },
+      "rail": {
+        "role": "neutral",
+        "displayName": "Moss Rail",
+        "canonical": "#184d3c",
+        "tonalRamp": [
+          "#000f09",
+          "#022c1f",
+          "#184d3c",
+          "#3c6f5d",
+          "#5f937f",
+          "#8ab6a5",
+          "#b9d5c9",
+          "#e5f2ec"
+        ]
+      },
+      "well": {
+        "role": "neutral",
+        "displayName": "Moss Well",
+        "canonical": "#133d30",
+        "tonalRamp": [
+          "#010f09",
+          "#0b2a21",
+          "#224b3e",
+          "#446d5e",
+          "#679181",
+          "#90b4a6",
+          "#bcd4cb",
+          "#e6f1ed"
+        ]
+      },
+      "lift": {
+        "role": "neutral",
+        "displayName": "Moss Lift",
+        "canonical": "#2a6c57",
+        "tonalRamp": [
+          "#000f09",
+          "#012c20",
+          "#014f3b",
+          "#30715c",
+          "#54957e",
+          "#82b8a4",
+          "#b4d7c9",
+          "#e3f3ec"
+        ]
+      },
+      "on": {
+        "role": "neutral",
+        "displayName": "On Ground",
+        "canonical": "#f4f7f2",
+        "tonalRamp": [
+          "#0b0b0a",
+          "#232522",
+          "#41433f",
+          "#626460",
+          "#848783",
+          "#a9aca8",
+          "#cdcecc",
+          "#eeefed"
+        ]
+      },
+      "on-soft": {
+        "role": "neutral",
+        "displayName": "On Ground Soft",
+        "canonical": "#c3d8cd",
+        "tonalRamp": [
+          "#060d09",
+          "#1a2721",
+          "#35473e",
+          "#56685f",
+          "#788c81",
+          "#9eb0a7",
+          "#c6d1cb",
+          "#ebf0ed"
+        ]
+      },
+      "card": {
+        "role": "neutral",
+        "displayName": "Chalk",
+        "canonical": "#f4f7f2",
+        "tonalRamp": [
+          "#0b0b0a",
+          "#232522",
+          "#41433f",
+          "#626460",
+          "#848783",
+          "#a9aca8",
+          "#cdcecc",
+          "#eeefed"
+        ]
+      },
+      "ink": {
+        "role": "neutral",
+        "displayName": "Ink",
+        "canonical": "#12231d",
+        "tonalRamp": [
+          "#060d0a",
+          "#1a2722",
+          "#354740",
+          "#556861",
+          "#788b84",
+          "#9eb0a9",
+          "#c5d1cc",
+          "#eaf0ee"
+        ]
+      },
+      "ink-soft": {
+        "role": "neutral",
+        "displayName": "Ink Soft",
+        "canonical": "#4b6056",
+        "tonalRamp": [
+          "#060d09",
+          "#192821",
+          "#33483e",
+          "#54695f",
+          "#768c81",
+          "#9db0a7",
+          "#c4d1cb",
+          "#eaf0ed"
+        ]
+      },
+      "chip": {
+        "role": "neutral",
+        "displayName": "Chip",
+        "canonical": "#dfe9e2",
+        "tonalRamp": [
+          "#090c0a",
+          "#202622",
+          "#3d453f",
+          "#5d6660",
+          "#808982",
+          "#a5ada8",
+          "#cacfcb",
+          "#edefed"
+        ]
+      },
+      "chip-over": {
+        "role": "neutral",
+        "displayName": "Chip Over",
+        "canonical": "#cddbd2",
+        "tonalRamp": [
+          "#080c0a",
+          "#1e2621",
+          "#3a463e",
+          "#5a675f",
+          "#7d8a82",
+          "#a3aea7",
+          "#c8d0cb",
+          "#ecefed"
+        ]
+      },
+      "clay": {
+        "role": "primary",
+        "displayName": "Clay Orange",
+        "canonical": "#f0613a",
+        "tonalRamp": [
+          "#1c0200",
+          "#450e01",
+          "#771e02",
+          "#af2f02",
+          "#de5129",
+          "#fd8262",
+          "#ffbba9",
+          "#ffe9e3"
+        ]
+      },
+      "clay-over": {
+        "role": "primary",
+        "displayName": "Clay Orange, hover",
+        "canonical": "#ff7a54",
+        "tonalRamp": [
+          "#1c0200",
+          "#450e00",
+          "#762104",
+          "#ac3307",
+          "#d95731",
+          "#f88767",
+          "#ffbba8",
+          "#ffe9e3"
+        ]
+      },
+      "clay-ink": {
+        "role": "primary",
+        "displayName": "Fired Clay",
+        "canonical": "#210b04",
+        "tonalRamp": [
+          "#130805",
+          "#321f17",
+          "#563b31",
+          "#785c51",
+          "#9d7e73",
+          "#bfa49a",
+          "#dcc9c3",
+          "#f5ece9"
+        ]
+      },
+      "yolk": {
+        "role": "secondary",
+        "displayName": "Yolk Yellow",
+        "canonical": "#e8b84a",
+        "tonalRamp": [
+          "#110a00",
+          "#302201",
+          "#553e01",
+          "#7e5d00",
+          "#a97f06",
+          "#cca54c",
+          "#e4cb95",
+          "#f9edd5"
+        ]
+      },
+      "bad": {
+        "role": "error",
+        "displayName": "Brick",
+        "canonical": "#a32a12",
+        "tonalRamp": [
+          "#1d0100",
+          "#480700",
+          "#7b1703",
+          "#ac331c",
+          "#d55a41",
+          "#f48871",
+          "#febbac",
+          "#ffe9e4"
+        ]
+      }
+    },
+    "typographyMeta": {
+      "display": {
+        "displayName": "Display",
+        "purpose": "The one heading of a page."
+      },
+      "headline": {
+        "displayName": "Headline",
+        "purpose": "A film's title and the Flick wordmark."
+      },
+      "title": {
+        "displayName": "Title",
+        "purpose": "Section headings."
+      },
+      "idea": {
+        "displayName": "Idea",
+        "purpose": "What the person types on the home screen."
+      },
+      "body": {
+        "displayName": "Body",
+        "purpose": "Running text."
+      },
+      "control": {
+        "displayName": "Control",
+        "purpose": "Buttons, tabs, legends and names in lists."
+      },
+      "chip": {
+        "displayName": "Chip",
+        "purpose": "Chips and idea buttons."
+      },
+      "label": {
+        "displayName": "Label",
+        "purpose": "Second lines, durations and usage."
+      }
+    },
+    "shadows": [
+      {
+        "name": "shadow",
+        "value": "0 14px 40px -12px rgb(5 20 14 / .5)",
+        "purpose": "Panels, toasts and the rail as a drawer. Nothing at rest."
+      }
+    ],
+    "motion": [
+      {
+        "name": "ease",
+        "value": "cubic-bezier(.16, 1, .3, 1)",
+        "purpose": "Anything that moves."
+      },
+      {
+        "name": "state",
+        "value": ".16s",
+        "purpose": "Hover, press and selection."
+      },
+      {
+        "name": "rise",
+        "value": ".18s",
+        "purpose": "A panel opening: fade and 6px up. Toasts take .2s, script lines .25s."
+      },
+      {
+        "name": "act-change",
+        "value": ".24s",
+        "purpose": "The crossfade between two of Pip's acts."
+      },
+      {
+        "name": "backdrop-change",
+        "value": ".25s",
+        "purpose": "Page and rail colour when the backdrop changes."
+      },
+      {
+        "name": "progress",
+        "value": ".5s",
+        "purpose": "Progress bar width."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "small",
+        "value": "860px"
+      },
+      {
+        "name": "medium",
+        "value": "1180px"
+      }
+    ]
+  },
+  "components": [
+    {
+      "name": "Main Button",
+      "kind": "button",
+      "refersTo": "button-main",
+      "description": "The one orange action in a card or work area.",
+      "html": "<button class=\"ds-main\">Make film</button>",
+      "css": ".ds-main { border: 0; border-radius: 999px; padding: 11px 20px; background: var(--clay); color: var(--clay-ink); font: 700 15px/1.45 \"Nunito Sans\", sans-serif; cursor: pointer; transition: background .16s, color .16s, transform .16s var(--ease); } .ds-main:hover { background: var(--clay-over); } .ds-main:active { transform: scale(.97); } .ds-main:disabled { background: var(--chip); color: var(--ink-soft); cursor: default; } .ds-main:focus-visible { outline: 3px solid var(--ring); outline-offset: 2px; }"
+    },
+    {
+      "name": "Pill Button",
+      "kind": "button",
+      "refersTo": "button-pill",
+      "description": "The ordinary button, as it is on the backdrop.",
+      "html": "<button class=\"ds-pill\">Save video</button>",
+      "css": ".ds-pill { border: 0; border-radius: 999px; padding: 9px 16px; background: var(--card); color: var(--ink); font: 700 15px/1.45 \"Nunito Sans\", sans-serif; cursor: pointer; transition: background .16s, color .16s, transform .16s var(--ease); } .ds-pill:hover { background: var(--chip-over); } .ds-pill:active { transform: scale(.97); } .ds-pill:disabled { opacity: .6; cursor: default; } .ds-pill:focus-visible { outline: 3px solid var(--ring); outline-offset: 2px; }"
+    },
+    {
+      "name": "Round Button",
+      "kind": "button",
+      "refersTo": "button-round-big",
+      "description": "Icon only, with a spoken label. This is Play, at 48px.",
+      "html": "<button class=\"ds-round\" aria-label=\"Play\"><svg viewBox=\"0 0 24 24\" width=\"20\" height=\"20\" fill=\"currentColor\" stroke=\"currentColor\" stroke-width=\"1.9\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M8 5.2v13.6L19 12 8 5.2Z\"/></svg></button>",
+      "css": ".ds-round { display: inline-grid; place-items: center; width: 48px; height: 48px; padding: 0; border: 0; border-radius: 50%; background: var(--card); color: var(--ink); cursor: pointer; transition: background .16s, transform .16s var(--ease); } .ds-round:hover { background: var(--chip-over); } .ds-round:active { transform: scale(.97); } .ds-round:focus-visible { outline: 3px solid var(--ring); outline-offset: 2px; }"
+    },
+    {
+      "name": "Setting Chip",
+      "kind": "chip",
+      "refersTo": "chip",
+      "description": "States a setting and opens a panel to change it.",
+      "html": "<button class=\"ds-chip\" aria-haspopup=\"dialog\" aria-expanded=\"false\"><span>Phone, 30 s</span><svg viewBox=\"0 0 24 24\" width=\"16\" height=\"16\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.9\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"m6 9.5 6 6 6-6\"/></svg></button>",
+      "css": ".ds-chip { display: inline-flex; align-items: center; gap: 8px; border: 0; border-radius: 999px; padding: 9px 10px 9px 14px; background: var(--chip); color: var(--ink); font: 600 14px/1.45 \"Nunito Sans\", sans-serif; white-space: nowrap; cursor: pointer; transition: background .16s; } .ds-chip:hover, .ds-chip:active, .ds-chip[aria-expanded=true] { background: var(--chip-over); } .ds-chip:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }"
+    },
+    {
+      "name": "Idea",
+      "kind": "chip",
+      "refersTo": "idea",
+      "description": "A whole sentence that fills the idea box.",
+      "html": "<button class=\"ds-idea\">An old lift in love with the top floor</button>",
+      "css": ".ds-idea { border: 0; border-radius: 999px; padding: 9px 16px; background: var(--lift); color: var(--on); font: 600 14px/1.45 \"Nunito Sans\", sans-serif; text-align: left; cursor: pointer; transition: background .16s, color .16s, transform .16s var(--ease); } .ds-idea:hover { background: var(--card); color: var(--ink); } .ds-idea:active { transform: scale(.97); } .ds-idea:focus-visible { outline: 3px solid var(--ring); outline-offset: 2px; }"
+    },
+    {
+      "name": "Idea Box",
+      "kind": "input",
+      "refersTo": "composer",
+      "description": "The large chalk box Pip stands on, with its action.",
+      "html": "<div class=\"ds-composer\"><textarea class=\"ds-composer-text\" rows=\"2\" aria-label=\"What is the next film about?\" placeholder=\"An idea, a feeling, or a whole scene\"></textarea><div class=\"ds-composer-foot\"><button class=\"ds-composer-go\">Make film</button></div></div>",
+      "css": ".ds-composer { box-sizing: border-box; width: 100%; max-width: 820px; background: var(--card); color: var(--ink); border-radius: 26px; padding: 22px 16px 14px 24px; } .ds-composer:has(.ds-composer-text:focus-visible) { outline: 3px solid var(--ink); } .ds-composer-text { display: block; width: 100%; min-height: 56px; padding: 0; border: 0; outline: 0; resize: none; background: none; color: inherit; caret-color: var(--clay); font: 400 20px/1.4 \"Nunito Sans\", sans-serif; } .ds-composer-text::placeholder { color: var(--ink-soft); opacity: 1; } .ds-composer-foot { display: flex; justify-content: flex-end; margin-top: 14px; } .ds-composer-go { border: 0; border-radius: 999px; padding: 11px 20px; background: var(--clay); color: var(--clay-ink); font: 700 15px/1.45 \"Nunito Sans\", sans-serif; cursor: pointer; transition: background .16s, color .16s, transform .16s var(--ease); } .ds-composer-go:hover { background: var(--clay-over); } .ds-composer-go:active { transform: scale(.97); } .ds-composer-go:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }"
+    },
+    {
+      "name": "Options",
+      "kind": "input",
+      "refersTo": "option-selected",
+      "description": "A few described choices, always visible. The chosen one is yolk with a check.",
+      "html": "<fieldset class=\"ds-options\"><legend>Look</legend><label><input type=\"radio\" name=\"ds-look\" checked><span><b>Soft 3D</b><small>rounded shapes, warm light</small></span><svg viewBox=\"0 0 24 24\" width=\"16\" height=\"16\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.9\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"m5 12.5 4.5 4.5L19 7.5\"/></svg></label><label><input type=\"radio\" name=\"ds-look\"><span><b>Flat cartoon</b><small>bold colour, ink lines</small></span><svg viewBox=\"0 0 24 24\" width=\"16\" height=\"16\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.9\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"m5 12.5 4.5 4.5L19 7.5\"/></svg></label></fieldset>",
+      "css": ".ds-options { display: grid; gap: 4px; margin: 0; padding: 18px; border: 0; border-radius: 22px; background: var(--card); color: var(--ink); font: 400 15px/1.45 \"Nunito Sans\", sans-serif; } .ds-options legend { float: left; font-weight: 700; } .ds-options label { position: relative; display: flex; align-items: center; gap: 8px; padding: 9px 14px; border-radius: 14px; cursor: pointer; transition: background .16s; } .ds-options label:hover, .ds-options label:active { background: var(--chip); } .ds-options label:has(:checked) { background: var(--yolk); } .ds-options label:has(:focus-visible) { outline: 3px solid var(--ink); outline-offset: 2px; } .ds-options input { position: absolute; inset: 0; margin: 0; opacity: 0; cursor: pointer; } .ds-options span { flex: 1; } .ds-options b, .ds-options small { display: block; } .ds-options small { font-size: 13px; color: var(--ink-soft); } .ds-options label:has(:checked) small { color: var(--ink); } .ds-options svg { display: none; } .ds-options label:has(:checked) svg { display: block; }"
+    },
+    {
+      "name": "Tabs",
+      "kind": "nav",
+      "refersTo": "tab-selected",
+      "description": "Views of one film, on the conversation card.",
+      "html": "<div class=\"ds-tabs\" role=\"tablist\"><button role=\"tab\" aria-selected=\"true\">Talk</button><button role=\"tab\" aria-selected=\"false\">Script</button><button role=\"tab\" aria-selected=\"false\">Notes</button></div>",
+      "css": ".ds-tabs { display: flex; gap: 4px; padding: 14px; border-radius: 26px; background: var(--card); } .ds-tabs button { border: 0; border-radius: 999px; padding: 8px 14px; background: none; color: var(--ink-soft); font: 700 15px/1.45 \"Nunito Sans\", sans-serif; cursor: pointer; transition: background .16s; } .ds-tabs button:hover, .ds-tabs button:active { background: var(--chip); } .ds-tabs button[aria-selected=true] { background: var(--ink); color: var(--card); } .ds-tabs button:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }"
+    },
+    {
+      "name": "Progress and Plan",
+      "kind": "custom",
+      "description": "The bar with its estimate, and the steps in plain words.",
+      "html": "<div class=\"ds-plan\"><div class=\"ds-plan-bar\" role=\"progressbar\" aria-label=\"Progress\" aria-valuemin=\"0\" aria-valuemax=\"100\" aria-valuenow=\"42\"><i></i></div><div class=\"ds-plan-row\"><b>42%</b><span>about 3 min left</span></div><ol><li class=\"ds-plan-done\"><i><svg viewBox=\"0 0 24 24\" width=\"14\" height=\"14\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.9\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"m5 12.5 4.5 4.5L19 7.5\"/></svg></i>Recording the voices</li><li class=\"ds-plan-now\" aria-current=\"step\"><i></i>Watching it back</li><li><i></i>Drawing every frame</li></ol></div>",
+      "css": ".ds-plan { padding: 20px; background: var(--ground); color: var(--on); font: 400 15px/1.45 \"Nunito Sans\", sans-serif; } .ds-plan-bar { height: 14px; border-radius: 9px; background: var(--well); overflow: hidden; } .ds-plan-bar i { display: block; width: 42%; height: 100%; border-radius: 9px; background: var(--yolk); transition: width .5s var(--ease); } .ds-plan-row { display: flex; justify-content: space-between; margin-top: 8px; font-variant-numeric: tabular-nums; } .ds-plan ol { display: grid; gap: 2px; margin: 12px 0 0; padding: 0; list-style: none; } .ds-plan li { display: flex; align-items: center; gap: 12px; padding: 6px 0; color: var(--on-soft); } .ds-plan li i { display: grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; background: var(--well); } .ds-plan .ds-plan-done i { background: var(--lift); color: var(--on); } .ds-plan .ds-plan-now { color: var(--on); font-weight: 700; } .ds-plan .ds-plan-now i { background: var(--yolk); }"
+    },
+    {
+      "name": "Notice",
+      "kind": "custom",
+      "refersTo": "notice",
+      "description": "What needs attention, with the button that fixes it.",
+      "html": "<div class=\"ds-notice\" role=\"alert\"><span>Your last change is not in this video yet.</span><button>Full quality</button></div>",
+      "css": ".ds-notice { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; box-sizing: border-box; min-height: 52px; padding: 7px 7px 7px 18px; border-radius: 22px; background: var(--yolk); color: var(--ink); font: 600 15px/1.45 \"Nunito Sans\", sans-serif; } .ds-notice span { flex: 1 1 auto; } .ds-notice button { border: 0; border-radius: 999px; padding: 7px 14px; background: var(--card); color: var(--ink); font: 700 15px/1.45 \"Nunito Sans\", sans-serif; cursor: pointer; transition: background .16s, color .16s, transform .16s var(--ease); } .ds-notice button:hover { background: var(--chip-over); } .ds-notice button:active { transform: scale(.97); } .ds-notice button:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Clay Studio",
+    "overview": "Flick looks like a small stop-motion set. One painted backdrop runs edge to edge, chalk-white cards sit on it, and Pip, a little clay actor, stands on the idea box and acts out whatever the agent is doing: writing, singing, staging, watching, painting. The wait is a performance, so progress is shown by an actor, a plain sentence and a bar together.\n\nThe interface is soft and solid. Controls are fully round, cards are generously curved, and surfaces separate by fill, never by outline. Colour has jobs: clay orange is the thing to press, yolk yellow is progress and what is chosen, and everything else stays backdrop, chalk or ink. The films bring the rest of the colour, and on the film page the film is the biggest thing on screen.\n\nIt refuses the grey chat app with a spinner, and it refuses the purple gradient look of the old logo. It also refuses technical clutter: the work is always visible, in a filmmaker's words, with detail folded behind a summary or a chip.",
+    "keyCharacteristics": [
+      "A full painted backdrop, with five to choose from.",
+      "Chalk cards without borders or resting shadows.",
+      "One orange action per work area; yolk for progress and choice.",
+      "Round controls, one rounded sans family, weight for hierarchy.",
+      "Pip, a character who reports the agent's real step."
+    ],
+    "rules": [
+      {
+        "name": "The One Press Rule",
+        "body": "Clay fills one action per card or work area. Everything beside it is a pill, a chip or quiet text.",
+        "section": "colors"
+      },
+      {
+        "name": "The Yolk Means Now Rule",
+        "body": "Yolk marks what is running, chosen or waiting for attention. It is never the fill of a button.",
+        "section": "colors"
+      },
+      {
+        "name": "The Two Grounds Rule",
+        "body": "Text on the backdrop uses `on` and `on-soft`; text on chalk uses `ink` and `ink-soft`. The pairs never cross, which is what lets the backdrop change.",
+        "section": "colors"
+      },
+      {
+        "name": "The Weight Before Size Rule",
+        "body": "In lists and options, a name is bold and its description is one small step down in a softer colour. The size of the name stays at body.",
+        "section": "typography"
+      },
+      {
+        "name": "The Steady Numbers Rule",
+        "body": "Times, percentages and counts use tabular figures so they do not shake as they change.",
+        "section": "typography"
+      },
+      {
+        "name": "The Only Floating Things Cast Shadows Rule",
+        "body": "A shadow means the thing is above the page and will go away. Cards, buttons and posters have none.",
+        "section": "elevation"
+      }
+    ],
+    "dos": [
+      "Do keep clay (`#f0613a`) for the main action and put `#210b04` text on it.",
+      "Do mark progress, the running step and the chosen option with yolk (`#e8b84a`) and ink text.",
+      "Do build backdrop surfaces from `ground`, `rail`, `well`, `lift`, `on` and `on-soft`, so all five backdrops work.",
+      "Do say what the agent is doing in a filmmaker's words (\"Watching it back\"), with the time left marked \"about\".",
+      "Do give Pip a real step to act, and say the same thing in text.",
+      "Do make every pressed control fully round and every card 26px.",
+      "Do say what went wrong in a sentence, with the button that fixes it beside it."
+    ],
+    "donts": [
+      "Don't separate surfaces with borders or grey lines; change the fill.",
+      "Don't put a shadow on a resting card, button or poster.",
+      "Don't replace Pip and the plan with a spinner.",
+      "Don't use purple gradients or the old logo tile.",
+      "Don't put yolk or clay text on chalk; both are fills there.",
+      "Don't hide the agent's record; fold it.",
+      "Don't add a second type family."
+    ]
+  }
+}
