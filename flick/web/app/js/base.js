@@ -103,13 +103,14 @@ export function toast(text, { bad = false, action = null, seconds = 7 } = {}) {
 export function popover(button, draw, { label, size = '' } = {}) {
   const panel = h(`div.panel${size && '.' + size}`, { popover: 'auto', role: 'dialog', 'aria-label': label });
   button.setAttribute('aria-haspopup', 'dialog'); button.setAttribute('aria-expanded', 'false'); button.popoverTargetElement = panel;
-  // Below the button if it fits there, above it if it fits there, and otherwise as close as the window allows.
+  // On the side of the button with room for it, never over the button; what does not fit scrolls inside.
   const place = () => {
-    panel.style.maxHeight = `${innerHeight - 16}px`; const b = button.getBoundingClientRect(), p = panel.getBoundingClientRect(), gap = 8;
-    const top = b.bottom + gap + p.height <= innerHeight - gap ? b.bottom + gap : b.top - gap - p.height >= gap ? b.top - gap - p.height : Math.max(gap, innerHeight - gap - p.height);
-    panel.style.left = `${Math.max(gap, Math.min(b.left, innerWidth - p.width - gap))}px`; panel.style.top = `${top}px`;
+    panel.style.maxHeight = ''; const b = button.getBoundingClientRect(), p = panel.getBoundingClientRect(), gap = 8, under = innerHeight - b.bottom - gap * 2, over = b.top - gap * 2, up = p.height > under && over > under;
+    panel.style.maxHeight = `${up ? over : under}px`; panel.style.left = `${Math.max(gap, Math.min(b.left, innerWidth - p.width - gap))}px`;
+    panel.style.top = up ? 'auto' : `${b.bottom + gap}px`; panel.style.bottom = up ? `${innerHeight - b.top + gap}px` : 'auto';
   };
-  panel.addEventListener('beforetoggle', e => { if (e.newState === 'open') panel.replaceChildren(...[draw({ close: () => panel.hidePopover(), place })].flat(9).filter(Boolean)); });
+  panel.addEventListener('focusout', e => { if (e.relatedTarget && e.relatedTarget !== button && !panel.contains(e.relatedTarget)) panel.hidePopover(); });
+  panel.addEventListener('beforetoggle', e => { if (e.newState === 'open') panel.replaceChildren(...[draw({ close: () => panel.hidePopover() })].flat(9).filter(Boolean)); });
   panel.addEventListener('toggle', e => { const open = e.newState === 'open'; button.setAttribute('aria-expanded', String(open)); if (open) { place(); (panel.querySelector('[autofocus], :checked') || panel.querySelector('button, input'))?.focus({ preventScroll: true }); addEventListener('resize', place); } else removeEventListener('resize', place); });
   button.after(panel);
   return panel;
@@ -119,9 +120,10 @@ let names = 0;
 /** One choice out of a few, always visible. */
 export function segments(label, rows, now, change, { column = false } = {}) {
   const name = `s${++names}`;
-  return h(`fieldset.segments${column ? '.column' : ''}`, h('legend', label), h('div', rows.map(r => h('label', h('input', { type: 'radio', name, value: r.id ?? '', checked: (r.id ?? null) === (now ?? null), onchange: () => change(r.id) }), r.icon && icon(r.icon), h('span', h('b', r.label), r.about && h('small', r.about))))));
+  return h(`fieldset.segments${column ? '.column' : ''}`, h('legend', label), h('div', rows.map(r => h('label', h('input', { type: 'radio', name, value: r.id ?? '', checked: (r.id ?? null) === (now ?? null), onchange: () => change(r.id) }), r.icon && icon(r.icon), h('span', h('b', r.label), r.about && h('small', r.about)), icon('check', 16)))));
 }
 export const toggle = (label, about, on, change) => h('label.toggle', h('span', h('b', label), about && h('small', about)), h('input', { type: 'checkbox', role: 'switch', checked: on, onchange: e => change(e.target.checked) }));
+export const fold = (label, ...kids) => h('details', h('summary', label, icon('down', 16)), kids);
 export const bar = percent => h('div.bar', { role: 'progressbar', 'aria-valuemin': 0, 'aria-valuemax': 100, 'aria-valuenow': Math.round(percent), 'aria-label': 'Progress' }, h('i', { style: { width: `${percent}%` } }));
 /** Grows with what is typed in it. */
 export function field(props, send) {

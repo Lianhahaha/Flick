@@ -10,7 +10,7 @@ const keep = change => { Object.assign(store.state.options, change); tap('option
 
 export default function settings(main, part) {
   const part_ = (id, title, ...kids) => h('section', { id: `set-${id}` }, h('h2', title), kids), accounts = h('div.accounts'), connectors = h('div'), limits = h('div'), length = h('div');
-  const page = h('div.settings', h('h1', 'Settings'),
+  const page = h('div.settings', h('h1', 'Settings'), h('nav.jump', { 'aria-label': 'Settings' }, [['accounts', 'Accounts'], ['model', 'Model'], ['films', 'New films'], ['after', 'After a change'], ['looks', 'How it looks'], ['connectors', 'Connectors']].map(([id, label]) => h('button', { onclick: () => { const s = $(`#set-${id}`); s.scrollIntoView({ behavior: 'smooth' }); s.tabIndex = -1; s.focus({ preventScroll: true }); } }, label))),
     part_('accounts', 'Accounts', h('p.hint', 'Flick thinks with an agent on this computer, on your own plan or your own key.'), accounts),
     part_('model', 'Model', h('div.card', picker({})), limits),
     part_('films', 'New films', h('div.card', segments('Kind of film', store.choices.formats.map(f => ({ id: f.id, label: f.label })), store.state.options.format, v => { keep({ format: v }); length.replaceChildren(lengthField()); }), segments('Shape', store.choices.aspects, store.state.options.aspect, v => keep({ aspect: v })), length, segments('Look', store.choices.looks.map(({ id, label }) => ({ id, label })), store.state.options.look, v => keep({ look: v })), segments('Care taken', store.choices.paces, store.state.options.pace, v => keep({ pace: v }), { column: true }))),

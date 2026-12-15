@@ -261,3 +261,17 @@ def test_signing_in_finds_the_address_and_passes_the_code_on(monkeypatch, tmp_pa
     s.stop()
     wait(lambda: s.p.poll() is not None)
     assert s.state == "stopped"
+
+
+def test_failures_are_told_in_plain_words_with_a_way_out():
+    for raw, fix in (("401 unauthorized", "accounts"), ("usage limit reached", "model"), ("ECONNRESET", "again")):
+        message, detail, way = rooms.plainly(AgentError(raw))
+        assert way == fix and detail == raw and raw not in message
+    message, _, way = rooms.plainly(KeyError("beats"))
+    assert way == "again" and "beats" not in message
+
+
+def test_notes_show_no_ids():
+    shots = [{"id": "s2_kite", "lines": [{"id": "l4", "text": "Then stay up there. Hold on."}]}]
+    note = rooms.Room.for_viewers("3s: s2_kite hid her face at l4.start (angle -30)", shots)
+    assert "s2_kite" not in note and "l4" not in note and "angle" not in note and "shot 1" in note

@@ -59,6 +59,24 @@ def written(text: str) -> dict:
     return {"title": title[0][1] if title else "", "logline": log[0][1] if log else "", "lines": said[-60:]}
 
 
+def plainly(e: Exception) -> tuple[str, str, str]:
+    """What went wrong for a person, the original words, and which way out to offer: accounts, model, again."""
+    raw = str(e).strip()[:900] or type(e).__name__
+    if isinstance(e, Refused):
+        return raw, "", ""
+    if isinstance(e, (produce.RenderError, screenplay.ScreenplayError)):  # written for the director
+        return "A shot would not play, and the director could not mend it. Carry on to let it try again, perhaps with a stronger model.", raw, "again"
+    if isinstance(e, AgentError):
+        if re.search(r"log ?in\b|api key|unauthori[sz]ed|\b401\b|authenticat|credential|signed? in", raw, re.I):
+            return "The agent is not signed in, or its key is not accepted.", raw, "accounts"
+        if re.search(r"limit|quota|\b429\b|credit|billing|overloaded|\b529\b", raw, re.I):
+            return "The agent has reached a limit, or is too busy. Wait a little, or choose another model.", raw, "model"
+        if re.search(r"network|connect|ENOTFOUND|ECONN|timed? ?out|did not finish within", raw, re.I):
+            return "The agent could not be reached. Check your connection, then try again.", raw, "again"
+        return "The agent stopped before it was done.", raw, "again"
+    return "Something in Flick went wrong.", raw, "again"
+
+
 class Room:
     def __init__(self, tell=lambda kind: None):
         self.tell = tell                     # called with "state", "live" or "film" when that has changed
@@ -143,8 +161,18 @@ class Room:
             review = {}
         stills = film / "build" / "look"
         return {**(self.card(name) or {}), "stale": self.stale(film, video), "duration": clock["duration"], "shots": shots, "chat": self.chat(name), "sources": play.get("sources") or [],
-                "brief": self.brief_of(film).get("brief", ""), "scores": review.get("scores") or {}, "fixes": review.get("fixes") or [], "undo": len(list((film / "build" / "history").glob("*.json"))),
+                "brief": self.brief_of(film).get("brief", ""), "scores": review.get("scores") or {}, "fixes": [self.for_viewers(x, shots) for x in review.get("fixes") or []], "undo": len(list((film / "build" / "history").glob("*.json"))),
                 "size": video.stat().st_size if video else 0, "folder": str(film), "complete": (film / "scene.js").exists(), "stills": [p.stem for p in sorted(stills.glob("*.jpg"))] if stills.exists() else []}
+
+    @staticmethod
+    def for_viewers(note: str, shots: list[dict]) -> str:
+        """The director writes with ids and camera angles; the page shows neither."""
+        note = re.sub(r"\s*\((?:angle|height|size)[^)]*\)|,? (?:at|from) (?:angle )?-?\d+\s?°|,? at angle -?\d+(?: degrees)?", "", str(note))
+        for i, s in enumerate(shots, 1):
+            note = re.sub(rf"\b{re.escape(s['id'])}\b", f"shot {i}", note)
+            for x in s["lines"]:
+                note = re.sub(rf"\b{re.escape(x['id'])}\b(?:\.(?:start|end))?", "“" + " ".join(x["text"].split()[:5]).rstrip(".,!?") + "”", note)
+        return note
 
     def picture(self, name: str, at: float | None) -> Path | None:
         """A small frame of the film at this second, kept so it is cut only once."""
@@ -404,7 +432,7 @@ class Room:
                 self.heard = ""
             self.tell("state")
             self.tell("live")
-            status, message, detail = "done", "", ""
+            status, message, detail, fix = "done", "", "", ""
             try:
                 if self.renew or (self.session and self.session_film != job["film"]):
                     self.drop_session()
@@ -425,19 +453,17 @@ class Room:
                     if job["kind"] == "make":
                         self.drop_session()
                 else:
-                    status, message = "failed", str(e).strip()[:900] or type(e).__name__
-                    if isinstance(e, (produce.RenderError, screenplay.ScreenplayError)):  # written for the director, not for a person
-                        detail, message = message, "A shot would not play, and the director could not mend it. Carry on to let it try again, perhaps with a stronger model."
+                    status, (message, detail, fix) = "failed", plainly(e)
                 if isinstance(e, AgentError):
                     self.drop_session()
             film = self.live["film"]
             if status == "stopped":
                 self.said(film, "note", "Stopped. Everything made so far is kept.")
             elif status == "failed":
-                self.said(film, "problem", message, detail=detail)
+                self.said(film, "problem", message, detail=detail, fix=fix)
             with self.lock:
                 took = time.time() - self.live["began"]
-                self.last = {"id": job["id"], "kind": job["kind"], "film": film, "text": job["text"], "status": status, "message": message, "took": round(took), "draft": job.get("draft", False), "before": self.live["progress"] and [s["label"] for s in self.live["progress"]["steps"] if s["state"] == "now"]}
+                self.last = {"id": job["id"], "kind": job["kind"], "film": film, "text": job["text"], "status": status, "message": message, "detail": detail, "fix": fix, "took": round(took), "draft": job.get("draft", False), "before": self.live["progress"] and [s["label"] for s in self.live["progress"]["steps"] if s["state"] == "now"]}
                 self.live, self.agent = None, None
             if film and job["kind"] in ("talk", "line", "undo") and status != "stopped":
                 self.follow(film)
@@ -556,6 +582,7 @@ class Room:
     # ---------------------------------------------------------- what the work tells us
 
     def note(self, text: str, detail: str = "", tool: bool = False, bad: bool = False) -> None:
+        text = text[:1].upper() + text[1:]
         with self.lock:
             if self.live and text:
                 feed = self.live["feed"]

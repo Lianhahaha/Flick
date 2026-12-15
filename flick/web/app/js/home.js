@@ -1,5 +1,5 @@
 // The first screen: a box to type an idea into, with Pip standing on it.
-import { h, $, store, icon, field, popover, segments, tap, redraw, poster, picture, clock, act, sentence, time } from './base.js';
+import { h, $, store, icon, fold, field, popover, segments, tap, redraw, poster, picture, clock, act, sentence, time } from './base.js';
 import { Pip } from './pip.js';
 import { IDEAS } from './ideas.js';
 import { picker, brain } from './picker.js';
@@ -9,6 +9,9 @@ const seconds = () => store.state.options.seconds || kind().seconds;
 const label = (list, id) => store.choices[list].find(x => x.id === id)?.label;
 const set = change => { Object.assign(store.state.options, change); tap('options', change); };
 let draft = sessionStorage.draft || '', deal = Math.floor(Math.random() * 100);
+let trouble = null;
+/** Why the last film did not start. It stays under the box until something else is typed. */
+export const setTrouble = x => { trouble = x; };
 export const setDraft = text => { draft = sessionStorage.draft = text; };
 
 export function lengthField(after = () => {}) {
@@ -27,7 +30,7 @@ export default function home(main) {
   };
   const say = (text, link) => { note.hidden = false; note.replaceChildren(h('span', text), link || ''); };
   const box = field({ id: 'idea', placeholder: 'An idea, a feeling, or a whole scene', value: draft, 'aria-label': 'What is the next film about?', maxLength: 6000 }, go);
-  box.addEventListener('input', () => { setDraft(box.value); note.hidden = true; pip.play('write'); clearTimeout(rest); rest = setTimeout(() => pip.play('idle'), 2200); });
+  box.addEventListener('input', () => { setDraft(box.value); note.hidden = true; trouble = null; pip.play('type'); clearTimeout(rest); rest = setTimeout(() => pip.play('idle'), 2200); });
   const button = h('button.main', { onclick: go }, 'Make film');
   const chip = name => h('button.chip', { 'data-chip': name }, h('span'), icon('down', 16));
   const what = chip('what'), shape = chip('shape'), style = chip('style'), model = chip('model');
@@ -50,6 +53,11 @@ export default function home(main) {
     });
   }
   main.replaceChildren(h('div.home', h('h1', 'What is the next film about?'), h('div.stand', pip.el, h('div.composer', box, row)), note, ideas, films));
+  if (trouble) {
+    pip.play('sorry');
+    say(trouble.message, trouble.fix === 'accounts' ? h('a.pill', { href: '#/settings/accounts' }, 'Open accounts') : trouble.fix === 'model' ? h('a.pill', { href: '#/settings/model' }, 'Choose another model') : h('button.pill', { onclick: go }, 'Try again'));
+    if (trouble.detail) note.append(fold('What went wrong', h('p', trouble.detail)));
+  }
   if (matchMedia('(pointer: fine)').matches) box.focus({ preventScroll: true });
 
   return {

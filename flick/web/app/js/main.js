@@ -1,7 +1,7 @@
 // Puts the screens together: which one is open, the rail of films, and what happens when a piece of work ends.
 import { h, $, ask, store, listen, connect, redraw, icon, toast, sentence, clock, poster, bar, popover, time } from './base.js';
 import { Pip } from './pip.js';
-import home, { setDraft } from './home.js';
+import home, { setDraft, setTrouble } from './home.js';
 import making, { headline } from './making.js';
 import film from './film.js';
 import settings from './settings.js';
@@ -61,9 +61,9 @@ export function chime() {
 function finish(last) {
   const { prefs, films } = store.state, title = films.find(f => f.name === last.film)?.title, watching = open === `film/${last.film}`;
   if (last.kind === 'make' && !last.film && last.status !== 'done') {
-    setDraft(last.text); if (open === 'making/' || open === 'home/') { open = ''; location.hash = '#/'; go(); }
+    setDraft(last.text); setTrouble(last.status === 'failed' ? last : null); if (open === 'making/' || open === 'home/') { open = ''; location.hash = '#/'; go(); }
     if (last.status === 'stopped') return toast('Stopped. Your idea is back in the box.');
-    return toast(sentence(last.message), { bad: true, seconds: 15, action: { label: 'Open accounts', go: () => { location.hash = '#/settings/accounts'; } } });
+    return open === 'home/' || toast(sentence(last.message), { bad: true, seconds: 15, action: { label: 'See why', go: () => { location.hash = '#/'; } } });
   }
   const here = watching || (last.kind === 'make' && open === 'making/');
   if (last.kind === 'make') location.hash = open === 'making/' ? `#/film/${last.film}` : location.hash;

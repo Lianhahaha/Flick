@@ -285,7 +285,7 @@ enough to read on a phone? Do faces and bodies change with the feeling? Is anyth
 too dark? Is there one image you would remember tomorrow? Would you stop scrolling on the first frame?
 
 Score it honestly from 1 to 10; 8 means you would post it. Then fix what is weakest. Return JSON:
-{{"scores": {{"hook": n, "clarity": n, "acting": n, "craft": n, "memorable": n}}, "fixes": ["12.4s: what was wrong"], "cast": {{...}}, "sets": {{...}}, "shots": {{...}}}}
+{{"scores": {{"hook": n, "clarity": n, "acting": n, "craft": n, "memorable": n}}, "fixes": ["12.4s: what was wrong and what you did, in plain words for somebody watching: no ids, no camera numbers"], "cast": {{...}}, "sets": {{...}}, "shots": {{...}}}}
 Include only the entries you change, each one complete, because it replaces the old entry whole. Leave out what is already good.{' This is the last look before the final render: fix only what is clearly wrong, and risk nothing.' if last else ''}""", pages)
     scores = {k: v for k, v in (verdict.get("scores") or {}).items() if isinstance(v, (int, float))}
     (film / "build" / "review.json").write_text(json.dumps({"scores": scores, "fixes": verdict.get("fixes") or []}, indent=1), encoding="utf-8")
