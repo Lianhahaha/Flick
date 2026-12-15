@@ -11,6 +11,7 @@ import hmac
 import http.client
 import json
 import mimetypes
+import os
 import re
 import secrets
 import threading
@@ -44,6 +45,7 @@ class Hub:
 
 class Studio(ThreadingHTTPServer):
     daemon_threads = True
+    allow_reuse_address = os.name != "nt"  # on Windows, reuse lets two programs hold one port at once
 
     def __init__(self, port: int = 0):
         self.hub = Hub()

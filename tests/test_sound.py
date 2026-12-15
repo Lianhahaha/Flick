@@ -83,6 +83,7 @@ def test_tone_tells_feelings_apart():
 
 
 def test_a_nudge_moves_towards_the_feeling_and_stays_small():
+    pytest.importorskip("librosa")
     from flick.voice import nudge, voiceprint
     t = np.arange(SR * 2) / SR
     flat = (np.sin(2 * np.pi * 120 * t + 2 * np.sin(2 * np.pi * 3 * t)) * 0.4).astype(np.float32)
