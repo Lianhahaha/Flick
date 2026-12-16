@@ -34,7 +34,8 @@ typing the script, singing the voices, building the set, watching it back, paint
 - **Any agent, any model.** Claude Code, Codex or OpenCode, each with the models your account offers and how hard they think.
 - **Your account or your key.** Sign in from Settings, or paste an API key, and choose which one pays.
 
-It runs on your computer and only your computer can reach it. [More about it](docs/web.md).
+It runs on your computer and only your computer can reach it. The agent behind the chat has no files and no shell: it can change
+the film you are looking at and nothing else. [More about it](docs/web.md#what-the-agent-can-reach).
 
 ## The studio in a terminal
 
@@ -66,6 +67,8 @@ average, and the time left by 12 to 15% of the run, with little or no history to
 
 - **Story first.** A writer pitches, a separate critic chooses, and a linter enforces what keeps viewers: words within
   1.5 s, a planted turn, contrast between lines, silence around the big moment. [The writing guide](flick/guides/writing.md).
+- **People, not slogans.** Code, not a model's opinion, counts what makes a script sound written by a machine: chopped-up sentences,
+  "it's not X, it's Y", lines that nobody answers, characters who never speak. A draft that has too much of it goes back, whichever model wrote it.
 - **Acted, not read.** Fifteen emotions, each with its own reference performance in the character's voice. Every line is
   transcribed and scored for wrong words, flat pitch and croaking, and read again until a take is good. All voices are synthetic.
 - **The performance is the clock.** Picture, lip-sync, captions, music and effects are cut to the recorded voices, so
@@ -75,7 +78,8 @@ average, and the time left by 12 to 15% of the run, with little or no history to
   motion blur. `--look blocks3d` builds everything from square blocks, with drawn faces; `--look cel2d` gives flat colour and ink lines.
 - **A stage that is ready.** Actors, sets, props, lights, cameras and motion graphics exist already. The director gives orders to
   them in a short plan that is checked before a frame is drawn. [The blocking guide](flick/guides/blocking.md).
-- **It looks at its own work.** The director sees contact sheets of its film and corrects them before the final render.
+- **It looks at its own work.** The director sees contact sheets of its film and corrects them. A fresh viewer who has never read the script
+  says what they understood. Changes that leave more broken pictures than before are thrown away.
 
 ## Commands
 

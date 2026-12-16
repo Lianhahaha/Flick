@@ -50,6 +50,20 @@ Claude Code and OpenCode have been tested live. Codex follows its documentation,
 The studio listens on `127.0.0.1`, so other machines cannot open it. Other websites in your browser cannot use it either: it checks
 the address and origin of each request, and every change needs a token that only its own page has.
 
+## What the agent can reach
+
+Whatever is typed in the chat goes to a model, so the model is given nothing to misuse. This holds for Claude Code, Codex and OpenCode:
+
+- **No files, no shell.** The agent is handed the film as text and answers with text. It cannot read your project, your keys or your disk.
+  The writer of a factual film may search the web; a connector is there only if you switched it on.
+- **A change is data.** The agent proposes a change, and Flick checks it: only this film, only the fields a film has. Anything else is refused.
+- **Film code stays in the film.** A film's own `scene.js` is drawn in a browser that cannot reach the internet, other programs on your
+  computer, or files outside the film.
+- **Errors keep their paths.** File paths and stack traces go to the terminal, not to the page.
+
+A Codex version whose tools Flick cannot switch off is refused. Two limits to know: a model can still be talked into writing something
+silly in *this* film (Undo takes it back), and a connector you switch on can do whatever that connector can do.
+
 ## Pip
 
 Pip is made by Flick itself. `python flick/web/crew/make.py` renders the acts again from the little film in `flick/web/crew`:
