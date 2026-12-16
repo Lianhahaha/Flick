@@ -34,3 +34,15 @@ See [`third_party/`](third_party/) for the license texts we can redistribute.
 
 The voices in Flick's films are synthetic. No real person's voice is cloned. Flick does not add Resemble's
 PerTh audio watermark; say that a voice is AI-generated where a platform or law asks you to.
+
+### Ideas
+
+No code or text was copied from these; they were read while working on Flick's scripts and reviews.
+
+| Project | Licence | What it taught |
+|---|---|---|
+| [explainroo](https://github.com/vincentsch/explainroo) | MIT | Sentences long enough to be spoken |
+| [claude-shorts-skills](https://github.com/fahniazz/claude-shorts-skills) | MIT | A reviewer with fresh eyes |
+| [AI-Video-Factory](https://github.com/ersinkoc/AI-Video-Factory) | MIT | Machine checks before opinions |
+| [anti-slop](https://github.com/AgriciDaniel/anti-slop) | Apache-2.0 | Counting patterns instead of asking a model |
+| [flick (Creatorberry)](https://github.com/Creatorberry/flick) | MIT | Every line needs a picture that proves it. Not related to this project |

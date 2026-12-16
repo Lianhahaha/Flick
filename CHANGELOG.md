@@ -25,13 +25,30 @@ All notable changes to Flick are documented here. The format follows
 - Pip, who acts out what the agent is doing, rendered by Flick's own stage
 - A stage library of actors, sets, props, lights and motion graphics
 - The block world (`--look blocks3d`): square people, animals, robots and objects with drawn faces, a `town` set, and big one-word captions
+- Scripts are counted for what makes them sound machine-made, and go back to the writer whichever model wrote them
+- Every film says what the viewer does in it, where they are asked, and where it pays off
+- A fresh viewer who has not read the script says what they understood (`balanced` and `best`)
+- Warnings for a plan that cannot show what was meant: a brain cast as an animal, text on a bottle, somebody who is never in a shot
+- Clocks can be set to a time, and run to another
 - Every feeling has a measured tone (how high, how lively, how fast, next to the same voice talking calmly); the take closest to it is kept
 
 ### Changed
 
 - The director writes a checked plan instead of scene code, and voices are recorded while it works
 
+### Security
+
+- The agent behind the studio has no file, shell or server access any more. Before this, the film chat could read files anywhere on the
+  computer with Claude Code, and anywhere in the project with OpenCode, if somebody asked it to
+- A change to a film is data that is checked; it cannot name a file outside the film
+- Film code is rendered without a network
+- Errors shown in the browser no longer contain paths
+
 ### Fixed
+
+- Labels, cards and titles no longer lie on top of each other, and a source leaves the screen after three seconds
+- The camera follows a thing that is held; flashes of a cut under 0.7 s are left out; somebody who is moved stands up
+- The last check acts on anybody cut off, hidden or missing, not only on empty frames, and changes that made a film worse are not kept
 
 - Stopping a render stops it at once, closes its browser, and leaves the finished film as it was
 - A character with an unexpected `build` in the plan no longer breaks the scene
