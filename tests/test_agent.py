@@ -139,19 +139,86 @@ def test_a_saved_effort_belongs_to_the_saved_model():
     assert Agent("claude", "haiku").effort is None
 
 
-def command(agent, home=None, web=False):
-    s = llm.ClaudeSession.__new__(llm.ClaudeSession)
-    s.agent, s.home, s.web, s.system = agent, home, web, "x"
-    return s.command()
+def command(kind, agent, web=False):
+    s = kind.__new__(kind)
+    s.agent, s.web, s.system, s.id = agent, web, "x", None
+    return s.command() if kind is llm.ClaudeSession else s.command([])
 
 
-def test_claude_can_only_write_in_its_film(tmp_path):
-    cmd = command(Agent("claude", "opus", "low"), tmp_path)
-    assert cmd[cmd.index("--permission-mode") + 1] == "default"
-    allowed = cmd[cmd.index("--allowedTools") + 1].split(",")
-    assert "Write(/**)" in allowed and not {"Write", "Edit", "Bash"} & set(allowed)
-    thinking = command(Agent("claude"))
-    assert thinking[thinking.index("--tools") + 1] == "" and "--allowedTools" not in thinking
+def test_claude_has_no_files_and_no_shell():
+    cmd = command(llm.ClaudeSession, Agent("claude", "opus", "low"))
+    assert cmd[cmd.index("--tools") + 1] == "" and "--allowedTools" not in cmd and "--add-dir" not in cmd and "--strict-mcp-config" in cmd
+    facts = command(llm.ClaudeSession, Agent("claude", connectors=["My Notes"]), web=True)
+    assert facts[facts.index("--tools") + 1] == "WebSearch" and facts[facts.index("--allowedTools") + 1] == "WebSearch,mcp__My_Notes"
+
+
+def test_codex_has_its_hands_tied(monkeypatch):
+    monkeypatch.setattr(llm, "codex_hands", lambda: ("shell_tool", "unified_exec"))
+    cmd = command(llm.CodexSession, Agent("codex"))
+    assert {"features.shell_tool=false", "features.unified_exec=false", 'web_search="disabled"', "--ignore-user-config"} <= set(cmd)
+    assert cmd[cmd.index("--sandbox") + 1] == "read-only"
+
+
+def test_a_codex_that_cannot_be_tied_is_not_used(monkeypatch):
+    llm.codex_hands.cache_clear()
+    monkeypatch.setattr(llm.subprocess, "run", lambda *a, **k: type("Done", (), {"stdout": "apps stable true"}))
+    with pytest.raises(AgentError):
+        llm.codex_hands()
+
+
+def test_opencode_is_refused_everything_by_both_kinds_of_rules():
+    s = llm.OpenCodeSession.__new__(llm.OpenCodeSession)
+    s.agent, s.web = Agent("opencode", connectors=["notes"]), False
+    assert s.rules() == {"permission": {"*": "deny"}, "permissions": [{"action": "*", "resource": "*", "effect": "deny"}]}
+    s.web = True
+    assert [r["action"] for r in s.rules()["permissions"]] == ["*", "websearch", "notes_*"]
+
+
+# ---------------------------------------------------------------- changing a film by talking
+
+@pytest.fixture
+def film(tmp_path, monkeypatch):
+    folder = tmp_path / "films" / "mine"
+    folder.mkdir(parents=True)
+    (folder / "screenplay.json").write_text(json.dumps(PLAY), encoding="utf-8")
+    (folder / "scene.js").write_text("const a = 1;", encoding="utf-8")
+    monkeypatch.setattr(director, "trouble", lambda film: "")
+    monkeypatch.setattr(director.produce, "perform", lambda *a, **k: None)
+    return folder
+
+
+def test_a_question_changes_nothing_and_a_change_is_not_shown(film):
+    line = next(x for _, x in screenplay.lines(PLAY))["id"]
+    agent = Scripted("Because it is night.", 'Softer now.\n```change\n{"lines": {"%s": {"text": "Hush, now, little one."}}, "edits": [{"file": "scene.js", "old": "a = 1", "new": "a = 2"}]}\n```' % line)
+    assert director.revise(agent, film, "why so dark?", **SAY) == ("Because it is night.", False)
+    assert director.revise(agent, film, "softer", **SAY) == ("Softer now.", True)
+    assert "Hush, now" in (film / "screenplay.json").read_text() and (film / "scene.js").read_text() == "const a = 2;"
+    assert "# The film" in agent.prompts[0] and "# The film" not in agent.prompts[1]
+
+
+@pytest.mark.parametrize("change", [
+    {"code": {"../../evil.js": "x"}}, {"code": {"/tmp/evil.js": "x"}}, {"code": {"screenplay.json": "{}"}}, {"code": {".env": "x"}}, {"code": {"opencode.json": "{}"}},
+    {"edits": [{"file": "../../../flick/llm.py", "old": "a", "new": "b"}]}, {"edits": [{"file": "scene.js", "old": "not there", "new": "b"}]},
+    {"run": "id"}, {"lines": {"nobody": {"text": "x"}}}, {"screenplay": {"title": "x"}}, ["x"],
+])
+def test_a_change_can_only_touch_its_own_film(film, change):
+    before = {p: p.read_bytes() for p in film.parent.parent.rglob("*") if p.is_file()}
+    with pytest.raises(ValueError):
+        director.apply_change(film, change)
+    assert {p: p.read_bytes() for p in film.parent.parent.rglob("*") if p.is_file()} == before
+
+
+def test_a_change_that_never_plays_leaves_the_film_as_it_was(film, monkeypatch):
+    monkeypatch.setattr(director, "trouble", lambda film: "it broke")
+    agent = Scripted(*['Done.\n```change\n{"code": {"scene.js": "broken"}}\n```'] * 3)
+    with pytest.raises(RuntimeError):
+        director.revise(agent, film, "break it", **SAY)
+    assert (film / "scene.js").read_text() == "const a = 1;" and "it broke" in agent.prompts[1]
+
+
+def test_the_block_is_hidden_while_it_is_being_written():
+    for part in ("Done.\n```", "Done.\n```cha", 'Done.\n```change\n{"li'):
+        assert director.without_change(part) == "Done."
 
 
 def test_the_stream_becomes_readable_events():
@@ -166,7 +233,7 @@ def test_stopping_reaches_open_sessions_and_local_work():
     class Fake(llm.Session):
         def interrupt(self):
             heard.append(1)
-    s = Fake(agent, None, None)
+    s = Fake(agent)
     agent.stop()
     assert heard == [1]
     with pytest.raises(AgentError):

@@ -336,6 +336,8 @@ class Room:
 
     def add(self, kind: str, film: str | None = None, text: str = "", **more) -> int:
         with self.ready:
+            if len(self.queue) >= 20:
+                raise Refused("twenty things are waiting already; let some of them finish first")
             self.count += 1
             self.queue.append({"id": self.count, "kind": kind, "film": film, "text": text, **more})
             self.ready.notify()
@@ -501,7 +503,7 @@ class Room:
     def do_talk(self, job: dict) -> str:
         film, first = self.folder(job["film"]), not self.session
         if first:
-            self.session, self.session_film = self.agent.session(film, director.DIRECTOR.split(" When asked")[0]), film.name
+            self.session, self.session_film = self.agent.session(director.TALKER), film.name
         told = self.session_film == film.name and getattr(self.session, "briefed", False)
         text = job["text"]
         if not told:
@@ -643,8 +645,8 @@ class Room:
                 self.heard += e.text
                 start = self.heard.lstrip()[:1]
                 if self.live["kind"] == "talk":
-                    self.live["doing"] = "Answering"
-                    self.live["reply"] = self.heard[-4000:]
+                    self.live["doing"] = "Making the change" if "```" in self.heard else "Answering"
+                    self.live["reply"] = director.without_change(self.heard)[-4000:]
                 elif start in ("{", "[", "`"):
                     writing = any(s["name"] == "write" and s["state"] == "now" for s in (self.live["progress"] or {}).get("steps", []))
                     self.live["doing"] = f"{'Writing' if writing else 'Planning'}, {len(self.heard) / 1000:.1f}k letters so far"

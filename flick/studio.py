@@ -81,7 +81,7 @@ class Screen:
                 self.typed += len(e.text)
                 self.line += e.text
                 # Plans are long JSON; show that they are being written, not all of it.
-                if not self.json and self.line.lstrip()[:1] in "{[" and self.line.strip():
+                if not self.json and self.line.strip() and (self.line.lstrip()[:1] in "{[" or self.line.lstrip().startswith("```ch")):
                     self.json = True
                 if self.json:
                     self.activity = f"Writing the plan, {self.typed / 1000:.1f}k characters"
@@ -185,7 +185,7 @@ class Studio:
     def talk(self, text: str) -> None:
         from flick import director
         if not self.session:
-            self.session = self.agent.session(self.film, director.DIRECTOR.split(" When asked")[0])
+            self.session = self.agent.session(director.TALKER)
         _, changed = director.revise(self.session, self.film, text, self.screen.log, first=not self.briefed)
         self.briefed = True
         if changed:

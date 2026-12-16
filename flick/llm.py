@@ -3,7 +3,13 @@
 Using their CLIs means Flick works on the user's own plan, or on a key they
 chose to add (see accounts.py). Everything streams: `on_event` hears each word, thought and file edit
 as it happens. A Session keeps one conversation open, so the second request
-does not have to read the project again.
+does not have to explain the film again.
+
+No agent gets its hands on this computer. A session has no files, no shell and no
+servers of its own: the film goes in as words, and what comes back is words that
+Flick checks before anything is written. The one tool there is, searching the web,
+is for writers of true stories. This has to hold for every backend, because whoever
+can type in the studio can ask the agent for anything.
 """
 
 from __future__ import annotations
@@ -18,6 +24,7 @@ import subprocess
 import threading
 import time
 from dataclasses import dataclass, field
+from functools import lru_cache
 from pathlib import Path
 
 from flick import accounts, settings
@@ -184,26 +191,26 @@ class Agent:
         return "/".join([self.backend, self.model or "default", self.effort or "default"])
 
     def ask(self, prompt: str, images=(), minutes: float = 15, web: bool = False) -> str:
-        """One question, one answer, no files."""
-        with self.session(None, web=web) as s:
+        """One question, one answer."""
+        with self.session(web=web) as s:
             return s.send(prompt, images, minutes)
 
     def ask_json(self, prompt: str, images=(), minutes: float = 15, web: bool = False):
-        with self.session(None, web=web) as s:
+        with self.session(web=web) as s:
             reply = s.send(prompt + "\n\nReply with the JSON only, no commentary.", images, minutes)
             try:
                 return parse_json(reply)
             except ValueError as e:
                 return parse_json(s.send(f"That is not valid JSON ({e}). Send the complete corrected JSON and nothing else.", (), minutes))
 
-    def session(self, home: Path | None, system: str | None = None, web: bool = False) -> "Session":
-        """home: the one folder the agent may write in. None means it can only think and answer."""
-        return {"claude": ClaudeSession, "codex": CodexSession, "opencode": OpenCodeSession}[self.backend](self, home, system, web)
+    def session(self, system: str | None = None, web: bool = False) -> "Session":
+        """A conversation that can think and answer. web: it may search, and use the connectors that were switched on."""
+        return {"claude": ClaudeSession, "codex": CodexSession, "opencode": OpenCodeSession}[self.backend](self, system, web)
 
 
 class Session:
-    def __init__(self, agent: Agent, home: Path | None, system: str | None, web: bool = False):
-        self.agent, self.home, self.system, self.web = agent, home, system or QUIET, web
+    def __init__(self, agent: Agent, system: str | None = None, web: bool = False):
+        self.agent, self.system, self.web = agent, system or QUIET, web
         self.id: str | None = None
         self.stopped = False
         agent.halt()
@@ -263,25 +270,17 @@ class ClaudeSession(Session):
             cmd += ["--effort", a.effort]
         # The user's own hooks, plugins and servers would slow every call and could change the answer.
         # Connectors come from the account, so asking for one has to switch those back on.
-        if not (a.connectors and (self.home or self.web)):
+        if not (a.connectors and self.web):
             cmd += ["--strict-mcp-config", "--setting-sources", ""]
         cmd += ["--disable-slash-commands", "--system-prompt", self.system]
-        tools = ["Read", "Glob", "Grep", "Edit", "Write"] if self.home else []
-        allowed = ["Read", "Glob", "Grep", "Edit(/**)", "Write(/**)"] if self.home else []
+        # Searching settles most facts in seconds; opening pages one by one took longer than the rest of the script.
+        cmd += ["--tools", "WebSearch" if self.web else "", "--permission-mode", "default"]
         if self.web:
-            # Searching settles most facts in seconds; opening pages one by one took longer than the rest of the script.
-            tools += ["WebSearch"]
-            allowed += ["WebSearch"]
-        cmd += ["--tools", ",".join(tools)]
-        if self.home or self.web:
-            allowed += [f"mcp__{re.sub(r'[^A-Za-z0-9_-]', '_', c)}" for c in a.connectors]
-        if self.home:
-            # Not acceptEdits: that would also accept edits in the folders it may only read.
-            cmd += ["--permission-mode", "default", "--add-dir", str(ROOT / "flick"), "--add-dir", str(ROOT / "films")]
-        return cmd + (["--allowedTools", ",".join(allowed)] if allowed else [])
+            cmd += ["--allowedTools", ",".join(["WebSearch", *(f"mcp__{re.sub(r'[^A-Za-z0-9_-]', '_', c)}" for c in a.connectors)])]
+        return cmd
 
     def start(self) -> None:
-        self.p = subprocess.Popen(self.command(), stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, encoding="utf-8", cwd=self.home or settings_home(), env=accounts.env(self.agent.backend))
+        self.p = subprocess.Popen(self.command(), stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, encoding="utf-8", cwd=quiet_place(), env=accounts.env(self.agent.backend))
         self.lines, self.errors = reader(self.p)
 
     def close(self) -> None:
@@ -330,9 +329,9 @@ class ClaudeSession(Session):
                 self.tell(e.kind, e.text, **e.data)
 
 
-def settings_home() -> Path:
+def quiet_place(web: bool = False) -> Path:
     """An empty folder to think in, so no project files or instructions leak into the prompt."""
-    quiet = settings.HOME / "quiet"
+    quiet = settings.HOME / ("quiet-web" if web else "quiet")  # two, because OpenCode reads its rules from the folder
     quiet.mkdir(parents=True, exist_ok=True)
     return quiet
 
@@ -399,7 +398,7 @@ class OneShotSession(Session):
         self.agent.halt()
         first, self.stopped, said, self.failed = self.id is None, False, [], ""
         name = BACKENDS[self.agent.backend]
-        self.p = subprocess.Popen(self.command([str(Path(i).resolve()) for i in images]), stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, encoding="utf-8", cwd=self.home or settings_home(), env=accounts.env(self.agent.backend))
+        self.p = subprocess.Popen(self.command([str(Path(i).resolve()) for i in images]), stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, encoding="utf-8", cwd=quiet_place(self.web), env=accounts.env(self.agent.backend))
         lines, errors = reader(self.p)
         self.p.stdin.write((self.system + "\n\n" if first else "") + prompt)
         self.p.stdin.close()
@@ -430,15 +429,33 @@ class OneShotSession(Session):
         return said[-1] if said else ""
 
 
+# Codex runs commands even in its read-only sandbox, and that can read the whole disk. These are what let it act.
+HANDS = ("shell_tool", "unified_exec", "multi_agent", "goals", "view_image", "image_generation", "apps", "plugins", "browser_use", "computer_use", "sleep_tool")
+
+
+@lru_cache(maxsize=1)
+def codex_hands() -> tuple[str, ...]:
+    """The ones this version knows: it refuses to start when told to switch off something it has never heard of."""
+    listed = subprocess.run(["codex", "features", "list"], capture_output=True, text=True, cwd=ROOT, timeout=30).stdout
+    known = {line.split()[0] for line in listed.splitlines() if line.split()}
+    if "shell_tool" not in known:
+        raise AgentError("this version of Codex cannot be kept away from your files; update it with `npm install -g @openai/codex`")
+    return tuple(h for h in HANDS if h in known)
+
+
 class CodexSession(OneShotSession):
-    """Codex in its own sandbox: it can read, but write only in the film's folder."""
+    """Codex with its hands tied: no shell, no files, no servers."""
 
     def command(self, images) -> list[str]:
         a = self.agent
-        cmd = ["codex", "exec", "--json", "--skip-git-repo-check", "--sandbox", "workspace-write" if self.home else "read-only"]
+        cmd = ["codex", "exec", "--json", "--skip-git-repo-check", "--sandbox", "read-only"]
+        for hand in codex_hands():
+            cmd += ["-c", f"features.{hand}=false"]
+        if not (a.connectors and self.web):
+            cmd += ["--ignore-user-config"]  # that is where its MCP servers are
         cmd += ["--model", a.model] if a.model else []
         cmd += ["-c", f'model_reasoning_effort="{a.effort}"'] if a.effort else []
-        cmd += ["-c", 'web_search="live"'] if self.web else []
+        cmd += ["-c", f'web_search="{"live" if self.web else "disabled"}"']
         if self.id:
             cmd += ["resume", self.id]
         for i in images:
@@ -471,18 +488,15 @@ class CodexSession(OneShotSession):
 
 
 class OpenCodeSession(OneShotSession):
-    """OpenCode takes permissions from a file beside the work, so one is there while the session is open."""
+    """OpenCode takes its permissions from a file in the folder it starts in. Everything is refused, then the few exceptions."""
 
-    RULES = {"permission": {"edit": {"*": "allow", "../*": "deny", "/*": "deny"}, "bash": "deny", "external_directory": "deny"}}
+    def rules(self) -> dict:
+        may = ["websearch", *(re.sub(r"[^A-Za-z0-9_-]", "_", c) + "_*" for c in self.agent.connectors)] if self.web else []
+        return {"permission": {"*": "deny", **{x: "allow" for x in may}},  # version 1
+                "permissions": [{"action": "*", "resource": "*", "effect": "deny"}, *({"action": x, "resource": "*", "effect": "allow"} for x in may)]}
 
     def start(self) -> None:
-        self.rules = (self.home or settings_home()) / "opencode.json"
-        self.rules.write_text(json.dumps(self.RULES if self.home else {"permission": {"edit": "deny", "bash": "deny", "external_directory": "deny"}}), encoding="utf-8")
-
-    def close(self) -> None:
-        super().close()
-        if self.home:
-            self.rules.unlink(missing_ok=True)
+        (quiet_place(self.web) / "opencode.json").write_text(json.dumps(self.rules()), encoding="utf-8")
 
     def command(self, images) -> list[str]:
         a = self.agent
