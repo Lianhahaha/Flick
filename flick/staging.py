@@ -145,6 +145,39 @@ def validate(plan: dict, play: dict) -> list[Note]:
     return out
 
 
+SHAPES = "brain|heart|coin|germ|cell|phone|cup|book|star|cloud|egg|drop"
+WRITTEN_ON = {"sign", "shop"}  # the props that show their text
+
+
+def lint(plan: dict, play: dict) -> list[Note]:
+    """What plays, but does not show what was meant. Goes to the director with the first frames."""
+    out: list[Note] = []
+
+    def warn(where, message):
+        out.append(Note("warn", where, message))
+
+    for who, c in (plan.get("cast") or {}).items():
+        role = str(((play.get("characters") or {}).get(who) or {}).get("role", ""))
+        is_a = re.match(rf"\W*(?:an?|the)\s+(?:[\w-]+,?\s+){{0,4}}?({SHAPES})\b", role, re.I)
+        if is_a and isinstance(c, dict) and c.get("kind") != "thing":
+            warn(f"cast.{who}", f"the script says a {is_a[1].lower()}, but this is a {c.get('kind')}; use kind \"thing\" with shape \"{is_a[1].lower()}\"")
+        if not any(who in (s.get("actors") or {}) for s in plan.get("shots", {}).values() if isinstance(s, dict)):
+            warn(f"cast.{who}", "is never in a shot")
+    for name, s in (plan.get("sets") or {}).items():
+        for p in items(s.get("props")):
+            if p.get("text") and p.get("kind") not in WRITTEN_ON:
+                warn(f"sets.{name}.{p.get('id')}", f"a {p.get('kind')} cannot show the text \"{p['text']}\"; put it on a sign, or use a label graphic")
+            if p.get("kind") == "sign" and s.get("kind") == "studio" and len(items(p.get("at"))) == 3 and p["at"][1] > 0.6:
+                warn(f"sets.{name}.{p.get('id')}", "a sign in mid-air in an empty studio; stand it on the floor, or use a title graphic")
+    for sid, shot in (plan.get("shots") or {}).items():
+        if not isinstance(shot, dict):
+            continue
+        big = [g for g in items(shot.get("graphics")) if g.get("kind") in ("title", "number", "list", "bars", "line", "versus")]
+        if len(big) > 2:
+            warn(sid, f"{len(big)} big graphics in one shot; one idea, one graphic")
+    return out
+
+
 def merge(plan: dict, change: dict) -> dict:
     """Take a partial plan from the director. Named entries are replaced whole; null removes one."""
     out = {**plan}

@@ -289,3 +289,26 @@ def test_a_bare_wall_is_noticed(tmp_path):
     ImageDraw.Draw(wall).ellipse((90, 120, 270, 300), (240, 200, 180))
     wall.save(tmp_path / "b.jpg")
     assert director.is_empty(tmp_path / "a.jpg") and not director.is_empty(tmp_path / "b.jpg")
+
+
+# ---------------------------------------------------------------- whichever model it is
+
+def test_a_plan_that_cannot_show_what_was_meant_is_noticed():
+    play = {"characters": {"tick": {"role": "A soft plum brain with huge eyes"}, "tess": {"role": "A dry host who narrates the brain"}}}
+    plan = {"cast": {"tick": {"kind": "creature"}, "tess": {"kind": "person"}}, "shots": {"s": {"actors": {"tick": {}}}},
+            "sets": {"x": {"kind": "studio", "props": [{"id": "jar", "kind": "bottle", "text": "TICKS", "at": [0, 0]}, {"id": "ok", "kind": "sign", "text": "HI", "at": [0, 0]}]}}}
+    said = [str(n) for n in staging.lint(plan, play)]
+    assert len(said) == 3 and "cast.tick" in said[0] and 'shape "brain"' in said[0] and "cast.tess: is never in a shot" in said[1] and "jar" in said[2]
+
+
+def test_only_what_a_viewer_would_call_broken_is_serious():
+    faults = "s1 at 1.0s: tick's head is cut off by the top edge\ns1 at 2.0s: tess stands inside table\ns2 at 3.0s: " + director.EMPTY
+    assert len(director.serious(faults)) == 2
+
+
+def test_a_second_opinion_is_a_help_and_not_a_need(tmp_path, monkeypatch):
+    monkeypatch.setattr(director, "clock_of", lambda film: {"lines": [{"start": 0, "speaker": "a", "text": "Hi there, you."}]})
+    agent = Scripted({"story": "A cat lies.", "left": "4s", "why": "nothing moves", "problems": ["2s: an empty wall"]}, "no idea")
+    agent.stopped = False
+    assert "- 2s: an empty wall" in director.stranger(agent, tmp_path, [], **SAY)
+    assert director.stranger(agent, tmp_path, [], **SAY) == ""

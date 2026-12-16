@@ -29,6 +29,7 @@ from flick.progress import Heartbeat, Progress, Step
 GUIDES = Path(__file__).resolve().parent / "guides"
 PASS = 8  # out of 10
 EMPTY = "there is nothing to see in this frame; point the camera at somebody or something"
+SERIOUS = re.compile(rf"{re.escape(EMPTY)}|not shown|not visible|out of frame|cut off| hides ")  # what a viewer would call broken
 DIRECTOR = "You direct animated shorts in a studio with a ready-made stage. You are fast, specific and hard to please. When asked for JSON, reply with the JSON and nothing else."
 
 
@@ -37,11 +38,12 @@ class Pace:
     looks: int        # times the director sees the film and corrects it
     edit: bool        # an editor who did not write the script reads it
     drafts: int       # times the script may go back to its writer for not sounding like people
+    stranger: bool    # somebody who has not read the script says what they understood
     patient: bool     # always record every take and choose
     effort: str       # how hard the model thinks, when the user has not said
 
 
-PACES = {"fast": Pace(1, False, 1, False, "low"), "balanced": Pace(2, True, 2, False, "medium"), "best": Pace(4, True, 3, True, "high")}
+PACES = {"fast": Pace(1, False, 1, False, False, "low"), "balanced": Pace(2, True, 2, True, False, "medium"), "best": Pace(4, True, 3, True, True, "high")}
 ENOUGH = 1  # notes a script may still have when it goes to the editor
 
 
@@ -324,13 +326,47 @@ def contact_sheets(film: Path, tick=None) -> tuple[list[Path], str]:
     return pages, "\n".join(f"{shot} at {', '.join(at)}: {note}" for (shot, note), at in seen.items())
 
 
-def look(s: Session, film: Path, pages: list[Path], faults: str, last: bool, log=print) -> dict:
+def serious(faults: str) -> list[str]:
+    return [x for x in faults.splitlines() if SERIOUS.search(x)]
+
+
+def stranger(agent: Agent, film: Path, pages: list[Path], log=print) -> str:
+    """Whoever staged a film sees what they meant. Somebody new sees what is there, so this is always a new conversation."""
+    said = "\n".join(f"{x['start']:.1f}s {x['speaker']}: {x['text']}" for x in clock_of(film)["lines"])
+    try:
+        seen = agent.ask_json(f"""You are scrolling on your phone and this short film comes up. You know nothing about it. Here it is as frames in time order, with the time on each, and
+what is heard:
+
+{said}
+
+Answer from what is in the frames, not from what the makers probably meant. Return JSON:
+{{"story": "what happens, in two sentences, as you would tell a friend", "left": "<the second you would have scrolled on, or null>", "why": "...",
+"problems": ["12.4s: what looks wrong, confusing or boring"]}}
+At most six problems, the worst first. Look for: a frame with nobody in it, a thing you cannot recognise, words that do not match the picture, somebody cut off or hidden,
+two things on top of each other, a face that does not fit the line.""", pages)
+    except (AgentError, ValueError) as e:
+        if agent.stopped:
+            raise
+        log(f"  no second opinion this time ({str(e)[:80]})")
+        return ""
+    if not isinstance(seen, dict):
+        return ""
+    problems = [str(x) for x in seen.get("problems") or []][:6]
+    log(f"  somebody new watched it: {len(problems)} problems")
+    return f"Somebody who had never seen it says it is about this: {seen.get('story')}\nThey would have left at: {seen.get('left')} ({seen.get('why')})\n" + "\n".join(f"- {p}" for p in problems)
+
+
+def look(s: Session, film: Path, pages: list[Path], faults: str, last: bool, log=print, opinion: str = "") -> dict:
     """The director sees the film and corrects it."""
+    if opinion:
+        opinion = f"\n{opinion}\nIf that is not the story you meant to tell, the pictures are at fault, not the viewer.\n"
+    plain = "\n".join(map(str, staging.lint(plan_of(film), play_of(film)))) if not last else ""
     verdict = answer(s, f"""Here is the film so far: {len(pages)} contact sheets in time order, left to right, with the time on each frame.
 
 The stage noticed:
 {faults or '(nothing)'}
-
+{plain}
+{opinion}
 Look at every frame as a stranger who does not know the story. With the sound off, can you follow it? Is each frame about one thing, big
 enough to read on a phone? Do faces and bodies change with the feeling? Is anything clipping, floating, cropped, hidden, empty or
 too dark? Is there one image you would remember tomorrow? Would you stop scrolling on the first frame?
@@ -469,10 +505,11 @@ def make(brief: str, options: dict, agent: Agent | None = None, log=print, show=
                 if final:
                     voices.result()  # the last look is at the real timing
                 pages, faults = step(f"stills{n}", lambda: try_stage(session, film, tick(f"stills{n}"), log, safe))
-                safe = snapshot(film)
+                safe, flaws = snapshot(film), len(serious(faults))
 
                 def see():
-                    verdict = look(session, film, pages, faults, final, log)
+                    opinion = stranger(agent, film, pages, log) if pace.stranger and not final else ""
+                    verdict = look(session, film, pages, faults, final, log, opinion)
                     if any(verdict.get(k) for k in ("cast", "sets", "shots", "scene.js", "accent")):
                         save_plan(film, verdict)
                         settle(session, film, log)
@@ -487,14 +524,16 @@ def make(brief: str, options: dict, agent: Agent | None = None, log=print, show=
             voices.result()
 
             def check():
-                """Nobody has seen the last changes yet. Only what is plainly broken goes back."""
-                for _ in range(2):
-                    faults = try_stage(session, film, tick("check"), log, safe)[1]
-                    if EMPTY not in faults:
+                """Nobody has seen the last changes yet. What is plainly broken goes back, and changes that made the film worse are not used."""
+                for n in range(3):
+                    bad = serious(try_stage(session, film, tick("check"), log, safe)[1])
+                    if not bad or (n == 2 and len(bad) <= flaws):
                         return
-                    log("  the last changes left an empty frame; sending it back")
-                    bad = "\n".join(x for x in faults.splitlines() if EMPTY in x)
-                    save_plan(film, answer(session, f"Your last changes left this:\n{bad}\n\nReturn JSON with only the corrected shots."))
+                    if n == 2:
+                        log(f"  the last changes left {len(bad)} broken pictures where there were {flaws}; keeping the version before them")
+                        return restore(film, safe)
+                    log(f"  the last changes left {len(bad)} broken pictures; sending them back")
+                    save_plan(film, answer(session, "Your last changes left this:\n" + "\n".join(bad) + "\n\nReturn JSON with only the corrected shots."))
                     settle(session, film, log)
             if snapshot(film) == safe:
                 progress.skip("check")
