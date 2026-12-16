@@ -220,7 +220,7 @@ class Page(BaseHTTPRequestHandler):
         except ConnectionError:
             raise
         except Exception as e:
-            self.fail(500, f"{type(e).__name__}: {str(e)[:300]}")
+            self.broke(e)
 
     do_HEAD = do_GET
 
@@ -246,9 +246,14 @@ class Page(BaseHTTPRequestHandler):
         except ConnectionError:
             raise
         except Exception as e:
-            self.fail(500, f"{type(e).__name__}: {str(e)[:300]}")
+            self.broke(e)
 
     # ---------------------------------------------------------- answers
+
+    def broke(self, e: Exception) -> None:
+        """The page learns that something failed; the paths and names inside the message stay in the terminal."""
+        print(f"  {self.command} {self.path.split('?')[0]}: {type(e).__name__}: {str(e)[:600]}", flush=True)
+        self.fail(500, "Something in Flick went wrong. The terminal it runs in says what.")
 
     def head(self, status: int, kind: str, length: int | None, **more) -> None:
         self.send_response(status)
