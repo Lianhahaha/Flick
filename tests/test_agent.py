@@ -54,7 +54,8 @@ def test_a_fast_film_is_written_in_one_call(monkeypatch):
     assert len(agent.prompts) == 1
 
 
-def test_broken_drafts_go_back_to_the_writer():
+def test_broken_drafts_go_back_to_the_writer(monkeypatch):
+    monkeypatch.setattr(screenplay, "lint", lambda play: [])
     broken = copy(PLAY)
     broken["shots"][0]["beats"][2]["line"]["speaker"] = "ghost"
     agent = Scripted(broken, PLAY, {"score": 9})
@@ -67,6 +68,29 @@ def test_the_editor_changes_lines_but_cannot_break_the_script():
     better = director.take_notes(PLAY, {"lines": {line["id"]: {"text": "Wait. Who turned that on?"}}}, **SAY)
     assert next(x for _, x in screenplay.lines(better))["text"] == "Wait. Who turned that on?"
     assert director.take_notes(PLAY, {"lines": {line["id"]: {"emotion": "no such feeling"}}}, **SAY) == PLAY
+
+
+def test_a_stiff_script_goes_back_and_the_better_draft_is_kept(monkeypatch):
+    faults = {"stiff": 5, "worse": 6, "alive": 1}
+    monkeypatch.setattr(screenplay, "lint", lambda play: [screenplay.Note("warn", "dialogue", "x")] * faults[play["title"]])
+    stiff, worse, alive = ({**copy(PLAY), "title": t} for t in ("stiff", "worse", "alive"))
+    agent = Scripted(stiff, worse, alive, {"score": 9})
+    assert director.write(agent, "b", OPTIONS, director.PACES["balanced"], **SAY)["title"] == "alive"
+    agent = Scripted(stiff, worse)
+    assert director.write(agent, "b", OPTIONS, director.PACES["fast"], **SAY)["title"] == "stiff"
+
+
+def test_one_bad_note_does_not_spoil_the_good_ones():
+    ids = [x["id"] for _, x in screenplay.lines(PLAY)]
+    new = director.take_notes(PLAY, {"lines": {ids[0]: {"text": "Somebody left that window open again, and it was not me."}, ids[1]: {"emotion": "no such feeling"}}}, **SAY)
+    said = {x["id"]: x for _, x in screenplay.lines(new)}
+    assert said[ids[0]]["text"].startswith("Somebody left") and said[ids[1]] == {x["id"]: x for _, x in screenplay.lines(PLAY)}[ids[1]]
+
+
+def test_the_editor_can_let_somebody_answer():
+    line = next(x for _, x in screenplay.lines(PLAY))
+    new = director.take_notes(PLAY, {"add": [{"after": line["id"], "line": {"id": "new1", "speaker": line["speaker"], "text": "I heard you the first time, and I still say no.", "emotion": "amused"}}]}, **SAY)
+    assert [x["id"] for _, x in screenplay.lines(new)][:2] == [line["id"], "new1"]
 
 
 def test_guides_have_no_leftover_placeholders():

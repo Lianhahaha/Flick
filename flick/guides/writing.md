@@ -20,15 +20,46 @@ that they want someone else to feel too.
 6. **Button.** One short beat after the emotion, lighter than it, that runs straight back into the first
    frame. People watch loops twice before they notice.
 
-## Dialogue
+## Talk like a person
 
-- Short. Most lines under 10 words, none over 22. One idea per breath.
-- Never a line of one word. The voice needs three words or more to carry a feeling: "Moss, is that you?", not "Moss?".
+Write for grown-ups. The most common failure is a script that sounds like a picture book: clipped little statements, one after
+another, each the same size. "It's three. You check. It's three-oh-two. Nothing happens." Nobody talks like that.
+
+- **Let sentences run.** Most are 8 to 18 words, with a "because", a "so", a "which is why" or an "until" inside them, so that one thought
+  leads to the next. No line over 24 words. A sentence of four words or fewer is a punch: one in four at most, and never two in a row.
+- **Somebody is in the middle of something.** Start inside a situation that is already going wrong, not with a statement about a topic. The
+  information comes out because someone needs it, denies it, or is caught by it.
+- **Two people want different things.** If there are two characters, they answer each other: interrupt, dodge, accuse, bargain, change the
+  subject. A question is answered with something other than the answer. No character says more than three quarters of the words. One who
+  only stands there is cut, or gets a line.
+- **Every line does something to somebody**: it teases, hides, pushes, gives in. If a line only informs, give it to the character who would
+  least want to admit it.
 - Characters talk around what they feel. "And then I fix her blanket" beats "I love her".
-- Be specific. A red thread bracelet, not "a keepsake". Sixteen, not "older".
+- Be specific. A red thread bracelet, not "a keepsake". Sixteen, not "older". The name of the street.
+- Say each idea once. The next line adds a fact, a reason or a reaction; it does not say the last one again in other words.
+- Never a line of one word. The voice needs three words or more to carry a feeling: "Moss, is that you?", not "Moss?".
 - Cut any line the picture already says. If the action shows him waiting, do not narrate that he waits.
-- Banned: "in a world", "little did they know", "once upon a time", morals spoken aloud, and any line a
-  greeting card could use.
+- Banned, because every machine writes them: "It isn't X. It's Y." in all its forms, a question answered at once ("The result? Chaos."), three
+  short things in a row, "here's the thing", "that's it", "imagine", "in a world", "little did they know", "once upon a time", morals
+  spoken aloud, endings that sum up, and any line a greeting card could use.
+
+The same moment twice, to show the difference. Do not reuse it:
+
+  Weak: "Your phone isn't ringing. You just feel it. That's your brain. It's guessing."
+  Alive: A: "You've patted that pocket four times since we sat down, and your phone is on the table in front of you."
+         B: "It buzzed, though, I swear I felt it buzz against my leg."
+         A: "You felt your jeans. I've been telling you it's the phone because last time I missed one, you sulked for a week."
+
+## Put the viewer in it
+
+A viewer who is doing something does not leave. Once in the film, early, give them one thing to do or decide, and pay it off later:
+
+- a test on their own body, now: "Put your tongue on the roof of your mouth and try to say your name."
+- a bet: "One of these three is lying to you. Pick, and I'll tell you at the end."
+- a secret: they see what a character does not, and have to watch them walk into it.
+
+It has to work for someone lying in bed with a phone in one hand. Never "comment below", never "can you guess?" with nothing to guess from.
+In a story without a narrator use the secret, and let nobody talk to the camera. Say which lines do it in the JSON, as "viewer".
 
 ## Performance
 
@@ -53,7 +84,8 @@ numbers, charts, lists and labels. Stories that use these are finished in minute
 Return one JSON object. Shots hold beats in playing order. Never write times except in `hold`.
 
 {
-  "title": "...", "logline": "one sentence with the want and the irony", "turn": "what changes, and where it was planted", "format": "<format>",
+  "title": "...", "logline": "one sentence with the want and the irony", "turn": "what changes, and where it was planted",
+  "viewer": { "does": "what they do, bet on or know", "asked": "<line or mark id>", "paid": "<a later line or mark id>" }, "format": "<format>",
   "aspect": "9:16", "fps": 24, "look": "<look>", "key": "D",
   "characters": { "id": { "name": "...", "role": "who they are and what they hide",
       "voice": { "ref": "<installed voice>", "pitch": 0, "speed": 1.0 } } },

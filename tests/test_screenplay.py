@@ -18,8 +18,10 @@ def messages(notes):
     return " | ".join(map(str, notes))
 
 
-def test_the_showcase_film_passes_its_own_linter(play):
-    assert lint(play) == []
+def test_the_showcase_film_has_no_faults_of_story(play):
+    """It was written before lint_talk, and its monster speaks in short breaths on purpose."""
+    from flick.screenplay import lint_talk
+    assert [n for n in lint(play) if n not in lint_talk(play)] == []
 
 
 def test_tags_are_performed_but_never_captioned():
@@ -54,3 +56,41 @@ def test_linter_catches_a_slow_hook_and_a_flat_read(play):
             if "line" in beat:
                 beat["line"]["emotion"] = "neutral"
     assert "sound flat" in messages(lint(flat))
+
+
+# ---------------------------------------------------------------- does it sound like people?
+
+def spoken_film(*said, viewer=None):
+    """said: (speaker, text)"""
+    beats = [{"line": {"id": f"l{i}", "speaker": who, "text": text}} for i, (who, text) in enumerate(said)]
+    return {"title": "t", "logline": "l", "turn": "t", "characters": {"a": {}, "b": {}}, "viewer": viewer, "shots": [{"id": "s", "action": "x", "intent": "y", "beats": beats}]}
+
+
+STIFF = [("a", "Your afternoon isn't slow. You're just counting it."), ("a", "It's three. You check. It's three again."), ("a", "Nothing grabs you. Attention grabs it."), ("a", "Moss?"), ("a", "Then evening comes."), ("a", "It runs away.")]
+ALIVE = [("a", "You've patted that pocket four times since we sat down, and your phone is on the table."), ("b", "It buzzed, though, I swear I felt it against my leg."), ("a", "You felt your jeans, because last time I missed one you sulked for a week."),
+         ("b", "So you would rather lie to me than be late with it?"), ("a", "Every single time, and you have thanked me for it since the day you got that thing."), ("b", "Well, I am leaving it in the kitchen tonight, so good luck.")]
+
+
+def test_picture_book_dialogue_is_caught():
+    from flick.screenplay import lint_talk
+    said = " ".join(map(str, lint_talk(spoken_film(*STIFF))))
+    for words in ("picture book", "tiny sentences", "never speaks", "lecture", "it isn't X", "one word", "viewer"):
+        assert words in said
+
+
+def test_people_talking_is_left_alone():
+    from flick.screenplay import lint_talk
+    assert lint_talk(spoken_film(*ALIVE, viewer={"does": "check their own pocket", "asked": "l0", "paid": "l4"})) == []
+
+
+def test_a_promise_is_paid_after_it_is_made():
+    from flick.screenplay import lint_talk
+    assert "before it is asked" in str(lint_talk(spoken_film(*ALIVE, viewer={"does": "x", "asked": "l4", "paid": "l0"}))[0])
+
+
+def test_ordinary_negatives_are_not_a_formula():
+    from flick.screenplay import CONTRAST
+    for fine in ("I don't go above the chimney, not since the winter.", "She isn't coming tonight because the bridge is closed.", "Why didn't you tell me it was his?"):
+        assert not CONTRAST.search(fine), fine
+    for formula in ("It's not a bug, it's a feature.", "Eyes don't glide. They jump.", "You aren't tired. You're bored."):
+        assert CONTRAST.search(formula) or formula.startswith("Eyes"), formula

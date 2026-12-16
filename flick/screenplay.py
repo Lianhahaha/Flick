@@ -127,11 +127,95 @@ def validate(play: dict) -> list[Note]:
 
 FACTUAL = {"explainer", "facts", "myth", "lesson"}  # judged on being true and clear, not on a turn
 CLICHES = (
+    "here's the thing", "here's the kicker", "here's the catch", "here's the twist", "here's where it gets", "that's it.", "that's the whole", "picture this", "imagine ", "let's talk about", "game-changer", "changes everything",
+    "think again", "plot twist", "the truth is", "spoiler alert", "wait for it", "smash that", "comment below",
     "have you ever wondered", "did you know", "in this video", "let's find out", "buckle up", "mind-blowing",
     "in a world", "little did", "once upon a time", "journey of", "testament to",
     "tapestry", "unlock", "dive into", "the power of", "never give up",
     "believe in yourself", "anything is possible", "heart of gold",
 )
+
+
+# "It isn't slow. You're counting it." in its usual forms. Every model writes it, and readers know it by now.
+CONTRAST = re.compile(r"""\b(?:is|are|was|were|do|does|did)(?:n't|\ not)\b[^.!?]{1,45}[.;,!?—-]+\s*(?:it|he|she|they|you|that|this|we|i)(?:'s|'re|'m|\ is|\ are|\ was|\ were|\ just)\b
+    |\bnot\ (?:just|only|because)?\ ?[^.!?]{1,35}[.;,—-]+\s*(?:it's|it\ is|but|because)\b""", re.I | re.X)
+ANSWERED = re.compile(r"\b(?:the|my|your|and the)\s+\w+\?\s+\w", re.I)  # "The result? Chaos."
+
+
+def sentences(text: str) -> list[str]:
+    return [x for x in re.split(r"(?<=[.!?…])\s+", spoken(text)) if re.search(r"\w", x)]
+
+
+def talk(play: dict) -> dict:
+    """How the dialogue is built, counted. A model asked whether lines sound natural says yes; numbers do not flatter."""
+    said = [ln for _, ln in lines(play)]
+    long = [len(s.split()) for ln in said for s in sentences(ln["text"])]
+    share: dict[str, int] = {}
+    for ln in said:
+        share[ln["speaker"]] = share.get(ln["speaker"], 0) + len(spoken(ln["text"]).split())
+    total = max(1, sum(share.values()))
+    runs = best = 0
+    for n in long:
+        runs = runs + 1 if n <= 4 else 0
+        best = max(best, runs)
+    return {"words": total, "mean": total / max(1, len(long)), "short": sum(n <= 4 for n in long) / max(1, len(long)), "run": best, "share": {k: v / total for k, v in share.items()},
+            "turns": sum(a["speaker"] != b["speaker"] for a, b in zip(said, said[1:]))}
+
+
+def lint_talk(play: dict) -> list[Note]:
+    """The ways a script stops sounding like people."""
+    out: list[Note] = []
+
+    def warn(where, msg):
+        out.append(Note("warn", where, msg))
+
+    said = [ln for _, ln in lines(play)]
+    t = talk(play)
+    if len(said) >= 5:
+        if t["mean"] < 7:
+            warn("dialogue", f"sentences average {t['mean']:.1f} words, which sounds like a picture book; join thoughts with because, so, until, which, and aim for 8 to 14")
+        if t["short"] > 0.35:
+            warn("dialogue", f"{t['short']:.0%} of the sentences have four words or fewer; one in four is plenty")
+        if t["run"] >= 3:
+            warn("dialogue", f"{t['run']} tiny sentences in a row; make one sentence of them")
+    if len(said) >= 6 and len(play["characters"]) > 1:
+        for who in play["characters"]:
+            if who not in t["share"]:
+                warn(f"characters.{who}", "never speaks; give them something they want to say, or take them out")
+        top = max(t["share"], key=t["share"].get)
+        if t["share"][top] > 0.8:
+            warn("dialogue", f"{top} says {t['share'][top]:.0%} of the words; it is a lecture until somebody argues back")
+        elif t["turns"] < 3:
+            warn("dialogue", "the characters hardly answer each other; let them interrupt, dodge and push back")
+    before = ""
+    for ln in said:
+        text = spoken(ln["text"])
+        if len(text.split()) == 1:
+            warn(ln["id"], "one word is too little for a voice to act; give it three or more")
+        if CONTRAST.search(text):
+            warn(ln["id"], "the 'it isn't X, it's Y' formula; say what it is, with a detail nobody expects")
+        if ANSWERED.search(text):
+            warn(ln["id"], "a question answered at once; let somebody else answer, or make it a statement")
+        new, old = content(text), content(before)
+        if len(new) >= 3 and len(new & old) >= max(3, 0.7 * len(new)):
+            warn(ln["id"], "says the line before it again in other words; add something new or cut it")
+        before = text
+    order = {x: i for i, x in enumerate(b.get("mark") or b["line"]["id"] for s in play["shots"] for b in s["beats"] if "mark" in b or "line" in b)}
+    v = play.get("viewer")
+    if not isinstance(v, dict) or not v.get("does"):
+        warn("viewer", "nothing for the viewer to do, bet on or know better; add one thing, and 'viewer' saying where it is asked and paid")
+    elif v.get("asked") not in order or v.get("paid") not in order:
+        warn("viewer", "'asked' and 'paid' must be ids of lines or marks in this film")
+    elif order[v["asked"]] >= order[v["paid"]]:
+        warn("viewer", "it is paid off before it is asked; ask early, pay late")
+    return out
+
+
+SMALL = set("a an and are as at be been but by can did do does for from had has have he her him his i in is it its just me my no not of on or our she so some than that the their them then there they this to up us was we were what when where which who why will with would you your".split())
+
+
+def content(text: str) -> set[str]:
+    return {w for w in re.findall(r"[a-z']+", text.lower()) if w not in SMALL and len(w) > 2}
 
 
 def lint(play: dict) -> list[Note]:
@@ -156,8 +240,8 @@ def lint(play: dict) -> list[Note]:
     if quiet > 1.5:
         warn("hook", f"{quiet:.1f}s pass before the first word; viewers decide in about 1.5s")
     first = spoken(said[0][1]["text"])
-    if len(first.split()) > 12:
-        warn("hook", f"first line is {len(first.split())} words; land it in 12 or fewer")
+    if len(first.split()) > 16:
+        warn("hook", f"first line is {len(first.split())} words; land it in 16 or fewer")
 
     feelings = [ln.get("emotion", "neutral") for _, ln in said]
     if len(said) >= 5 and len(set(feelings)) < 4:
@@ -177,8 +261,8 @@ def lint(play: dict) -> list[Note]:
 
     for shot, line in said:
         text = spoken(line["text"])
-        if len(text.split()) > 22:
-            warn(line["id"], f"{len(text.split())} words in one breath; split it")
+        if max(map(lambda s: len(s.split()), sentences(text)), default=0) > 24:
+            warn(line["id"], "a sentence of more than 24 words; split it")
         for phrase in CLICHES:
             if phrase in text.lower():
                 warn(line["id"], f"stock phrase '{phrase}'; say something only this story could say")
@@ -189,4 +273,4 @@ def lint(play: dict) -> list[Note]:
             warn(shot["id"], "no 'intent'; if you cannot say why the shot exists, cut it")
     if not factual and not play.get("turn"):
         warn("story", "no 'turn'; name the moment that changes what the audience believed")
-    return out
+    return out + lint_talk(play)

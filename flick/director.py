@@ -36,11 +36,13 @@ DIRECTOR = "You direct animated shorts in a studio with a ready-made stage. You 
 class Pace:
     looks: int        # times the director sees the film and corrects it
     edit: bool        # an editor who did not write the script reads it
+    drafts: int       # times the script may go back to its writer for not sounding like people
     patient: bool     # always record every take and choose
     effort: str       # how hard the model thinks, when the user has not said
 
 
-PACES = {"fast": Pace(1, False, False, "low"), "balanced": Pace(2, True, False, "medium"), "best": Pace(4, True, True, "high")}
+PACES = {"fast": Pace(1, False, 1, False, "low"), "balanced": Pace(2, True, 2, False, "medium"), "best": Pace(4, True, 3, True, "high")}
+ENOUGH = 1  # notes a script may still have when it goes to the editor
 
 
 def guide(name: str, look: str | None = None) -> str:
@@ -63,7 +65,7 @@ def write(agent: Agent, brief: str, options: dict, pace: Pace, log=print, stage=
     kind = formats.get(options.get("format"))
     rules = f"""Installed voices: {', '.join(VOICES)} (a = American, b = British, f/m = female/male).
 Effects: {', '.join(score.EFFECTS)}.
-Use aspect {options['aspect']!r}, look {options['look']!r} and format {kind.name!r}. Aim for {options['seconds']} seconds in total, silences included."""
+Use aspect {options['aspect']!r}, look {options['look']!r} and format {kind.name!r}. Aim for {options['seconds']} seconds in total, silences included: about {round(options['seconds'] * 2.2)} spoken words."""
     with agent.session("You write short films that strangers finish and send to a friend. When asked for JSON, reply with the JSON and nothing else.", web=kind.facts or bool(getattr(agent, "connectors", None))) as s:
         def first():
             return answer(s, f"""{guide('writing', options['look'])}
@@ -78,14 +80,24 @@ would stop for, whose turn is earned, and that leaves a picture in the head. Wri
 
         play = stage("write", first)
         for _ in range(3):
-            notes = screenplay.lint(play)
-            broken = [n for n in notes if n.level == "error"]
-            if not broken and (not notes or pace.edit):  # an editor is about to read it; send small notes along
-                break
-            log(f"  {len(notes)} notes from the linter")
-            play = answer(s, "Fix these and return the complete screenplay as JSON:\n" + "\n".join(map(str, notes)))
+            broken = [n for n in screenplay.validate(play) if n.level == "error"]
             if not broken:
                 break
+            log(f"  {len(broken)} mistakes in the script; sending it back")
+            play = answer(s, "Fix these and return the complete screenplay as JSON:\n" + "\n".join(map(str, broken)))
+        # Counted, not judged: a model asked whether its own dialogue sounds natural says yes, whichever model it is.
+        for _ in range(pace.drafts):
+            notes = screenplay.lint(play)
+            if len(notes) <= ENOUGH or any(n.level == "error" for n in notes):
+                break
+            log(f"  {len(notes)} notes on the script; the writer has another go")
+            draft = answer(s, f"""This is not good enough yet:
+{chr(10).join(map(str, notes))}
+
+Do not patch it. Hear the characters say it out loud, then write the dialogue again from the first line, in whole spoken sentences that lead into
+each other, with people who want something from each other. Keep what is true, what is planted and what is funny. Change shots and marks where
+the new lines need it. Return the complete screenplay as JSON.""")
+            play = better_of(play, draft)
         if pace.edit:
             def edit():
                 # The editor changes lines, not the film: a few replacements, not a new draft.
@@ -97,10 +109,13 @@ would stop for, whose turn is earned, and that leaves a picture in the head. Wri
 The linter says:
 {notes}
 
-Find what would make people leave: a soft first line, feelings said aloud, a line the picture already tells, a turn that was not planted, an
-ending that explains itself, lines that all have the same music. Rewrite only what is weak; leave what works alone. Return JSON:
-{{"score": <1-10, before your changes>, "title": "<only if it can be better>", "lines": {{"<line id>": {{"text": "...", "emotion": "..."}}}}, "shots": {{"<shot id>": {{"action": "..."}}}}, "cut": ["<line ids to delete>"]}}
-Emotions: {', '.join(sorted(screenplay.EMOTIONS))}. No line over 22 words.""")
+First read every line aloud in your head, as the person who says it. Find what would make people leave: a soft first line, a lecture, a line that
+sounds written and not said, clipped little sentences, feelings said aloud, a line the picture already tells, a turn that was not planted, a
+promise to the viewer that is never paid, an ending that explains itself, lines that all have the same music. Quote each one under "weak" and
+replace it with something only this character would say. Leave what works alone. Add a line where somebody should have answered. Return JSON:
+{{"weak": ["<the words>: <why>"], "score": <1-10, before your changes>, "title": "<only if it can be better>", "lines": {{"<line id>": {{"text": "...", "emotion": "..."}}}}, "shots": {{"<shot id>": {{"action": "..."}}}}, "cut": ["<line ids to delete>"],
+  "add": [{{"after": "<line id>", "line": {{"id": "<new id>", "speaker": "...", "text": "...", "emotion": "..."}}}}]}}
+Emotions: {', '.join(sorted(screenplay.EMOTIONS))}. No sentence over 24 words.""")
             play = take_notes(play, stage("edit", edit), log)
     errors = [n for n in screenplay.validate(play) if n.level == "error"]
     if errors:
@@ -108,22 +123,55 @@ Emotions: {', '.join(sorted(screenplay.EMOTIONS))}. No line over 22 words.""")
     return {**play, "look": options["look"]}  # the person chose it, not the writer
 
 
+def better_of(old: dict, new: dict) -> dict:
+    """A rewrite is only kept if it plays, and has fewer faults than what it replaces."""
+    faults = screenplay.lint(new) if isinstance(new, dict) else []
+    if not isinstance(new, dict) or any(n.level == "error" for n in faults):
+        return old
+    return new if len(faults) <= len(screenplay.lint(old)) else old
+
+
 def take_notes(play: dict, notes: dict, log=print) -> dict:
-    """Apply an editor's changes, but only the ones that leave a screenplay that works."""
+    """Apply an editor's changes one by one, keeping those that leave a screenplay that works and is no weaker."""
+    pieces = [{"title": notes["title"]}] if notes.get("title") else []
+    pieces += [{"shots": {k: v}} for k, v in (notes.get("shots") or {}).items()] + [{"lines": {k: v}} for k, v in (notes.get("lines") or {}).items()]
+    pieces += [{"add": [x]} for x in notes.get("add") or []] + [{"cut": [x]} for x in notes.get("cut") or []]
+    whole = apply_notes(play, notes)
+    if better_of(play, whole) is whole:
+        new, kept = whole, len(pieces)
+    else:
+        new, kept = play, 0
+        for piece in pieces:
+            tried = apply_notes(new, piece)
+            if better_of(new, tried) is tried:
+                new, kept = tried, kept + 1
+    log(f"  editor: {notes.get('score', '?')}/10, {kept} of {len(pieces)} changes used")
+    return new
+
+
+def apply_notes(play: dict, notes: dict) -> dict:
     new = json.loads(json.dumps(play))
     cut = {str(x) for x in notes.get("cut") or []}
     if notes.get("title"):
         new["title"] = notes["title"]
+    more: dict[str, list] = {}
+    for x in notes.get("add") or []:
+        if isinstance(x, dict) and isinstance(x.get("line"), dict):
+            more.setdefault(str(x.get("after")), []).append({"line": x["line"]})
     for shot in new["shots"]:
-        shot.update({k: v for k, v in (notes.get("shots") or {}).get(shot["id"], {}).items() if k in ("action", "intent") and v})
+        change = (notes.get("shots") or {}).get(shot["id"])
+        shot.update({k: v for k, v in (change if isinstance(change, dict) else {}).items() if k in ("action", "intent") and v})
+        beats = []
         for beat in shot["beats"]:
-            if "line" in beat:
-                beat["line"].update({k: v for k, v in (notes.get("lines") or {}).get(beat["line"]["id"], {}).items() if k in ("text", "emotion") and v})
-        shot["beats"] = [b for b in shot["beats"] if not ("line" in b and b["line"]["id"] in cut)]
-    better = not [n for n in screenplay.validate(new) if n.level == "error"]
-    changes = len(notes.get("lines") or {}) + len(cut)
-    log(f"  editor: {notes.get('score', '?')}/10, {changes} lines changed" + ("" if better else "; the changes broke the script, so they were dropped"))
-    return new if better else play
+            if "line" not in beat:
+                beats.append(beat)
+                continue
+            key = beat["line"]["id"]
+            change = (notes.get("lines") or {}).get(key)
+            beat["line"].update({k: v for k, v in (change if isinstance(change, dict) else {}).items() if k in ("text", "emotion") and v})
+            beats += ([] if key in cut else [beat]) + more.get(key, [])
+        shot["beats"] = beats
+    return new
 
 
 def answer(s: Session, prompt: str, images=(), minutes: float = 15):
