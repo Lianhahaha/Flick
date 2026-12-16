@@ -236,7 +236,7 @@ function shells(geometry, { length = .06, density = 95, layers = 22, droop = .5,
           #include <opaque_fragment>`);
     };
     m.customProgramCacheKey = () => `fur${h}-${length}-${density}-${droop}-${tip}-${root}`;
-    const shell = new THREE.SkinnedMesh(geometry, m); shell.frustumCulled = false; shell.receiveShadow = true;
+    const shell = new THREE.SkinnedMesh(geometry, m); shell.frustumCulled = false; shell.receiveShadow = true; shell.raycast = () => {};
     return shell;
   });
 }

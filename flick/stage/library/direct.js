@@ -166,14 +166,15 @@ export function direct(extra = {}) {
         }
         p.position.set(...at); p.rotation.y += turn; if (p.kind === 'clock' && p.body) p.body.minutes = clockAt(S, id, t) ?? undefined;
       }
-      const { now: cam, c } = camAt(S, t), h = handheld(t, (c.move === 'static' ? .3 : 1) * .0045 * cam.D), shake = c.shake ? c.shake * .02 * cam.D * Math.exp(-Math.max(0, t - c.t) * 1.4) : 0;
+      const { now: cam, c } = camAt(S, t); for (const id of c.aside || []) S.set.props[id].visible = false;
+      const h = handheld(t, (c.move === 'static' ? .3 : 1) * .0045 * cam.D), shake = c.shake ? c.shake * .02 * cam.D * Math.exp(-Math.max(0, t - c.t) * 1.4) : 0;
       camera.up.set(Math.sin(cam.roll), Math.cos(cam.roll), 0); camera.position.set(cam.from[0] + h[0] + noise(t * 17, 1) * shake, cam.from[1] + h[1] + noise(t * 19, 2) * shake, cam.from[2] + h[2]); camera.lookAt(...cam.at); camera.fov = cam.fov; camera.near = Math.max(.02, cam.D * .04); camera.updateProjectionMatrix();
       for (const [id, k] of Object.entries(S.actors)) {
         const a = actors[id], p = place(k, t), sh = k.show.filter(x => x.t <= t).at(-1); if (sh) a.visible = sh.v; if (!a.visible) continue; const me = [p.at[0], p.at[1] + a.plan.headY * a.scale.x, p.at[2]];
-        const fi = last(k.face, t), f1 = aim(k.face[fi].v, p.at, cam, S, t), f0 = fi ? aim(k.face[fi - 1].v, p.at, cam, S, t) : f1; let facing = f0 + near(f0, f1) * ease.soft(clamp((t - k.face[fi].t) / .45)); if (p.dir !== null) facing += near(facing, p.dir) * p.turn;
+        const fi = last(k.face, t), f1 = aim(k.face[fi].v, p.at, cam, S, t), f0 = fi ? aim(k.face[fi - 1].v, p.at, cam, S, t) : f1; let facing = f0 + near(f0, f1) * ease.soft(clamp((t - k.face[fi].t) / .45)); if (p.dir !== null) facing += near(facing, p.dir) * p.turn; if (c.cheat === id) { const to = Math.atan2(cam.from[0] - p.at[0], cam.from[2] - p.at[2]), d = near(to, facing); facing = to + Math.sign(d || 1) * Math.min(Math.abs(d), 35 * RAD); }
         const mi = last(k.mood, t), m1 = k.mood[mi], m0 = mi ? k.mood[mi - 1].v : m1.v, po = last(k.pose, t), pose = k.pose[po], changed = po && pose.v !== k.pose[po - 1].v, poseW = changed ? ease.soft(clamp((t - pose.t) / .6)) : 1;
         if (!FEEL[m1.v]) throw new Error(`staging, shot "${S.id}": mood "${m1.v}"; there are: ${Object.keys(FEEL).join(', ')}`); if (!POSES.includes(pose.v)) throw new Error(`staging, shot "${S.id}": pose "${pose.v}"; there are: ${POSES.join(', ')}`);
-        let gaze; if (p.moving && p.w && !k.look.some(l => l.t <= t)) gaze = [me[0] + Math.sin(p.dir) * 3, me[1] - .1, me[2] + Math.cos(p.dir) * 3]; else { const li2 = last(k.look, t), l1 = k.look[li2], g1 = gazeAt(l1 && l1.t <= t ? l1.v : null, id, me, cam, S, t, facing), g0 = li2 && l1.t <= t ? gazeAt(k.look[li2 - 1].v, id, me, cam, S, t, facing) : g1, u = l1 ? ease.out(clamp((t - l1.t) / .28)) : 1; gaze = g1.map((x, i) => lerp(g0[i], x, u)); }
+        let gaze; if (p.moving && p.w && !k.look.some(l => l.t <= t)) gaze = [me[0] + Math.sin(p.dir) * 3, me[1] - .1, me[2] + Math.cos(p.dir) * 3]; else { const li2 = last(k.look, t), l1 = k.look[li2], g1 = gazeAt(l1 && l1.t <= t ? l1.v : null, id, me, cam, S, t, facing), g0 = li2 && l1.t <= t ? gazeAt(k.look[li2 - 1].v, id, me, cam, S, t, facing) : g1, u = l1 ? ease.out(clamp((t - l1.t) / .28)) : 1; gaze = g1.map((x, i) => lerp(g0[i], x, u)); } if (c.cheat === id) gaze = cam.from;
         const mouth = T.mouth(id, t), line = mouth.line, talking = line ? between(t, line.start - .05, line.end + .2, .2, .35) : 0;
         a.act({ t, at: p.at, facing, feeling: feel(m0, m1.v, ease.soft(clamp((t - m1.t) / .35))), gaze, mouth, talking, step: p.w > .001 ? { d: p.d * (p.run ? .72 : 1), w: p.w * (p.run ? 1.35 : 1) } : null, lean: p.run ? .18 * p.w : 0, pose: changed && poseW < 1 && pose.v === 'stand' ? k.pose[po - 1].v : pose.v, poseW: changed && pose.v === 'stand' ? 1 - poseW : poseW, seat: pose.seat ?? k.pose[po - 1]?.seat ?? null, shut: pose.v === 'lie' && m1.v === 'neutral' && !line ? 1 : 0,
           gestures: k.do.filter(g => t >= g.t && t < g.end).map(g => ({ name: g.name, u: t - g.t, w: between(t, g.t, g.end, .2, .28), left: g.left, target: g.target !== undefined ? spot(g.target, S, t) : undefined })) });
@@ -190,25 +191,42 @@ export function direct(extra = {}) {
 
     // ---------------------------------------------------------- is the picture any good?
     const ray = new THREE.Raycaster(), dir = new THREE.Vector3();
-    function blocked(target, owner) { ray.set(camera.position, dir.copy(target).sub(camera.position).normalize()); ray.far = camera.position.distanceTo(target) * .97; ray.camera = camera; const hit = ray.intersectObjects(scene.children, true).find(h => { let shown = true; h.object.traverseAncestors(a => { shown &&= a.visible; }); return shown && h.object.visible && h.object.owner !== owner && !h.object.isPoints && !(h.object.material?.transparent) && h.object.material?.side !== THREE.BackSide; }); return hit ? hit.object.owner || 'the set' : null; }
+    const box = new THREE.Box3(), front = new THREE.Vector3();
+    /** Where a face points, head and all. */
+    const facingOf = a => a.face?.isObject3D ? (a.face.getWorldDirection(front), Math.atan2(front.x, front.z)) : a.rotation.y;
+    function blocked(target, owner) { for (const id in actors) { const a = actors[id], b = bodyOf(id), q = camera.position; if (a.visible && Math.hypot(q.x - a.position.x, q.z - a.position.z) < b.wide * .5 && q.y > a.position.y && q.y < a.position.y + b.tall) return id; }   // from inside a body everything looks clear
+      for (const [id, g] of Object.entries(current.set.props)) if (g.visible && g.box && !g.flat && !g.held && 'prop:' + id !== owner && box.copy(g.box).translate(dir.copy(g.position).sub(g.home.pos)).containsPoint(camera.position)) return 'prop:' + id;
+      ray.set(camera.position, dir.copy(target).sub(camera.position).normalize()); ray.far = camera.position.distanceTo(target) * .97; ray.camera = camera; const hit = ray.intersectObjects(scene.children, true).find(h => { let shown = true; h.object.traverseAncestors(a => { shown &&= a.visible; }); return shown && h.object.visible && h.object.owner !== owner && !h.object.isPoints && !(h.object.material?.transparent) && h.object.material?.side !== THREE.BackSide; }); return hit ? hit.object.owner || 'the set' : null; }
     const solved = new Set();
     /** Before rendering: if something stands in front of a face, walk the camera round until it is clear. */
     function clearView() {
+      const ways = [0, -18, 18, -36, 36, -54, 54], eyesOf = a => [a.point('head'), ...(a.eyes || []).filter(e => e.isObject3D).map(e => e.getWorldPosition(new THREE.Vector3()))], see = t => { draw(t); scene.updateMatrixWorld(); camera.updateMatrixWorld(); };
       for (const S of Object.values(shots)) for (const c of S.camera) {
-        if (solved.has(c) || c.fixed || extra.shots?.[S.id]) continue; solved.add(c); const t = Math.min(c.end - .02, lerp(c.t, c.end, .5)), who = list(c.on).find(x => actors[x] && x in S.actors); if (!who) continue;
-        const track = S.actors[who], talks = T.lines.some(l => l.speaker === who && l.start < c.end - .2 && l.end > c.t + .2), away = ['away', 'back'].includes(track.face[last(track.face, t)].v); c.bend = 0;
+        if (solved.has(c) || c.fixed || extra.shots?.[S.id]) continue; solved.add(c); const t = Math.min(c.end - .02, lerp(c.t, c.end, .5)), who = list(c.on).find(x => actors[x] && x in S.actors); c.bend = 0; c.aside = new Set(); delete c.cheat;
+        if (!who) { // a thing: walk round it, and if somebody stands right in front of it they are the picture
+          const id = list(c.on).length === 1 && typeof c.on === 'string' ? c.on.split('.')[0] : null; if (!id || !S.set.props[id]) continue; let hid = null;
+          for (const b of [...ways, -80, 80]) { c.bend = b; hid = null; for (const u of [.15, .5, .85]) { const at = lerp(c.t, c.end, u); see(at); hid ||= S.set.props[id].visible ? blocked(new THREE.Vector3(...spot(id, S, at)), 'prop:' + id) : null; } if (!hid) break; } if (hid) { c.bend = 0; const held = String(S.set.props[id].held || '').split('.')[0], to = S.actors[hid] ? hid : S.actors[held] ? held : null; if (to) { c.on = to; c.size = 'medium'; solved.delete(c); } } continue;
+        }
         // Whoever speaks is seen from the front, unless the plan turned them away on purpose.
-        let round = 0; if (talks && !away && list(c.on).length === 1) { draw(t); const a = actors[who], off = near(Math.atan2(camera.position.x - a.position.x, camera.position.z - a.position.z), a.rotation.y); if (a.visible && Math.abs(off) > 75 * RAD) round = (off - Math.sign(off) * 38 * RAD) / RAD; }
-        const ways = [0, -18, 18, -36, 36, -54, 54], tries = round ? [...ways.map(b => round + b), ...ways] : ways; let clear = false;
-        for (const b of tries) { c.bend = b; draw(t); scene.updateMatrixWorld(); const face = [actors[who].point('head'), ...(actors[who].eyes || []).filter(e => e.isObject3D).map(e => e.getWorldPosition(new THREE.Vector3()))]; if (!actors[who].visible || face.every(x => !blocked(x, who))) { clear = true; break; } } if (!clear) c.bend = 0;
+        const track = S.actors[who], talks = T.lines.some(l => l.speaker === who && l.start < c.end - .2 && l.end > c.t + .2), away = ['away', 'back'].includes(track.face[last(track.face, t)].v), a = actors[who];
+        const off = () => near(Math.atan2(camera.position.x - a.position.x, camera.position.z - a.position.z), facingOf(a)), hid = () => {   // early and late in the picture: something may move through it. A desk in front of the chest is fine, another body is not.
+          for (const u of [.22, .78]) { see(lerp(c.t, c.end, u)); if (!a.visible) continue; const b = eyesOf(a).map(x => blocked(x, who)).find(Boolean); if (b) return b; const chest = a.point('head').clone(); chest.y = lerp(a.position.y, chest.y, .62); const m = blocked(chest, who); if (actors[m]) return m; }
+          return null; }; see(t);
+        const seen = [.15, .35, .6, .85].map(u => { see(lerp(c.t, c.end, u)); return off(); }).sort((x, y) => Math.abs(x) - Math.abs(y)); see(t);   // a glance away is acting, not a back turned
+        const turned = talks && !away && list(c.on).length === 1 && a.visible && Math.abs(seen[0]) > 42 * RAD, round = turned ? (seen[2] - Math.sign(seen[2]) * 30 * RAD) / RAD : 0; let bad = null;
+        for (const b of turned ? [0, -14, 14] : ways) { c.bend = round + b; if (!(bad = hid())) break; }
+        if (bad && turned) { c.cheat = who; for (const b of ways) { c.bend = b; if (!(bad = hid())) break; } }   // no room to walk round: the actor turns to us instead
+        if (!bad) continue; c.bend = 0;
+        // Still hidden: a small thing in front of the face is put aside for this one picture.
+        for (let n = 0; n < 3; n++) { const id = String(hid() || '').replace('prop:', ''), g = S.set.props[id]; if (!g || g.held || g.tall > .6 || list(c.on).includes(id)) break; c.aside.add(id); }
       }
     }
-    clearView();
+    clearView(); clearView();   // the second time for pictures that got another subject
     draw.report = t => {
       draw(t); scene.updateMatrixWorld(); camera.updateMatrixWorld(); const S = current, notes = [], c = S.camera[last(S.camera, t)], say = m => notes.push(m), on = T.lines.find(l => t >= l.start && t < l.end && l.caption !== false);
       for (const id of list(c.on).filter(x => actors[x])) {
         const a = actors[id]; if (!a.visible) { say(`the camera is on ${id}, who is not visible`); continue; } const p = a.point('head').project(camera), top = a.point('top').project(camera), r = Math.abs(top.y - p.y); if (p.z > 1 || Math.abs(p.x) > .95 || Math.abs(p.y) > .95) { say(`${id}'s face is out of frame`); continue; }
-        if (r < .030) say(`${id} is tiny in frame; use a closer size`); if (top.y > 1.03 && !['face', 'insert'].includes(c.size)) say(`${id}'s head is cut off by the top edge`); const b = blocked(a.point('head'), id); if (b) say(`${b.replace('prop:', '')} hides ${id}'s face`);
+        if (r < .030) say(`${id} is tiny in frame; use a closer size`); if (top.y > 1.03 && !['face', 'insert'].includes(c.size)) say(`${id}'s head is cut off by the top edge`); if (on?.speaker === id && !['away', 'back'].includes(S.actors[id].face[last(S.actors[id].face, t)].v) && Math.abs(near(Math.atan2(camera.position.x - a.position.x, camera.position.z - a.position.z), facingOf(a))) > 100 * RAD) say(`${id} speaks with their back to the camera`); const b = blocked(a.point('head'), id); if (b) say(`${b.replace('prop:', '')} hides ${id}'s face`);
       }
       for (const id of list(c.on)) { const g = typeof id === 'string' && !actors[id.split('.')[0]] && S.set.props[id.split('.')[0]]; if (!g) continue; const name = id.split('.')[0]; if (!g.visible) { say(`the camera is on ${name}, which is not shown`); continue; } const at = spot(name, S, t), hid = blocked(new THREE.Vector3(...at), 'prop:' + name); if (hid && !g.held) say(`${hid.replace('prop:', '')} hides ${name}`); }
       const ids = Object.keys(S.actors).filter(i => actors[i].visible); ids.forEach((a, i) => { for (const b of ids.slice(i + 1)) { const p = actors[a].position, q = actors[b].position; if (Math.hypot(p.x - q.x, p.z - q.z) < (bodyOf(a).wide + bodyOf(b).wide) * .30 && Math.abs(p.y - q.y) < .3) say(`${a} and ${b} stand inside each other`); } for (const [k, g] of Object.entries(S.set.props)) { if (!g.visible || g.held || g.flat || S.actors[a].pose[last(S.actors[a].pose, t)].v !== 'stand') continue; const p = actors[a].position, m = bodyOf(a).wide * .22, d = g.position.clone().sub(g.home.pos), B = g.box; if (p.x > B.min.x + d.x - m && p.x < B.max.x + d.x + m && p.z > B.min.z + d.z - m && p.z < B.max.z + d.z + m && p.y < B.max.y - .06 && B.min.y < .5) say(`${a} stands inside ${k}`); } });

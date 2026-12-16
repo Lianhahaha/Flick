@@ -29,7 +29,7 @@ from flick.progress import Heartbeat, Progress, Step
 GUIDES = Path(__file__).resolve().parent / "guides"
 PASS = 8  # out of 10
 EMPTY = "there is nothing to see in this frame; point the camera at somebody or something"
-SERIOUS = re.compile(rf"{re.escape(EMPTY)}|not shown|not visible|out of frame|cut off| hides ")  # what a viewer would call broken
+SERIOUS = re.compile(rf"{re.escape(EMPTY)}|not shown|not visible|out of frame|cut off| hides |back to the camera")  # what a viewer would call broken
 DIRECTOR = "You direct animated shorts in a studio with a ready-made stage. You are fast, specific and hard to please. When asked for JSON, reply with the JSON and nothing else."
 
 
