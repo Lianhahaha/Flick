@@ -38,12 +38,13 @@ Sets: {sets}. Lights: {lights}.
 town: a paved square with a row of shops (signs ["MARKET", ...], colors {ground road buildings awnings}). room: colors {wall wall2 (stripes) floor trim curtain}, window false or {x}. street, nature (trees tree|pine|none, colors {ground trees}), space
 (colors {ground planet}, ring), studio (one seamless colour, best for explainers: colors {wall}), stage, sea, rooftop, void.
 Prop: { "id": "lamp", "kind": "lamp", "at": [x, z] or [x, y, z], "turn": degrees, "height": metres, "color": "#..", "color2": "#..", "text": "for signs", "show": false }.
+Only a sign and a shop show their text. A clock shows "time": "3:04", on the prop or in a cue (with over: seconds the hands run there).
 Kinds: {props}. Things on a table sit at y = 0.74. Dress a set with 5 to 9 props: something behind, something beside, one detail that tells
 who lives here.
 
 ### Actors in a shot
 "actors": { "id": cue or [cues] }. Only actors listed are visible. What is not repeated carries over from the last shot they were in.
-Cue keys: at, pos [x, z], walk|run|glide [x, z] (with over: seconds, or until a mark), face camera|left|right|away|<id>|degrees, look
+Cue keys: at, pos [x, z], walk|run|glide [x, z] (with over: seconds, or until a mark; moving somebody somewhere else stands them up), face camera|left|right|away|<id>|degrees, look
 camera|up|down|left|right|<actor or prop id>|[x, y, z], pose {poses}, seat (height in metres of what they sit on: chair 0.47, armchair 0.5,
 bed 0.55), mood {moods}, do "<gesture>" or { "name": "...", "target": "<id>", "hold": true, "until": "...", "left": true }, show true|false.
 Gestures: {gestures}. reach and reach_down go to their target, and bend the body if it is far.
@@ -54,7 +55,9 @@ Sitting: pos is the seat's own position and face its turn.
 "<actor>.left", "<actor>.right" or "<actor>.head", do shake|spin|pop|float|bounce|fall|drop|launch|glow.
 
 ### Camera
-"camera": cue or [cues]. Each cue after the first is a cut, unless it has "glide": seconds.
+"camera": cue or [cues]. Each cue after the first is a cut, unless it has "glide": seconds. Give each at least 1.2 seconds: two to four cues in a
+shot of six seconds. A cue under 0.7 s is left out. Point it at a face, or at the one thing the line is about; a wall, a floor or a piece of
+furniture is a wasted cut.
 on: an actor, a prop, a point [x, y, z], or a list for a shot that holds them all. size: {sizes}. angle: degrees round the subject, 0 is the front, stay
 within ±50 in a room. height: {heights}. move: {moves} with amount. roll: degrees. shake: 1 for an impact.
 The stage does the framing: heads are placed, faces are kept clear of captions, and the camera walks round anything in the way.
@@ -63,7 +66,7 @@ The stage does the framing: heads are placed, faces are kept clear of captions, 
 "graphics": [ { "kind": "...", "at": "...", "until": "..." } ], drawn over the picture. {graphics}.
 title {text, hot: [words to colour], size, y} · number {value, prefix, suffix, label, start, over} · list {text, items} · bars {text, items: [{label, value}], suffix} ·
 line {text, values} · versus {left, right, hot} ("Big|small" puts small under Big) · label {text, on} · ring {on: "<actor>" circles the face, "<actor>.left" or "<actor>.right" that hand, or a prop} · bubble {text, on} · stamp {text, color} ·
-source {text} · icon {name: check|cross}. x and y are fractions of the frame; the default is the upper part, clear of faces in a medium shot.
+source {text} (goes after three seconds, so start it on the line it proves) · icon {name: check|cross}. x and y are fractions of the frame; the default is the upper part, clear of faces in a medium shot.
 
 ## What makes it good
 

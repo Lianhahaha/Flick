@@ -28,17 +28,21 @@ export function direct(extra = {}) {
     const timed = (cues, shot) => list(cues).flat(Infinity).map(c => ({ ...c, t: Math.max(shot.start, Math.min(when(c.at, shot), shot.end)) })).sort((a, b) => a.t - b.t);
 
     // ---------------------------------------------------------- every shot becomes tracks
-    const carry = {}, shots = {}; let lastSet = Object.keys(sets)[0], lastLight = null;
+    const cited = new Set(), carry = {}, shots = {}; let lastSet = Object.keys(sets)[0], lastLight = null;
     for (const s of T.shots) {
       const p = plan.shots?.[s.id] || {}, name = p.set || lastSet, set = sets[name]; if (!set) throw new Error(`staging, shot "${s.id}": no set called "${name}"`); lastSet = name;
       const lights = timed(Array.isArray(p.light) ? p.light : [{ light: p.light || plan.sets[name].light || lastLight || 'day' }], s); lastLight = lights.at(-1).light;
       const S = shots[s.id] = { ...s, p, set, setName: name, lights, actors: {}, props: {}, graphics: timed(p.graphics, s).map(g => ({ ...g, from: g.t, to: g.until !== undefined ? when(g.until, s) : s.end })) };
+      // A source is read once; after that it is only in the way.
+      S.graphics = S.graphics.filter(g => g.kind !== 'source' || (cited.has(g.text) ? false : cited.add(g.text))).map(g => g.kind === 'source' ? { ...g, to: Math.min(g.to, g.from + 3.4) } : g);
       const said = T.lines.filter(l => l.shot === s.id);
       for (const [id, raw] of Object.entries(p.actors || {})) {
         if (!actors[id]) throw new Error(`staging, shot "${s.id}": no actor called "${id}"`);
-        const cues = timed(raw, s), A = actors[id], k = { pos: [0, 0], face: 'camera', pose: 'stand', mood: 'neutral', ...carry[id] }, track = { pos: [], face: [], pose: [], mood: [], look: [], do: [], show: [] };
+        const cues = timed(raw, s), A = actors[id], was = carry[id] && { ...carry[id] }; if (was && was.set !== name) { was.pose = 'stand'; delete was.seat; } // the chair stayed in the other room
+        const k = { pos: [0, 0], face: 'camera', pose: 'stand', mood: 'neutral', ...was, set: name }, track = { pos: [], face: [], pose: [], mood: [], look: [], do: [], show: [] };
         for (const c of cues) {
           const first = c.t <= s.start + 1e-4, path = c.walk || c.run || c.glide;
+          if (!c.pose && k.pose !== 'stand' && (c.walk || c.run || (c.pos && (Math.abs(c.pos[0] - k.pos[0]) > .05 || Math.abs(c.pos.at(-1) - k.pos.at(-1)) > .05)))) { track.pose.push({ t: c.t, v: 'stand' }); k.pose = 'stand'; delete k.seat; }
           if (c.pos) { k.pos = c.pos; track.pos.push({ t: c.t, to: c.pos, jump: true }); }
           if (path) { const from = k.pos, d = Math.hypot(path[0] - from[0], path.at(-1) - from.at(-1)), pace = A.tall * (c.run ? 1.9 : .72), over = typeof c.over === 'string' ? when(c.over, s) - c.t : c.over ?? Math.max(.4, d / pace); track.pos.push({ t: c.t, from, to: path, over: Math.max(.1, over), d, how: c.walk ? 'walk' : c.run ? 'run' : 'glide' }); k.pos = path; }
           if (c.face !== undefined) { track.face.push({ t: c.t, v: c.face }); k.face = c.face; } if (c.pose) { track.pose.push({ t: c.t, v: c.pose, seat: c.seat }); k.pose = c.pose; k.seat = c.seat; }
@@ -47,7 +51,7 @@ export function direct(extra = {}) {
           for (const g of list(c.do)) { const o = typeof g === 'string' ? { name: g } : g; if (!GESTURES[o.name]) throw new Error(`staging, shot "${s.id}": no gesture called "${o.name}"; there are: ${Object.keys(GESTURES).join(', ')}`); track.do.push({ ...pickTarget(c), ...o, t: c.t, end: o.until !== undefined ? when(o.until, s) : c.until !== undefined ? when(c.until, s) : null, hold: o.hold ?? c.hold }); }
           if (first) { /* a cut hides the change */ }
         }
-        for (const key of ['pos', 'face', 'pose', 'mood']) if (!track[key].length || track[key][0].t > s.start + 1e-4) track[key].unshift(key === 'pos' ? { t: s.start, to: carry[id]?.pos ?? (track.pos[0]?.from || [0, 0]), jump: true } : { t: s.start, v: carry[id]?.[key] ?? { face: 'camera', pose: 'stand', mood: 'neutral' }[key], seat: carry[id]?.seat });
+        for (const key of ['pos', 'face', 'pose', 'mood']) if (!track[key].length || track[key][0].t > s.start + 1e-4) track[key].unshift(key === 'pos' ? { t: s.start, to: was?.pos ?? (track.pos[0]?.from || [0, 0]), jump: true } : { t: s.start, v: was?.[key] ?? { face: 'camera', pose: 'stand', mood: 'neutral' }[key], seat: was?.seat });
         // The voice moves the face: every line brings its own feeling unless the plan says otherwise at that moment.
         for (const l of said) if (l.speaker === id && !track.mood.some(m => Math.abs(m.t - l.start) < .3)) track.mood.push({ t: Math.max(s.start, l.start - .12), v: l.emotion });
         if (!track.look.length) for (const l of said) track.look.push({ t: Math.max(s.start, l.start - .1), v: l.speaker === id || !p.actors[l.speaker] ? null : l.speaker });
@@ -56,7 +60,21 @@ export function direct(extra = {}) {
       }
       for (const [id, raw] of Object.entries(p.props || {})) { if (!set.props[id]) throw new Error(`staging, shot "${s.id}": set "${name}" has no prop "${id}"; it has: ${Object.keys(set.props).join(', ')}`); S.props[id] = timed(raw, s); }
       S.camera = timed(p.camera ?? { on: Object.keys(p.actors || {})[0] ?? Object.keys(set.props)[0] ?? [0, 1, 0] }, s); if (S.camera[0].t > s.start) S.camera[0].t = s.start;
+      // A picture needs time to be seen: a cue that would last under 0.7 s gives its time to the one before it. `quick` keeps it.
+      for (let i = S.camera.length - 1; i > 0; i--) if ((S.camera[i + 1]?.t ?? s.end) - S.camera[i].t < .7 && !S.camera[i].quick) S.camera.splice(i, 1);
+      if (S.camera[1] && S.camera[1].t - s.start < .5 && !S.camera[0].quick) { S.camera.shift(); S.camera[0].t = s.start; delete S.camera[0].glide; }
       S.camera.forEach((c, i) => { c.end = S.camera[i + 1]?.t ?? s.end; if (i && !c.glide) cuts.push(c.t); });
+    }
+    // ---------------------------------------------------------- clocks
+    // A clock shows what the story says: `time` on the prop or in a cue, or else a label such as "3:04" on it. It keeps that until told otherwise.
+    const minutes = x => { const m = /(\d{1,2})[:.](\d\d)/.exec(String(x ?? '')); return m ? (+m[1] % 12) * 60 + +m[2] : null; }, hours = {};
+    for (const s of T.shots) { const S = shots[s.id]; for (const id in S.set.props) { if (S.set.props[id].kind !== 'clock') continue;
+      const key = S.setName + '/' + id, told = (S.props[id] || []).filter(c => minutes(c.time) !== null).map(c => ({ t: c.t, m: minutes(c.time), over: c.over ?? .3 })), read = S.graphics.filter(g => g.kind === 'label' && g.on === id && minutes(g.text) !== null).map(g => ({ t: g.from, m: minutes(g.text), over: .3 }));
+      (hours[key] ||= []).push(...(told.length ? told : read)); } }
+    const everSaid = Object.values(hours).flat().sort((a, b) => a.t - b.t);
+    function clockAt(S, id, t) {
+      const own = minutes(plan.sets[S.setName].props?.find(q => q.id === id)?.time), list = hours[S.setName + '/' + id]?.length ? hours[S.setName + '/' + id] : own === null ? everSaid : []; if (!list.length) return own;
+      const now = list.findLast(c => c.t <= t); if (!now) return own ?? list[0].m; const i = list.indexOf(now), was = i ? list[i - 1].m : own ?? now.m; return was + (((now.m - was) % 720) + 720) % 720 * ease.inOut(clamp((t - now.t) / now.over));
     }
     function pickTarget(c) { return c.target !== undefined ? { target: c.target } : {}; }
 
@@ -68,11 +86,18 @@ export function direct(extra = {}) {
       return { at: a.map((x, i) => lerp(x, b[i], k)), d: e.d * k, w: e.how === 'glide' ? 0 : between(t, e.t, e.t + e.over, edge, edge) * (u < 1 ? 1 : 0), run: e.how === 'run', dir, turn: between(t, e.t - .05, e.t + e.over + .1, .25, .3), moving: u < 1 };
     }
     const bodyOf = id => { const a = actors[id]; return a && { tall: a.tall, R: a.plan.R * (a.plan.snug || 1) * a.scale.x, headY: a.plan.headY * a.scale.x, thing: a.plan.kind === 'thing', wide: a.plan.kind === 'thing' ? a.plan.torso * 2 * a.scale.x : Math.max(a.plan.wide * 2.5, a.plan.R * 2) * a.scale.x }; };
+    /** Where a held prop is. The hand is only placed while drawing, so draw() runs once more when the camera follows one. */
+    const palms = new Map();
+    function inHand(S, id, t) {
+      const held = (S.props[id] || []).filter(c => c.t <= t && c.held !== undefined).at(-1)?.held; if (!held) return null; const at = palms.get(id); if (at && at.t === t) return at.at;
+      const who = String(held).split('.')[0], b = bodyOf(who), p = b && S.actors[who] && place(S.actors[who], t).at; return p ? [p[0], p[1] + b.tall * .5, p[2] + .15] : null;
+    }
     /** The space a subject takes up: centre x, z, feet, top, and where its face is. */
     function bounds(id, S, t) {
       if (Array.isArray(id)) return { x: id[0], z: id.at(-1), low: id.length > 2 ? id[1] - .25 : 0, top: id.length > 2 ? id[1] + .25 : .5, face: id.length > 2 ? id[1] : .3, R: .15, wide: .5 };
       const base = String(id).split('.')[0]; if (actors[base]) { const b = bodyOf(base), p = S.actors[base] ? place(S.actors[base], t) : { at: [0, 0, 0] }, track = S.actors[base], q = track ? track.pose[last(track.pose, t)] : { v: 'stand' }, drop = { sit: b.thing ? 0 : .22 * b.tall - (q.seat ? q.seat * .3 : 0), crouch: .2 * b.tall, lie: .75 * b.tall }[q.v] || 0; return { x: p.at[0], z: p.at[2], low: p.at[1], top: p.at[1] + b.tall - drop, face: p.at[1] + b.headY - drop, R: b.R, wide: b.wide, actor: base, thing: b.thing }; }
-      const prop = S.set.props[base]; if (!prop) throw new Error(`staging, shot "${S.id}": the camera or an actor looks at "${id}", which is not in this shot or set`);
+      const prop = S.set.props[base], hand = prop && inHand(S, base, t), tall = prop?.tall ?? .2; if (hand) return { x: hand[0], z: hand[2], low: hand[1] - Math.max(.17, tall * .6), top: hand[1] + Math.max(.17, tall * .6), face: hand[1], R: tall * .4, wide: Math.max(tall, .2), prop: base };
+      if (!prop) throw new Error(`staging, shot "${S.id}": the camera or an actor looks at "${id}", which is not in this shot or set`);
       const c = new THREE.Vector3(), n = new THREE.Vector3(); prop.box.getCenter(c); prop.box.getSize(n); const move = prop.position.clone().sub(prop.home.pos); return { x: c.x + move.x, z: c.z + move.z, low: prop.box.min.y + move.y, top: prop.box.max.y + move.y, face: c.y + move.y, R: Math.max(n.y, n.x) * .4, wide: n.x, prop: base };
     }
     function spot(id, S, t) { if (Array.isArray(id)) return id.length > 2 ? id : [id[0], .5, id[1]]; const b = bounds(id, S, t); return [b.x, String(id).endsWith('.feet') ? b.low : b.face, b.z]; }
@@ -110,12 +135,13 @@ export function direct(extra = {}) {
       const fixed = { up: far(0, 1.7), down: far(0, -1.9), left: [me[0] - 4, me[1], me[2] + 1.6], right: [me[0] + 4, me[1], me[2] + 1.6], away: far(1.1, -.4), front: far(0, 0), ahead: far(0, 0) }[v]; return fixed || spot(v, S, t);
     };
     let current = null;
-    function draw(t) {
+    function draw(t, again = 0) {
+      if (!again) palms.clear();
       const s = T.shotAt(t), S = shots[s.id]; current = S; for (const k in sets) sets[k].show(sets[k] === S.set); for (const k in actors) actors[k].visible = k in S.actors; stage.props = S.set.props; stage.set = S.set;
       const li = last(S.lights, t), L = S.lights[li], prev = S.lights[li - 1], subject = S.camera[last(S.camera, t)];
       // props first, so that people can look at and reach them
       for (const [id, p] of Object.entries(S.set.props)) {
-        p.position.copy(p.home.pos); p.rotation.set(0, p.home.turn, 0); p.scale.setScalar(p.home.size); p.visible = plan.sets[S.setName].props?.find(q => q.id === id)?.show !== false; p.held = null; p.glow = 0; p.body?.open?.(0); if (p.body?.flame && p.kind === 'rocket') p.body.flame.visible = false;
+        p.position.copy(p.home.pos); p.rotation.set(0, p.home.turn, 0); p.scale.setScalar(p.home.size); p.visible = plan.sets[S.setName].props?.find(q => q.id === id)?.show !== false; p.held = null; p.key = id; p.glow = 0; p.body?.open?.(0); if (p.body?.flame && p.kind === 'rocket') p.body.flame.visible = false;
         let at = p.home.pos.toArray(), turn = 0;
         for (const c of S.props[id] || []) {
           if (t < c.t) break; const u = t - c.t, e = ease.soft(clamp(u / (c.over ?? .6)));
@@ -123,7 +149,7 @@ export function direct(extra = {}) {
           if (c.move) { const to = c.move.length > 2 ? c.move : [c.move[0], at[1], c.move[1]]; at = at.map((x, i) => lerp(x, to[i], e)); } if (c.turn !== undefined) turn = lerp(turn, c.turn * RAD, e); if (c.size !== undefined) p.scale.multiplyScalar(lerp(1, c.size, c.over ? e : ease.spring(clamp(u / .5)))); if (c.open !== undefined) p.body?.open?.(c.open * ease.out(clamp(u / (c.over ?? .9)))); if (c.grow !== undefined) p.body?.grow?.(clamp(u / (c.over ?? 1.4)));
           const k = between(t, c.t, c.until !== undefined ? when(c.until, S) : c.t + (c.over ?? 1), .06, .25); for (const d of list(c.do)) ({ shake: () => { at = [at[0] + noise(t * 28, 1) * .03 * p.tall * k, at[1], at[2] + noise(t * 25, 2) * .03 * p.tall * k]; p.rotation.z = noise(t * 24, 3) * .12 * k; }, spin: () => { turn += u * 3.2; }, pop: () => p.scale.multiplyScalar(1 + .35 * Math.sin(clamp(u / .4) * Math.PI)), float: () => { at = [at[0], at[1] + .08 * p.tall * Math.sin(u * 2.1), at[2]]; }, bounce: () => { at = [at[0], at[1] + Math.abs(Math.sin(u * 6)) * .35 * p.tall * Math.exp(-u * 1.6), at[2]]; }, fall: () => { p.rotation.z = -1.5 * ease.in(clamp(u / .55)) + .12 * Math.exp(-Math.max(0, u - .55) * 7) * Math.sin(u * 24) * (u > .55 ? 1 : 0); }, drop: () => { const h = Math.max(0, 1.6 * (1 - (u / .5) ** 2)); at = [at[0], at[1] + h, at[2]]; }, launch: () => { if (p.body?.flame) p.body.flame.visible = true; at = [at[0] + noise(t * 30, 1) * .015, at[1] + Math.max(0, u - .3) ** 2 * 1.8, at[2]]; }, glow: () => { p.glow = k; } }[d] || (() => { throw new Error(`staging, shot "${S.id}": prop action "${d}"`); }))();
         }
-        p.position.set(...at); p.rotation.y += turn;
+        p.position.set(...at); p.rotation.y += turn; if (p.kind === 'clock' && p.body) p.body.minutes = clockAt(S, id, t) ?? undefined;
       }
       const { now: cam, c } = camAt(S, t), h = handheld(t, (c.move === 'static' ? .3 : 1) * .0045 * cam.D), shake = c.shake ? c.shake * .02 * cam.D * Math.exp(-Math.max(0, t - c.t) * 1.4) : 0;
       camera.up.set(Math.sin(cam.roll), Math.cos(cam.roll), 0); camera.position.set(cam.from[0] + h[0] + noise(t * 17, 1) * shake, cam.from[1] + h[1] + noise(t * 19, 2) * shake, cam.from[2] + h[2]); camera.lookAt(...cam.at); camera.fov = cam.fov; camera.near = Math.max(.02, cam.D * .04); camera.updateProjectionMatrix();
@@ -137,7 +163,8 @@ export function direct(extra = {}) {
         a.act({ t, at: p.at, facing, feeling: feel(m0, m1.v, ease.soft(clamp((t - m1.t) / .35))), gaze, mouth, talking, step: p.w > .001 ? { d: p.d * (p.run ? .72 : 1), w: p.w * (p.run ? 1.35 : 1) } : null, lean: p.run ? .18 * p.w : 0, pose: changed && poseW < 1 && pose.v === 'stand' ? k.pose[po - 1].v : pose.v, poseW: changed && pose.v === 'stand' ? 1 - poseW : poseW, seat: pose.seat ?? k.pose[po - 1]?.seat ?? null, shut: pose.v === 'lie' && m1.v === 'neutral' && !line ? 1 : 0,
           gestures: k.do.filter(g => t >= g.t && t < g.end).map(g => ({ name: g.name, u: t - g.t, w: between(t, g.t, g.end, .2, .28), left: g.left, target: g.target !== undefined ? spot(g.target, S, t) : undefined })) });
       }
-      for (const p of Object.values(S.set.props)) if (p.held) { const [who, side = 'both'] = p.held.split('.'), a = actors[who]; if (!a) throw new Error(`staging, shot "${S.id}": prop held by "${who}", who is not an actor`); p.visible = a.visible; const L2 = a.bone.handL ? a.hands?.L.localToWorld(new THREE.Vector3(0, -a.plan.limb * 1.3, a.plan.limb)) : a.point('head'), R2 = a.bone.handR ? a.hands?.R.localToWorld(new THREE.Vector3(0, -a.plan.limb * 1.3, a.plan.limb)) : L2, at = side === 'left' ? L2 : side === 'right' ? R2 : side === 'head' ? a.point('top') : L2.clone().lerp(R2, .5); p.position.copy(at); if (side !== 'head') p.position.y -= p.tall * .35; p.rotation.y = a.rotation.y; }
+      for (const p of Object.values(S.set.props)) if (p.held) { const [who, side = 'both'] = p.held.split('.'), a = actors[who]; if (!a) throw new Error(`staging, shot "${S.id}": prop held by "${who}", who is not an actor`); p.visible = a.visible; const L2 = a.bone.handL ? a.hands?.L.localToWorld(new THREE.Vector3(0, -a.plan.limb * 1.3, a.plan.limb)) : a.point('head'), R2 = a.bone.handR ? a.hands?.R.localToWorld(new THREE.Vector3(0, -a.plan.limb * 1.3, a.plan.limb)) : L2, at = side === 'left' ? L2 : side === 'right' ? R2 : side === 'head' ? a.point('top') : L2.clone().lerp(R2, .5); p.position.copy(at); if (side !== 'head') p.position.y -= p.tall * .35; p.rotation.y = a.rotation.y; palms.set(p.key, { t, at: [p.position.x, p.position.y + p.tall * .5, p.position.z] }); }
+      if (again < 4 && list(c.on).some(x => palms.has(String(x).split('.')[0]))) return draw(t, again + 1); // turning to the camera moves the hand, so it takes a few goes to settle
       const out = S.set.light(L.light, prev?.light ?? L.light, prev ? ease.soft(clamp((t - L.t) / (L.over ?? 1.2))) : 1, [cam.at[0], 0, cam.at[2]]); for (const p of Object.values(S.set.props)) if (p.glow && p.lamp) p.lamp.intensity += p.lamp.full * 1.5 * p.glow; S.set.tick(t); Object.assign(grade, out, { focus: cam.focus, aperture: cam.aperture }, S.p.grade || {});
       const first = T.shots[0].id === S.id, final = T.shots.at(-1).id === S.id; if (S.p.in === 'fade') grade.black = 1 - ramp(t, S.start, .45); if (S.p.in === 'flash') grade.flash = .85 * (1 - ramp(t, S.start, .3, ease.out)); if (S.p.out === 'fade') grade.black = Math.max(grade.black, ramp(t, S.end - .5, .48));
       if (tallFrame) { const f = cam.all.map(b => onScreenY(b)).filter(y => y !== null); grade.captionY = S.p.captionY ?? (f.some(y => y > .62 && y < .80) ? .84 : .74); } else if (S.p.captionY) grade.captionY = S.p.captionY;
@@ -164,6 +191,7 @@ export function direct(extra = {}) {
         const a = actors[id]; if (!a.visible) { say(`the camera is on ${id}, who is not visible`); continue; } const p = a.point('head').project(camera), top = a.point('top').project(camera), r = Math.abs(top.y - p.y); if (p.z > 1 || Math.abs(p.x) > .95 || Math.abs(p.y) > .95) { say(`${id}'s face is out of frame`); continue; }
         if (r < .030) say(`${id} is tiny in frame; use a closer size`); if (top.y > 1.03 && !['face', 'insert'].includes(c.size)) say(`${id}'s head is cut off by the top edge`); const b = blocked(a.point('head'), id); if (b) say(`${b.replace('prop:', '')} hides ${id}'s face`);
       }
+      for (const id of list(c.on)) { const g = typeof id === 'string' && !actors[id.split('.')[0]] && S.set.props[id.split('.')[0]]; if (!g) continue; const name = id.split('.')[0]; if (!g.visible) { say(`the camera is on ${name}, which is not shown`); continue; } const at = spot(name, S, t), hid = blocked(new THREE.Vector3(...at), 'prop:' + name); if (hid && !g.held) say(`${hid.replace('prop:', '')} hides ${name}`); }
       const ids = Object.keys(S.actors).filter(i => actors[i].visible); ids.forEach((a, i) => { for (const b of ids.slice(i + 1)) { const p = actors[a].position, q = actors[b].position; if (Math.hypot(p.x - q.x, p.z - q.z) < (bodyOf(a).wide + bodyOf(b).wide) * .30 && Math.abs(p.y - q.y) < .3) say(`${a} and ${b} stand inside each other`); } for (const [k, g] of Object.entries(S.set.props)) { if (!g.visible || g.held || g.flat || S.actors[a].pose[last(S.actors[a].pose, t)].v !== 'stand') continue; const p = actors[a].position, m = bodyOf(a).wide * .22, d = g.position.clone().sub(g.home.pos), B = g.box; if (p.x > B.min.x + d.x - m && p.x < B.max.x + d.x + m && p.z > B.min.z + d.z - m && p.z < B.max.z + d.z + m && p.y < B.max.y - .06 && B.min.y < .5) say(`${a} stands inside ${k}`); } });
       return notes.map(note => ({ t, shot: S.id, note }));
     };
