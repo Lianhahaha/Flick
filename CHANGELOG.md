@@ -49,7 +49,9 @@ All notable changes to Flick are documented here. The format follows
 - Labels, cards and titles no longer lie on top of each other, and a source leaves the screen after three seconds
 - The camera follows a thing that is held; flashes of a cut under 0.7 s are left out; somebody who is moved stands up
 - The last check acts on anybody cut off, hidden or missing, not only on empty frames, and changes that made a film worse are not kept
-
+- Nobody stands inside the furniture or inside somebody else; a seated head is framed where it really is; whoever speaks is seen from the front
+- A sound effect that does not exist becomes the nearest one, or none, and no longer stops the film
+- Fur looks like fur on small animals, and the nose and eyebrows lie on it
 - Stopping a render stops it at once, closes its browser, and leaves the finished film as it was
 - A character with an unexpected `build` in the plan no longer breaks the scene
 - `voice/tts_lipsync.py` finds Piper and Rhubarb on Linux and macOS

@@ -44,7 +44,7 @@ who lives here.
 
 ### Actors in a shot
 "actors": { "id": cue or [cues] }. Only actors listed are visible. What is not repeated carries over from the last shot they were in.
-Cue keys: at, pos [x, z], walk|run|glide [x, z] (with over: seconds, or until a mark; moving somebody somewhere else stands them up), face camera|left|right|away|<id>|degrees, look
+Cue keys: at, pos [x, z], walk|run|glide [x, z] (with over: seconds, or until a mark; moving somebody somewhere else stands them up; a place inside furniture becomes the nearest free one, unless the cue says "through": true), face camera|left|right|away|<id>|degrees, look
 camera|up|down|left|right|<actor or prop id>|[x, y, z], pose {poses}, seat (height in metres of what they sit on: chair 0.47, armchair 0.5,
 bed 0.55), mood {moods}, do "<gesture>" or { "name": "...", "target": "<id>", "hold": true, "until": "...", "left": true }, show true|false.
 Gestures: {gestures}. reach and reach_down go to their target, and bend the body if it is far.

@@ -27,12 +27,28 @@ export function direct(extra = {}) {
     stage.when = (x, id) => when(x, T.shot(id));
     const timed = (cues, shot) => list(cues).flat(Infinity).map(c => ({ ...c, t: Math.max(shot.start, Math.min(when(c.at, shot), shot.end)) })).sort((a, b) => a.t - b.t);
 
+    const last = (track, t) => { let i = 0; while (i + 1 < track.length && track[i + 1].t <= t + 1e-6) i++; return i; };
+    const bodyOf = id => { const a = actors[id]; return a && { tall: a.tall, R: a.plan.R * (a.plan.snug || 1) * a.scale.x, headY: a.plan.headY * a.scale.x, thing: a.plan.kind === 'thing', hip: a.plan.hip * a.scale.x, torso: a.plan.torso * a.scale.x, wide: a.plan.kind === 'thing' ? a.plan.torso * 2 * a.scale.x : Math.max(a.plan.wide * 2.5, a.plan.R * 2) * a.scale.x }; };
+    // ---------------------------------------------------------- nobody stands inside the furniture
+    const SEATS = ['chair', 'stool', 'armchair', 'sofa', 'bed', 'bench', 'box', 'crate', 'rock', 'gift', 'books'], OPEN = ['door', 'car', 'rocket', 'house', 'building', 'shop', 'bush', 'cloud', 'sun', 'moon', 'planet'];
+    /** The nearest free place to the one that was asked for. `through: true` on a cue leaves it alone. */
+    function free(pos, id, S, pose, t, jump) {
+      const b = bodyOf(id), sits = pose === 'sit' || pose === 'lie', y = pos.length > 2 ? pos[1] : 0, r = b.wide * (b.thing ? .46 : sits ? .55 : .26), back = (S.set.back ?? -Infinity) + r; let x = pos[0], z = pos.at(-1);
+      const solid = Object.entries(S.set.props).filter(([k, g]) => { const told = list(S.p.props?.[k]).flat(Infinity), hidden = S.hidden.has(k); return g.box && !g.flat && !OPEN.includes(g.kind) && !(sits && SEATS.includes(g.kind)) && g.box.min.y < .5 && g.box.max.y > y + .12 && !told.some(c => c.held !== undefined || c.pos || c.to) && (!hidden || told.some(c => c.show)); }).map(([, g]) => g.box);
+      const hits = (X, Z) => solid.filter(B => X > B.min.x - r + .01 && X < B.max.x + r - .01 && Z > B.min.z - r + .01 && Z < B.max.z + r - .01);
+      if (hits(x, z).length) {
+        const ways = [[x, z]]; for (const B of solid) for (const X of [B.min.x - r, x, B.max.x + r]) for (const Z of [B.min.z - r, z, B.max.z + r]) ways.push([X, Z]);
+        const best = ways.filter(([X, Z]) => Z >= Math.min(back, z) && !hits(X, Z).length).sort((p, q) => Math.hypot(p[0] - x, p[1] - z) - Math.hypot(q[0] - x, q[1] - z))[0]; if (best && Math.hypot(best[0] - x, best[1] - z) < 1.6) [x, z] = best;
+      }
+      if (jump && !sits) for (const [other, track] of Object.entries(S.actors)) { if (other === id) continue; const o = place(track, t).at, need = (b.wide + bodyOf(other).wide) * .33, d = Math.hypot(x - o[0], z - o[2]); if (d < need && Math.abs(o[1] - y) < .3) { const side = x - o[0] || 1, X = o[0] + Math.sign(side) * Math.sqrt(Math.max(0, need ** 2 - (z - o[2]) ** 2)); if (!hits(X, z).length) x = X; } }
+      return pos.length > 2 ? [x, y, z] : [x, z];
+    }
     // ---------------------------------------------------------- every shot becomes tracks
     const cited = new Set(), carry = {}, shots = {}; let lastSet = Object.keys(sets)[0], lastLight = null;
     for (const s of T.shots) {
       const p = plan.shots?.[s.id] || {}, name = p.set || lastSet, set = sets[name]; if (!set) throw new Error(`staging, shot "${s.id}": no set called "${name}"`); lastSet = name;
       const lights = timed(Array.isArray(p.light) ? p.light : [{ light: p.light || plan.sets[name].light || lastLight || 'day' }], s); lastLight = lights.at(-1).light;
-      const S = shots[s.id] = { ...s, p, set, setName: name, lights, actors: {}, props: {}, graphics: timed(p.graphics, s).map(g => ({ ...g, from: g.t, to: g.until !== undefined ? when(g.until, s) : s.end })) };
+      const S = shots[s.id] = { ...s, p, set, setName: name, hidden: new Set((plan.sets[name].props || []).filter(q => q.show === false).map(q => q.id)), lights, actors: {}, props: {}, graphics: timed(p.graphics, s).map(g => ({ ...g, from: g.t, to: g.until !== undefined ? when(g.until, s) : s.end })) };
       // A source is read once; after that it is only in the way.
       S.graphics = S.graphics.filter(g => g.kind !== 'source' || (cited.has(g.text) ? false : cited.add(g.text))).map(g => g.kind === 'source' ? { ...g, to: Math.min(g.to, g.from + 3.4) } : g);
       const said = T.lines.filter(l => l.shot === s.id);
@@ -41,10 +57,11 @@ export function direct(extra = {}) {
         const cues = timed(raw, s), A = actors[id], was = carry[id] && { ...carry[id] }; if (was && was.set !== name) { was.pose = 'stand'; delete was.seat; } // the chair stayed in the other room
         const k = { pos: [0, 0], face: 'camera', pose: 'stand', mood: 'neutral', ...was, set: name }, track = { pos: [], face: [], pose: [], mood: [], look: [], do: [], show: [] };
         for (const c of cues) {
-          const first = c.t <= s.start + 1e-4, path = c.walk || c.run || c.glide;
+          const first = c.t <= s.start + 1e-4;
           if (!c.pose && k.pose !== 'stand' && (c.walk || c.run || (c.pos && (Math.abs(c.pos[0] - k.pos[0]) > .05 || Math.abs(c.pos.at(-1) - k.pos.at(-1)) > .05)))) { track.pose.push({ t: c.t, v: 'stand' }); k.pose = 'stand'; delete k.seat; }
-          if (c.pos) { k.pos = c.pos; track.pos.push({ t: c.t, to: c.pos, jump: true }); }
-          if (path) { const from = k.pos, d = Math.hypot(path[0] - from[0], path.at(-1) - from.at(-1)), pace = A.tall * (c.run ? 1.9 : .72), over = typeof c.over === 'string' ? when(c.over, s) - c.t : c.over ?? Math.max(.4, d / pace); track.pos.push({ t: c.t, from, to: path, over: Math.max(.1, over), d, how: c.walk ? 'walk' : c.run ? 'run' : 'glide' }); k.pos = path; }
+          const pose = c.pose ?? k.pose, clear = (at, jump) => c.through || typeof at[0] !== 'number' ? at : free(at, id, S, pose, c.t, jump);
+          if (c.pos) { k.pos = clear(c.pos, true); track.pos.push({ t: c.t, to: k.pos, jump: true }); }
+          if (c.walk || c.run || c.glide) { const path = clear(c.walk || c.run || c.glide), from = k.pos, d = Math.hypot(path[0] - from[0], path.at(-1) - from.at(-1)), pace = A.tall * (c.run ? 1.9 : .72), over = typeof c.over === 'string' ? when(c.over, s) - c.t : c.over ?? Math.max(.4, d / pace); track.pos.push({ t: c.t, from, to: path, over: Math.max(.1, over), d, how: c.walk ? 'walk' : c.run ? 'run' : 'glide' }); k.pos = path; }
           if (c.face !== undefined) { track.face.push({ t: c.t, v: c.face }); k.face = c.face; } if (c.pose) { track.pose.push({ t: c.t, v: c.pose, seat: c.seat }); k.pose = c.pose; k.seat = c.seat; }
           if (c.mood) { track.mood.push({ t: c.t, v: c.mood }); k.mood = c.mood; } if (c.look !== undefined) track.look.push({ t: c.t, v: c.look });
           if (c.show !== undefined) track.show.push({ t: c.t, v: c.show });
@@ -79,13 +96,11 @@ export function direct(extra = {}) {
     function pickTarget(c) { return c.target !== undefined ? { target: c.target } : {}; }
 
     // ---------------------------------------------------------- where things are at t
-    const last = (track, t) => { let i = 0; while (i + 1 < track.length && track[i + 1].t <= t + 1e-6) i++; return i; };
     function place(track, t) {
       const e = track.pos[last(track.pos, t)], v3 = p => p.length > 2 ? [...p] : [p[0], 0, p[1]]; if (e.jump) return { at: v3(e.to), w: 0, d: 0, dir: null };
       const u = clamp((t - e.t) / e.over), k = e.over > .9 ? lerp(u, ease.soft(u), .6) : ease.soft(u), a = v3(e.from), b = v3(e.to), dir = Math.atan2(b[0] - a[0], b[2] - a[2]), edge = Math.min(.28, e.over * .3);
       return { at: a.map((x, i) => lerp(x, b[i], k)), d: e.d * k, w: e.how === 'glide' ? 0 : between(t, e.t, e.t + e.over, edge, edge) * (u < 1 ? 1 : 0), run: e.how === 'run', dir, turn: between(t, e.t - .05, e.t + e.over + .1, .25, .3), moving: u < 1 };
     }
-    const bodyOf = id => { const a = actors[id]; return a && { tall: a.tall, R: a.plan.R * (a.plan.snug || 1) * a.scale.x, headY: a.plan.headY * a.scale.x, thing: a.plan.kind === 'thing', wide: a.plan.kind === 'thing' ? a.plan.torso * 2 * a.scale.x : Math.max(a.plan.wide * 2.5, a.plan.R * 2) * a.scale.x }; };
     /** Where a held prop is. The hand is only placed while drawing, so draw() runs once more when the camera follows one. */
     const palms = new Map();
     function inHand(S, id, t) {
@@ -95,7 +110,7 @@ export function direct(extra = {}) {
     /** The space a subject takes up: centre x, z, feet, top, and where its face is. */
     function bounds(id, S, t) {
       if (Array.isArray(id)) return { x: id[0], z: id.at(-1), low: id.length > 2 ? id[1] - .25 : 0, top: id.length > 2 ? id[1] + .25 : .5, face: id.length > 2 ? id[1] : .3, R: .15, wide: .5 };
-      const base = String(id).split('.')[0]; if (actors[base]) { const b = bodyOf(base), p = S.actors[base] ? place(S.actors[base], t) : { at: [0, 0, 0] }, track = S.actors[base], q = track ? track.pose[last(track.pose, t)] : { v: 'stand' }, drop = { sit: b.thing ? 0 : .22 * b.tall - (q.seat ? q.seat * .3 : 0), crouch: .2 * b.tall, lie: .75 * b.tall }[q.v] || 0; return { x: p.at[0], z: p.at[2], low: p.at[1], top: p.at[1] + b.tall - drop, face: p.at[1] + b.headY - drop, R: b.R, wide: b.wide, actor: base, thing: b.thing }; }
+      const base = String(id).split('.')[0]; if (actors[base]) { const b = bodyOf(base), p = S.actors[base] ? place(S.actors[base], t) : { at: [0, 0, 0] }, track = S.actors[base], q = track ? track.pose[last(track.pose, t)] : { v: 'stand' }, drop = { sit: b.thing ? 0 : b.hip - (q.seat ?? b.hip * .56) - b.torso * .55, crouch: .2 * b.tall, lie: .75 * b.tall }[q.v] || 0; return { x: p.at[0], z: p.at[2], low: p.at[1] + Math.max(0, -drop), top: p.at[1] + b.tall - drop, face: p.at[1] + b.headY - drop, R: b.R, wide: b.wide, actor: base, thing: b.thing }; }
       const prop = S.set.props[base], hand = prop && inHand(S, base, t), tall = prop?.tall ?? .2; if (hand) return { x: hand[0], z: hand[2], low: hand[1] - Math.max(.17, tall * .6), top: hand[1] + Math.max(.17, tall * .6), face: hand[1], R: tall * .4, wide: Math.max(tall, .2), prop: base };
       if (!prop) throw new Error(`staging, shot "${S.id}": the camera or an actor looks at "${id}", which is not in this shot or set`);
       const c = new THREE.Vector3(), n = new THREE.Vector3(); prop.box.getCenter(c); prop.box.getSize(n); const move = prop.position.clone().sub(prop.home.pos); return { x: c.x + move.x, z: c.z + move.z, low: prop.box.min.y + move.y, top: prop.box.max.y + move.y, face: c.y + move.y, R: Math.max(n.y, n.x) * .4, wide: n.x, prop: base };
@@ -181,7 +196,11 @@ export function direct(extra = {}) {
     function clearView() {
       for (const S of Object.values(shots)) for (const c of S.camera) {
         if (solved.has(c) || c.fixed || extra.shots?.[S.id]) continue; solved.add(c); const t = Math.min(c.end - .02, lerp(c.t, c.end, .5)), who = list(c.on).find(x => actors[x] && x in S.actors); if (!who) continue;
-        const want = c.angle ?? 12; for (const b of [0, -18, 18, -36, 36, -54, 54]) { c.bend = b; draw(t); scene.updateMatrixWorld(); if (!actors[who].visible || !blocked(actors[who].point('head'), who)) break; if (b === 54) c.bend = 0; }
+        const track = S.actors[who], talks = T.lines.some(l => l.speaker === who && l.start < c.end - .2 && l.end > c.t + .2), away = ['away', 'back'].includes(track.face[last(track.face, t)].v); c.bend = 0;
+        // Whoever speaks is seen from the front, unless the plan turned them away on purpose.
+        let round = 0; if (talks && !away && list(c.on).length === 1) { draw(t); const a = actors[who], off = near(Math.atan2(camera.position.x - a.position.x, camera.position.z - a.position.z), a.rotation.y); if (a.visible && Math.abs(off) > 75 * RAD) round = (off - Math.sign(off) * 38 * RAD) / RAD; }
+        const ways = [0, -18, 18, -36, 36, -54, 54], tries = round ? [...ways.map(b => round + b), ...ways] : ways; let clear = false;
+        for (const b of tries) { c.bend = b; draw(t); scene.updateMatrixWorld(); const face = [actors[who].point('head'), ...(actors[who].eyes || []).filter(e => e.isObject3D).map(e => e.getWorldPosition(new THREE.Vector3()))]; if (!actors[who].visible || face.every(x => !blocked(x, who))) { clear = true; break; } } if (!clear) c.bend = 0;
       }
     }
     clearView();

@@ -86,7 +86,7 @@ function body(o, kind) {
   if (kind === 'animal') species(o.species || 'cat', { bones, clay, headY, neck, R, skin, belly, c, hip, W });
   if (kind === 'creature') for (const s of [-1, 1]) if (o.ears !== false) clay.push({ bone: 'head', a: [s * R * .55, headY + R * .72, 0], b: [s * R * .82, headY + R * 1.25, -.01], r: R * .22, r2: R * .09, color: skin });
   if (kind === 'person') for (const s of [-1, 1]) clay.push({ bone: 'head', a: [s * R * .97, headY - R * .08, -R * .05], r: R * .19, color: tint(skin, .96), squash: [.6, 1.15, .9] });
-  const fur = o.fur && { length: R * (o.fur === 'long' ? .24 : .12), density: 46 / R * .28, layers: 18, droop: .35, tip: c.tip ?? tint(skin, 1.5), root: .45 };
+  const fur = o.fur && { length: R * (o.fur === 'long' ? .24 : .13), density: 46 / R, layers: 22, droop: .5, tip: c.tip ?? tint(skin, 1.5), root: .5 };
   const rig = sculpt({ bones, clay, detail: bot ? 110 : 120, blend: smooth, fur: fur || null, material: paint(0xffffff, { vertex: true, rough: bot ? .34 : kind === 'person' ? .62 : .85, metal: bot ? .25 : 0, wrap: kind === 'person' ? .28 : .12 }) });
   rig.plan = { ...P, A, sh, neck, headY, chest, kind }; rig.tall = o.height || P.tall; rig.scale.setScalar(rig.tall);
   if (bot) {
@@ -137,7 +137,8 @@ function hand(rig, n, L, color, kind, o) {
 
 function addFace(rig, F, o) {
   const { R } = F, head = rig.bone[F.bone], g = new THREE.Group(); g.position.set(...F.at); head.add(g); rig.face = g; rig.headAt = F; const bot = o.kind === 'robot' || o.screen, c = o.colors || {};
-  const surface = (x, y) => F.relief ? F.relief(x, y) : F.flat !== undefined ? F.flat : F.r[2] * Math.sqrt(Math.max(.02, 1 - (x / F.r[0]) ** 2 - (y / F.r[1]) ** 2));
+  const pile = o.fur && ['animal', 'creature'].includes(o.kind) && !look.cel ? R * (o.fur === 'long' ? .15 : .085) : 0;   // the face lies on the fur, not under it
+  const surface = (x, y) => pile + (F.relief ? F.relief(x, y) : F.flat !== undefined ? F.flat : F.r[2] * Math.sqrt(Math.max(.02, 1 - (x / F.r[0]) ** 2 - (y / F.r[1]) ** 2)));
   const E = R * (o.eyeSize ?? { person: .275, animal: .29, creature: .32, robot: .27, thing: .29 }[o.kind]), frog = o.species === 'frog', n = o.eyes ?? 2, gap = R * (frog ? .5 : o.kind === 'person' ? .375 : .42), ey = R * (frog ? .64 : o.eyeY ?? (o.kind === 'person' ? .0 : .08));
   const lid = bot ? 0x10141f : o.species === 'panda' ? 0x22222c : tint(o.skin, .86), spots = n === 1 ? [0] : n === 3 ? [-1, 0, 1] : [-1, 1];
   rig.eyes = spots.map(s => {
@@ -146,7 +147,7 @@ function addFace(rig, F, o) {
   });
   const hairy = c.brows ?? (o.kind === 'person' ? c.hair ?? 0x3a2418 : bot ? c.glow ?? 0x62e6ff : tint(o.skin, .48));
   rig.brows = o.brows === false ? [] : spots.filter(s => s || n === 1).map(s => { const b = new THREE.Mesh(new THREE.CapsuleGeometry(R * .042, R * .27, 6, 14), bot ? new THREE.MeshBasicMaterial({ color: hairy }) : paint(hairy, { rough: .9 })); b.side = s; b.home = [s * gap * 1.04, ey + E * 1.42]; g.add(b); return b; });
-  if (o.kind === 'animal' && o.species !== 'bird' && !frog) { const z = { fox: 1.64, dog: 1.52, mouse: 1.44, pig: 0, bear: 1.36, lion: 1.38 }[o.species] ?? 1.16; if (z) put(g, new THREE.SphereGeometry(R * .105, 24, 16), paint(c.nose ?? (o.species === 'mouse' || o.species === 'rabbit' || o.species === 'cat' ? 0xd97f86 : 0x221a1e), { rough: .25 }), [0, -R * .22, R * z * .92]).scale.set(1.25, .85, .8); else for (const s of [-1, 1]) put(g, new THREE.SphereGeometry(R * .05, 16, 10), paint(tint(o.skin, .5)), [s * R * .11, -R * .26, R * 1.44]); }
+  if (o.kind === 'animal' && o.species !== 'bird' && !frog) { const z = { fox: 1.64, dog: 1.52, mouse: 1.44, pig: 0, bear: 1.36, lion: 1.38 }[o.species] ?? 1.16; if (z) put(g, new THREE.SphereGeometry(R * .105, 24, 16), paint(c.nose ?? (o.species === 'mouse' || o.species === 'rabbit' || o.species === 'cat' ? 0xd97f86 : 0x221a1e), { rough: .25 }), [0, -R * .22, R * z * .92 + pile * 1.4]).scale.set(1.25, .85, .8); else for (const s of [-1, 1]) put(g, new THREE.SphereGeometry(R * .05, 16, 10), paint(tint(o.skin, .5)), [s * R * .11, -R * .26, R * 1.44]); }
   if (o.species === 'bird') put(g, new THREE.ConeGeometry(R * .25, R * .62, 26), paint(c.beak ?? 0xf2a02c, { rough: .45 }), [0, -R * .18, R * 1.12], [Math.PI / 2, 0, 0]).scale.set(1, 1, .72);
   if (o.kind === 'person') put(g, new THREE.SphereGeometry(R * .105, 24, 18), paint(tint(o.skin, .97), { rough: .55, wrap: .4 }), [0, -R * .17, surface(0, -R * .17) + R * .03]).scale.set(1, .9, .9);
   if (!bot) rig.blush = [-1, 1].map(s => { const b = new THREE.Mesh(new THREE.SphereGeometry(R * .19, 24, 16), paint(0xf0736a, { opacity: .30, rough: 1 })); const x = s * R * .56, y = -R * .28; b.position.set(x, y, surface(x, y) - R * .045); b.scale.set(1, .72, .34); b.rotation.y = s * .6; b.castShadow = false; g.add(b); return b; });
