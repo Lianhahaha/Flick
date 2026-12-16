@@ -24,6 +24,8 @@ function chrome() {
 // ---------------------------------------------------------------- server
 const TYPES = { '.js': 'text/javascript', '.mjs': 'text/javascript', '.html': 'text/html', '.json': 'application/json', '.png': 'image/png', '.jpg': 'image/jpeg', '.glb': 'model/gltf-binary', '.wav': 'audio/wav', '.ttf': 'font/ttf', '.woff2': 'font/woff2' };
 const MOUNTS = { '/stage/': stage, '/film/': film, '/build/': join(film, 'build') };
+// A film's scene.js was written by a model. It can draw, but it cannot call anybody.
+const ONLY_HERE = "default-src 'self' 'unsafe-inline' data: blob:; object-src 'none'; frame-src 'none'; form-action 'none'";
 const arrived = new Map(); let onFrame = () => {};
 const server = createServer(async (q, s) => {
   const path = decodeURIComponent(new URL(q.url, 'http://x').pathname);
@@ -31,7 +33,7 @@ const server = createServer(async (q, s) => {
   if (path === '/favicon.ico') { s.writeHead(204).end(); return; }
   const mount = Object.keys(MOUNTS).find(m => path.startsWith(m)), base = mount && resolve(MOUNTS[mount]), file = path === '/' ? join(stage, 'index.html') : mount && resolve(base, path.slice(mount.length));
   if (!file || (mount && !file.startsWith(base + sep)) || !existsSync(file) || !statSync(file).isFile()) { s.writeHead(404).end(); return; }
-  s.writeHead(200, { 'content-type': TYPES[extname(file)] || 'application/octet-stream', 'cache-control': 'no-store' }); createReadStream(file).pipe(s);
+  s.writeHead(200, { 'content-type': TYPES[extname(file)] || 'application/octet-stream', 'cache-control': 'no-store', 'content-security-policy': ONLY_HERE }); createReadStream(file).pipe(s);
 }).listen(o.serve ? 5190 : 0, '127.0.0.1');
 await once(server, 'listening');
 const url = `http://127.0.0.1:${server.address().port}/?scale=${o.scale}&samples=${o.samples}&captions=${o.captions}`;
@@ -42,7 +44,7 @@ const profile = mkdtempSync(join(tmpdir(), 'flick-chrome-'));
 const nvidia = '/usr/share/glvnd/egl_vendor.d/10_nvidia.json', env = { ...process.env };
 if (process.platform === 'linux' && existsSync(nvidia)) Object.assign(env, { __NV_PRIME_RENDER_OFFLOAD: '1', __GLX_VENDOR_LIBRARY_NAME: 'nvidia', __EGL_VENDOR_LIBRARY_FILENAMES: nvidia });
 const gl = process.platform === 'linux' ? ['--use-angle=gl-egl'] : [];
-const browser = spawn(chrome(), ['--headless=new', '--enable-gpu', '--ignore-gpu-blocklist', '--enable-unsafe-swiftshader', ...gl, '--remote-debugging-port=0', `--user-data-dir=${profile}`, '--no-first-run', '--hide-scrollbars', '--disable-background-timer-throttling', '--disable-renderer-backgrounding', 'about:blank'], { env, stdio: ['ignore', 'ignore', 'pipe'] });
+const browser = spawn(chrome(), ['--headless=new', '--enable-gpu', '--ignore-gpu-blocklist', '--enable-unsafe-swiftshader', ...gl, '--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1', '--remote-debugging-port=0', `--user-data-dir=${profile}`, '--no-first-run', '--hide-scrollbars', '--disable-background-timer-throttling', '--disable-renderer-backgrounding', 'about:blank'], { env, stdio: ['ignore', 'ignore', 'pipe'] });
 let failed = true;
 const stop = () => { browser.kill(); server.close(); server.closeAllConnections(); };
 for (const [signal, code] of [['SIGINT', 130], ['SIGTERM', 143]]) process.on(signal, () => { stop(); process.exit(code); });
