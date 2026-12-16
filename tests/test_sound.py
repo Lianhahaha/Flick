@@ -91,3 +91,7 @@ def test_a_nudge_moves_towards_the_feeling_and_stays_small():
     up = voiceprint(nudge(flat, now, now, "anger"), "one two three four five six")
     down = voiceprint(nudge(flat, now, now, "menace"), "one two three four five six")
     assert down["pitch"] < now["pitch"] < up["pitch"] <= now["pitch"] * 2 ** (1.2 / 12)
+
+
+def test_a_sound_nobody_has_is_the_nearest_one_or_none():
+    assert [score.closest(x) for x in ("tick", "clock_tick", "Door Slam", "footsteps", "wosh", "kazoo", None)] == ["tick", "tick", "slam", "step", "whoosh", None, None]

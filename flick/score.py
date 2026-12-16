@@ -7,6 +7,9 @@ back at the end with strings under it, that is the story being told twice.
 
 from __future__ import annotations
 
+import difflib
+import re
+
 import numpy as np
 
 from flick.timeline import cue_time
@@ -243,13 +246,34 @@ def fx(name: str, rng) -> np.ndarray:
     elif name == "chime":
         t = span(2.8)
         x = sum(np.sin(2 * np.pi * hz(n) * t) * np.exp(-t * d) for n, d in ((81, 1.8), (85, 2.1), (88, 2.4)))
+    elif name == "tick":
+        t = span(0.12)
+        x = np.sin(2 * np.pi * 2300 * t) * np.exp(-t * 130) + 0.6 * np.sin(2 * np.pi * 900 * t) * np.exp(-t * 90) + band(noise(t), 2000, 8000) * np.exp(-t * 400) * 0.6
     else:
         raise KeyError(f"unknown sound effect '{name}'")
     return fade(unit(x), 0.001, 0.03)
 
 
 EFFECTS = ("bone_clicks", "chime", "creak", "creak_soft", "door_close", "heartbeat", "impact", "pop", "riser", "roar",
-           "rustle", "shimmer", "slam", "step", "sub_drop", "thump_soft", "whoosh", "wind")
+           "rustle", "shimmer", "slam", "step", "sub_drop", "thump_soft", "tick", "whoosh", "wind")
+ALSO = {"tick": "clock click tock switch snap tap typing", "chime": "bell ding notification phone sparkle_bell success", "shimmer": "sparkle magic twinkle glitter",
+        "impact": "boom hit crash bang explosion", "whoosh": "swoosh swish swipe zoom", "thump_soft": "thud thump drop fall bump land", "pop": "bubble plop boing bounce",
+        "step": "footstep footsteps walk", "rustle": "paper cloth page leaves", "door_close": "door close shut", "riser": "rise build tension swell",
+        "wind": "breeze air storm", "roar": "growl monster", "heartbeat": "heart pulse", "creak": "squeak floorboard", "bone_clicks": "crack bones"}
+
+
+def closest(name) -> str | None:
+    """The effect a writer meant. None if there is nothing like it: a missing sound is better than a missing film."""
+    name = re.sub(r"[^a-z]+", "_", str(name or "").lower()).strip("_")
+    if name in EFFECTS:
+        return name
+    for part in [name, *reversed(name.split("_"))]:
+        if part in EFFECTS:
+            return part
+        for real, words in ALSO.items():
+            if part == real or part in words.split():
+                return real
+    return next(iter(difflib.get_close_matches(name, EFFECTS, 1, 0.75)), None)
 
 
 # ---------------------------------------------------------------- mixing desk
@@ -360,9 +384,11 @@ def compose(timeline: dict) -> np.ndarray:
 def effects(timeline: dict) -> np.ndarray:
     track = Track(timeline["duration"])
     for i, cue in enumerate(timeline["sfx"]):
-        rng = np.random.default_rng(100 + i)
+        rng, sound = np.random.default_rng(100 + i), closest(cue.get("sound"))
+        if not sound:
+            continue
         at = cue_time(timeline, cue["at"]) + cue.get("offset", 0)
-        track.add(at, fx(cue["sound"], rng), 0.7 * 10 ** (cue.get("gain", 0) / 20), cue.get("pan", 0))
+        track.add(at, fx(sound, rng), 0.7 * 10 ** (cue.get("gain", 0) / 20), cue.get("pan", 0))
     out = reverb(track.data, 1.3, 0.22, np.random.default_rng(5))
     # Room tone: a quiet house is never digital silence, and dead air sounds like a fault.
     rng = np.random.default_rng(6)
