@@ -45,4 +45,9 @@ No code or text was copied from these; they were read while working on Flick's s
 | [claude-shorts-skills](https://github.com/fahniazz/claude-shorts-skills) | MIT | A reviewer with fresh eyes |
 | [AI-Video-Factory](https://github.com/ersinkoc/AI-Video-Factory) | MIT | Machine checks before opinions |
 | [anti-slop](https://github.com/AgriciDaniel/anti-slop) | Apache-2.0 | Counting patterns instead of asking a model |
+| [screenwriting-skills](https://github.com/jtydhr88/screenwriting-skills) | MIT | A line is something done to somebody; facts as ammunition; jokes that come from the situation, with the surprising word last |
+| [addictive-storytelling-skill](https://github.com/kobingogo/addictive-storytelling-skill) | MIT | But and so instead of "and then"; a list of what is planted and where it pays; can a friend retell it |
+| [storytelling-skills](https://github.com/yaxeen/storytelling-skills) | MIT | Ending where it began, changed |
+| [comedy-writers-room](https://github.com/talsraviv/comedy-writers-room) | none stated | Different people react, and the writer revises |
+| [high-retention-video-script](https://github.com/Jamailar/high-retention-video-script) | own terms | Naming the exact line where somebody leaves |
 | [flick (Creatorberry)](https://github.com/Creatorberry/flick) | MIT | Every line needs a picture that proves it. Not related to this project |

@@ -65,10 +65,13 @@ Measured on a laptop (Ryzen 7 4800H, RTX 3050) with Claude Opus, one run each: a
 **4m 05s**, and a 33-second researched explainer at `balanced` took **8m 20s**. The percentage was off by 3 to 4 points on
 average, and the time left by 12 to 15% of the run, with little or no history to learn from.
 
-- **Story first.** A writer pitches, a separate critic chooses, and a linter enforces what keeps viewers: words within
-  1.5 s, a planted turn, contrast between lines, silence around the big moment. [The writing guide](flick/guides/writing.md).
-- **People, not slogans.** Code, not a model's opinion, counts what makes a script sound written by a machine: chopped-up sentences,
-  "it's not X, it's Y", lines that nobody answers, characters who never speak. A draft that has too much of it goes back, whichever model wrote it.
+- **A writers' room, not one draft.** Before a line is written, three ideas are pitched, each with a situation that goes wrong by itself, people who want
+  opposite things, true details worth repeating, a game for the viewer, and jokes that are planted to come back. Code checks that nothing is missing.
+  Then the script is written, and read aloud to three strangers: an expert, a bored teenager and a comedy writer. [The writing guide](flick/guides/writing.md).
+- **People, not slogans.** Code, not a model's opinion, counts what makes a script sound written by a machine: chopped-up sentences, "it's not X, it's Y",
+  characters who only agree, studies quoted out loud, nothing that comes back. Those lines are written again, whichever model wrote them.
+- **Fun by default, yours if you say so.** Films are playful, knowledgeable and let the viewer join in, unless the brief asks for something else.
+  Bring your own script and every word is kept: code puts your lines back exactly, in your order. [How](docs/web.md#your-own-script).
 - **Acted, not read.** Fifteen emotions, each with its own reference performance in the character's voice. Every line is
   transcribed and scored for wrong words, flat pitch and croaking, and read again until a take is good. All voices are synthetic.
 - **The performance is the clock.** Picture, lip-sync, captions, music and effects are cut to the recorded voices, so
@@ -88,6 +91,7 @@ average, and the time left by 12 to 15% of the run, with little or no history to
 | `python -m flick web` | The studio in your browser. `--port`, `--no-open` |
 | `python -m flick` | The studio in a terminal: talk, choose models, change films |
 | `python -m flick make "brief"` | One film without the conversation. `--format`, `--seconds`, `--aspect`, `--look`, `--pace fast\|balanced\|best`, `--agent`, `--model`, `--effort`, `--connect` |
+| `python -m flick make --script my.txt "deadpan, at a bus stop"` | Film your own script, word for word |
 | `python -m flick models` | The models your plan offers, and their effort levels |
 | `python -m flick make --resume <film>` | Continue a film that stopped |
 | `python -m flick lint <film>` | Check a screenplay's structure and story |

@@ -17,6 +17,22 @@ Type an idea and press **Make film**. Beside the box you choose the kind of film
 taken, and the model. While it works you see the plan with the minutes left, the script line by line as it is written, the
 frames as they are checked, and every step the agent takes. **Stop** keeps what is done, and **Carry on** continues from there.
 
+### Your own script
+
+Paste it into the same box. Flick sees that it is a script when at least three lines look like this, or when you say that it is one ("here is my narration, word for word:"):
+
+```text
+At a bus stop, very deadpan.
+
+Snail: You're early.
+Postman (tired): The bus is late.
+Snail: I've been walking here since March.
+```
+
+Nothing you wrote is changed, left out or added to; the first line of the activity says "your script, word for word". What is in brackets, and anything that is not a
+spoken line, is taken as a direction. The film is as long as your words need. Very long sentences are spoken in two breaths. If you would rather have help, say so:
+"make this funnier:" turns it back into an idea that Flick may rewrite.
+
 ## Changing a film
 
 | Tab | What it is for |

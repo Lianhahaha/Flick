@@ -30,10 +30,16 @@ All notable changes to Flick are documented here. The format follows
 - A fresh viewer who has not read the script says what they understood (`balanced` and `best`)
 - Warnings for a plan that cannot show what was meant: a brain cast as an animal, text on a bottle, somebody who is never in a shot
 - Clocks can be set to a time, and run to another
+- A writers' room: three pitches with a comic situation, opposite wants, true details, a game for the viewer and planted jokes come before the script
+- A table read: an expert, a bored teenager and a comedy writer hear the script, and the writer answers their notes
+- Your own script, pasted or with `make --script FILE`, is filmed word for word; code guarantees the words and their order
+- `flick.motion` and `render.mjs --limbs`: a meter that finds arms that jump or flip between frames
 - Every feeling has a measured tone (how high, how lively, how fast, next to the same voice talking calmly); the take closest to it is kept
 
 ### Changed
 
+- Every kind of film is fun, knowledgeable and interactive unless the brief asks for something else; a default is only left out if the brief's own words say so
+- Scripts are also counted for characters who only agree, research quoted aloud, "and then", every line built with "because", and nothing that comes back
 - The director writes a checked plan instead of scene code, and voices are recorded while it works
 
 ### Security
@@ -46,6 +52,9 @@ All notable changes to Flick are documented here. The format follows
 
 ### Fixed
 
+- Elbows no longer flip or snap: each arm is solved once per frame, and moves round the body between poses. Sudden jumps in four test films fell from 778 to 56
+- Hands move on the stressed words of a line instead of at random; things that are carried stay in the hand
+- Brains, clouds and other round characters can reach their own face; people point and reach with the nearer hand, and turn to what is behind them
 - Labels, cards and titles no longer lie on top of each other, and a source leaves the screen after three seconds
 - The camera follows a thing that is held; flashes of a cut under 0.7 s are left out; somebody who is moved stands up
 - The last check acts on anybody cut off, hidden or missing, not only on empty frames, and changes that made a film worse are not kept
