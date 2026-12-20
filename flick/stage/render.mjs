@@ -2,6 +2,7 @@
 // Node's built-ins only: nothing to install.
 //   node render.mjs <film dir> --out film.mp4 [--audio mix.wav] [--scale 1] [--samples 4] [--from s] [--to s] [--workers 2]
 //   node render.mjs <film dir> --stills 1.0,2.5 --out dir
+//   node render.mjs <film dir> --limbs --out arms.json      where every arm is on every frame
 import { spawn } from 'node:child_process';
 import { once } from 'node:events';
 import { createReadStream, existsSync, mkdirSync, mkdtempSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
@@ -10,7 +11,7 @@ import { homedir, tmpdir } from 'node:os';
 import { extname, join, resolve, sep } from 'node:path';
 import { parseArgs } from 'node:util';
 
-const { values: o, positionals } = parseArgs({ allowPositionals: true, options: { out: { type: 'string' }, audio: { type: 'string' }, scale: { type: 'string', default: '1' }, samples: { type: 'string', default: '1' }, from: { type: 'string' }, to: { type: 'string' }, stills: { type: 'string' }, workers: { type: 'string', default: '2' }, captions: { type: 'string', default: '1' }, words: { type: 'boolean' }, progress: { type: 'boolean' }, crf: { type: 'string', default: '20' }, serve: { type: 'boolean' } } });
+const { values: o, positionals } = parseArgs({ allowPositionals: true, options: { out: { type: 'string' }, audio: { type: 'string' }, scale: { type: 'string', default: '1' }, samples: { type: 'string', default: '1' }, from: { type: 'string' }, to: { type: 'string' }, stills: { type: 'string' }, workers: { type: 'string', default: '2' }, captions: { type: 'string', default: '1' }, words: { type: 'boolean' }, limbs: { type: 'boolean' }, progress: { type: 'boolean' }, crf: { type: 'string', default: '20' }, serve: { type: 'boolean' } } });
 const film = resolve(positionals[0]), stage = import.meta.dirname, root = resolve(stage, '../..');
 
 function chrome() {
@@ -75,6 +76,7 @@ async function open() {
 try {
   const run = await open(), info = await run('({frames: flick.frames, fps: flick.fps, width: flick.width, height: flick.height})');
   if (o.words) writeFileSync(join(stage, 'library/words.json'), JSON.stringify(await run(`import('/stage/library/direct.js').then(m => m.WORDS)`), null, 1) + '\n');
+  else if (o.limbs) { const all = []; for (let n = 0; n < info.frames; n += 100) all.push(...await run(`Array.from({ length: ${Math.min(100, info.frames - n)} }, (_, i) => flick.limbs((${n} + i) / flick.fps))`)); writeFileSync(o.out, JSON.stringify(all.filter(Boolean))); }
   else if (o.stills) {
     mkdirSync(o.out, { recursive: true }); const notes = [], wanted = o.stills.split(',').map(Number); let shot = 0;
     for (const t of wanted) { const n = Math.min(info.frames - 1, Math.round(t * info.fps)); await run(`flick.shootFrame(${n}, .92)`); writeFileSync(join(o.out, `${t.toFixed(2).padStart(6, '0')}.jpg`), arrived.get(n)); arrived.delete(n); notes.push(...await run(`flick.report(${n / info.fps})`)); if (o.progress) console.log(`@${++shot}/${wanted.length}`); }

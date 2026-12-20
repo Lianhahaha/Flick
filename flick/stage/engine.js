@@ -164,7 +164,7 @@ function renderAt(t) {
   draw(finish, null);
 }
 window.flick = {
-  duration: T.duration, frames: T.frames, fps: T.fps, width: W, height: H, renderAt, report: t => update.report ? update.report(t) : [],
+  duration: T.duration, frames: T.frames, fps: T.fps, width: W, height: H, renderAt, report: t => update.report ? update.report(t) : [], limbs: t => update.limbs?.(t),
   /** Render frame n and hand the picture to the render server. */
   async shootFrame(n, quality = .95) {
     renderAt(n / T.fps);
