@@ -180,13 +180,36 @@ def lint_talk(play: dict) -> list[Note]:
             warn("dialogue", f"{t['run']} tiny sentences in a row; make one sentence of them")
     if len(said) >= 6 and len(play["characters"]) > 1:
         for who in play["characters"]:
-            if who not in t["share"]:
-                warn(f"characters.{who}", "never speaks; give them something they want to say, or take them out")
+            name = str(play["characters"][who].get("name") or who).lower()
+            if who not in t["share"] and not any(who.lower() in str(s.get("action")).lower() or name in str(s.get("action")).lower() for s in play["shots"]):
+                warn(f"characters.{who}", "never speaks and is never seen; give them something to do, or take them out")
         top = max(t["share"], key=t["share"].get)
         if t["share"][top] > 0.8:
             warn("dialogue", f"{top} says {t['share'][top]:.0%} of the words; it is a lecture until somebody argues back")
         elif t["turns"] < 3:
             warn("dialogue", "the characters hardly answer each other; let them interrupt, dodge and push back")
+    if len(said) >= 6 and len(t["share"]) > 1:
+        for a, b, c in zip(said, said[1:], said[2:]):
+            if a["speaker"] == b["speaker"] == c["speaker"]:
+                warn(c["id"], f"{c['speaker']} talks three lines running; the other one would have cut in by now")
+                break
+        nods = [b["id"] for a, b in zip(said, said[1:]) if a["speaker"] != b["speaker"] and NOD.match(spoken(b["text"]))]
+        if len(nods) > 1:
+            warn(nods[1], "answers by agreeing, again; nobody learns or laughs from a yes. Let them dodge, correct or make it worse")
+    also = [ln["id"] for ln in said if ALSO.match(spoken(ln["text"]))]
+    if also:
+        warn(also[0], "starts with 'and then' or 'also'; what happens next must happen because of, or in spite of, what came before")
+    joined = [ln["id"] for ln in said if JOINED.search(spoken(ln["text"]))]
+    if len(said) >= 6 and len(joined) > .45 * len(said):
+        warn("dialogue", f"{len(joined)} of {len(said)} lines are built with 'because' or a comma and 'so', and it starts to sound like a form; ask, accuse, offer, interrupt, change the subject")
+    cites = [ln["id"] for ln in said if CITES.search(spoken(ln["text"]))]
+    if cites:
+        warn(cites[0], "quotes research out loud; put the study in 'sources' and on screen, and let the character state it as something they know, fear or are caught by")
+    if play.get("format") in FACTUAL and play.get("plain") not in {ln["id"] for ln in said}:
+        warn("plain", "no line answers the question straight; 'plain' names the one that says it in words a ten-year-old would use, without the metaphor")
+    fills = [ln["id"] for ln in said if FILLER.search(spoken(ln["text"]))]
+    if len(fills) > 1:
+        warn(fills[1], "'listen', 'you know', 'I mean' again; start at the word that matters")
     before = ""
     for ln in said:
         text = spoken(ln["text"])
@@ -201,16 +224,40 @@ def lint_talk(play: dict) -> list[Note]:
             warn(ln["id"], "says the line before it again in other words; add something new or cut it")
         before = text
     order = {x: i for i, x in enumerate(b.get("mark") or b["line"]["id"] for s in play["shots"] for b in s["beats"] if "mark" in b or "line" in b)}
+    waived = play.get("asked_for") or {}
+    back = play.get("running")
+    if "funny" not in waived and len(said) >= 6:
+        seen = [order[x] for x in back if x in order] if isinstance(back, list) else []
+        if len(set(seen)) < 2:
+            warn("running", "nothing comes back; 'running' names two or three lines or marks where the same small thing returns, changed each time")
+        elif max(seen) - min(seen) < 3:
+            warn("running", "it comes back too soon to be a surprise; plant it early and pay it late")
+    if "learn" not in waived and len(said) >= 6:
+        known = [x for x in play.get("learn") or [] if isinstance(x, dict) and x.get("line") in order and x.get("knows")]
+        need = 3 if play.get("format") in FACTUAL else 1
+        if len(known) < need:
+            warn("learn", f"the viewer comes out knowing {len(known)} new things and {need} is the least; 'learn' names the line that tells each one")
     v = play.get("viewer")
-    if not isinstance(v, dict) or not v.get("does"):
+    if "viewer" in waived:
+        pass
+    elif not isinstance(v, dict) or not v.get("does"):
         warn("viewer", "nothing for the viewer to do, bet on or know better; add one thing, and 'viewer' saying where it is asked and paid")
     elif v.get("asked") not in order or v.get("paid") not in order:
         warn("viewer", "'asked' and 'paid' must be ids of lines or marks in this film")
     elif order[v["asked"]] >= order[v["paid"]]:
         warn("viewer", "it is paid off before it is asked; ask early, pay late")
+    elif order[v["asked"]] > len(order) * .5:
+        warn("viewer", "it is asked in the second half; by then they have gone")
+    elif play.get("format") in FACTUAL and len(said) >= 7 and v.get("again") not in order:
+        warn("viewer", "asked once and forgotten until the end; mention it again in the middle, in 'again', so that they keep doing it")
     return out
 
 
+NOD = re.compile(r"(?:yes|yeah|yep|right|exactly|true|of course|sure|okay|ok|correct|indeed|good (?:point|idea)|great|wow|really\?|that's (?:right|true|amazing|incredible))\b", re.I)
+ALSO = re.compile(r"(?:and then|also|next|another (?:thing|fact|reason)|fun fact|in fact|basically|so basically)\b", re.I)
+JOINED = re.compile(r"\bbecause\b|,\s+so\b", re.I)
+CITES = re.compile(r"\b(?:stud(?:y|ies)|research(?:ers)?|scientists?|experts?|experiments?|according to|scholars?|psychologists? (?:say|found|call))\b|\bin robot tests\b", re.I)
+FILLER = re.compile(r"(?:^|[.!?,]\s)(?:listen|look|you know|i mean|honestly|well|you see|the thing is)\b", re.I)
 SMALL = set("a an and are as at be been but by can did do does for from had has have he her him his i in is it its just me my no not of on or our she so some than that the their them then there they this to up us was we were what when where which who why will with would you your".split())
 
 
@@ -266,6 +313,8 @@ def lint(play: dict) -> list[Note]:
         for phrase in CLICHES:
             if phrase in text.lower():
                 warn(line["id"], f"stock phrase '{phrase}'; say something only this story could say")
+    if play.get("own"):
+        return [n for n in out if n.level == "error"]  # their script is not ours to mark
     for shot in play["shots"]:
         if not shot.get("action"):
             warn(shot["id"], "no 'action'; write what we SEE, not just what we hear")

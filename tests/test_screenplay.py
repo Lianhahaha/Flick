@@ -60,10 +60,10 @@ def test_linter_catches_a_slow_hook_and_a_flat_read(play):
 
 # ---------------------------------------------------------------- does it sound like people?
 
-def spoken_film(*said, viewer=None):
+def spoken_film(*said, viewer=None, **more):
     """said: (speaker, text)"""
     beats = [{"line": {"id": f"l{i}", "speaker": who, "text": text}} for i, (who, text) in enumerate(said)]
-    return {"title": "t", "logline": "l", "turn": "t", "characters": {"a": {}, "b": {}}, "viewer": viewer, "shots": [{"id": "s", "action": "x", "intent": "y", "beats": beats}]}
+    return {"title": "t", "logline": "l", "turn": "t", "characters": {"a": {}, "b": {}}, "viewer": viewer, **more, "shots": [{"id": "s", "action": "x", "intent": "y", "beats": beats}]}
 
 
 STIFF = [("a", "Your afternoon isn't slow. You're just counting it."), ("a", "It's three. You check. It's three again."), ("a", "Nothing grabs you. Attention grabs it."), ("a", "Moss?"), ("a", "Then evening comes."), ("a", "It runs away.")]
@@ -71,21 +71,24 @@ ALIVE = [("a", "You've patted that pocket four times since we sat down, and your
          ("b", "So you would rather lie to me than be late with it?"), ("a", "Every single time, and you have thanked me for it since the day you got that thing."), ("b", "Well, I am leaving it in the kitchen tonight, so good luck.")]
 
 
+KEPT = {"running": ["l0", "l5"], "learn": [{"line": "l2", "knows": "your brain makes up the buzz"}]}
+
+
 def test_picture_book_dialogue_is_caught():
     from flick.screenplay import lint_talk
     said = " ".join(map(str, lint_talk(spoken_film(*STIFF))))
-    for words in ("picture book", "tiny sentences", "never speaks", "lecture", "it isn't X", "one word", "viewer"):
+    for words in ("picture book", "tiny sentences", "never seen", "lecture", "it isn't X", "one word", "viewer"):
         assert words in said
 
 
 def test_people_talking_is_left_alone():
     from flick.screenplay import lint_talk
-    assert lint_talk(spoken_film(*ALIVE, viewer={"does": "check their own pocket", "asked": "l0", "paid": "l4"})) == []
+    assert lint_talk(spoken_film(*ALIVE, viewer={"does": "check their own pocket", "asked": "l0", "paid": "l4"}, **KEPT)) == []
 
 
 def test_a_promise_is_paid_after_it_is_made():
     from flick.screenplay import lint_talk
-    assert "before it is asked" in str(lint_talk(spoken_film(*ALIVE, viewer={"does": "x", "asked": "l4", "paid": "l0"}))[0])
+    assert "before it is asked" in str(lint_talk(spoken_film(*ALIVE, viewer={"does": "x", "asked": "l4", "paid": "l0"}, **KEPT))[0])
 
 
 def test_ordinary_negatives_are_not_a_formula():
@@ -94,3 +97,19 @@ def test_ordinary_negatives_are_not_a_formula():
         assert not CONTRAST.search(fine), fine
     for formula in ("It's not a bug, it's a feature.", "Eyes don't glide. They jump.", "You aren't tired. You're bored."):
         assert CONTRAST.search(formula) or formula.startswith("Eyes"), formula
+
+
+@pytest.mark.parametrize("said, complaint", [
+    ([("a", "Octopuses have three hearts, if you can believe that."), ("b", "Yes, and they are blue inside, which is lovely."), ("a", "One of them stops whenever they go for a swim."), ("b", "Right, that does sound tiring for an octopus."), ("a", "They would rather crawl along the bottom, honestly."), ("b", "I would crawl there too if I had to.")], "agreeing"),
+    ([("a", "Studies suggest that the same touch feels weaker when it is your own."), *ALIVE[1:]], "quotes research"),
+    ([("a", "Put it down because it is hot."), ("b", "I can't, because it is my hand."), ("a", "You told them it was mine, so fix it."), ("b", "I was busy because of the fire."), ("a", "Which fire did you start this time?"), ("b", "The small one behind your chair.")], "sound like a form"),
+    ([*ALIVE[:5], ("b", "And then everybody went home and had some soup.")], "and then"),
+])
+def test_dead_dialogue_is_named(said, complaint):
+    from flick.screenplay import lint_talk
+    assert complaint in " ".join(map(str, lint_talk(spoken_film(*said, viewer={"does": "x", "asked": "l0", "paid": "l4"}, **KEPT))))
+
+
+def test_what_the_brief_ruled_out_is_not_missed():
+    from flick.screenplay import lint_talk
+    assert lint_talk(spoken_film(*ALIVE, asked_for={"funny": "no jokes", "viewer": "nobody talks to us", "learn": "pure nonsense"})) == []
