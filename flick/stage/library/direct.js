@@ -2,6 +2,7 @@
 // Who stands where, who looks at whom, what the camera holds. scene.js may add to or replace any of it.
 import { THREE, ease, ramp, between, lerp, clamp, noise, handheld, look as LOOK } from '../kit.js';
 import { actor, feel, FEEL, GESTURES, POSES } from './actor.js';
+import { beatsOf, reachW, EARLY, LATE } from './arms.js';
 import { world, LIGHT, SETS, PROP_NAMES } from './world.js';
 import { drawGraphics, onScreen, GRAPHICS } from './graphics.js';
 
@@ -138,6 +139,21 @@ export function direct(extra = {}) {
       const g = typeof c.glide === 'number' ? c.glide : .9, u = ease.inOut(clamp((t - c.t) / g)); if (u >= 1) return { now, c }; const was = shootFrom(S.camera[i - 1], S, t), m = k => Array.isArray(now[k]) ? now[k].map((x, j) => lerp(was[k][j], x, u)) : lerp(was[k], now[k], u); return { now: { ...now, at: m('at'), from: m('from'), fov: m('fov'), roll: m('roll'), focus: m('focus'), aperture: m('aperture') }, c };
     }
 
+    // ---------------------------------------------------------- what hands do by themselves
+    const beats = new Map(T.lines.map(l => [l, beatsOf(l)]));
+    /** Hands come up a little before the voice, stay up between lines that follow each other, and beat on the words. */
+    function speech(id, S, t) {
+      let speak = 0; const near = []; for (const l of T.lines) { if (l.shot !== S.id || l.speaker !== id || t < l.start - .6 || t > l.end + .9) continue; speak = Math.max(speak, between(t, l.start - .3, l.end + .75, .5, .6)); for (const b of beats.get(l)) if (Math.abs(t - b.at) < .6) near.push({ u: t - b.at, a: b.a }); }
+      return { speak, beats: near };
+    }
+    /** A thing that is held brings the hands to it: one hand for something small, both for something wide. */
+    const handsFor = (held, g) => { const [who, side] = String(held).split('.'); return { who, side: side ?? (g.box && g.box.max.x - g.box.min.x > .34 ? 'both' : 'right') }; };
+    function carrying(id, S, t) {
+      const out = { wide: 0 }; let any = false; for (const [k, cues] of Object.entries(S.props)) { const g = S.set.props[k], now = cues.filter(c => c.t <= t && c.held !== undefined).at(-1); if (!now?.held || !g) continue; const { who, side } = handsFor(now.held, g); if (who !== id || side === 'head') continue;
+        const w = now.t <= S.start + .05 ? 1 : ease.soft(clamp((t - now.t) / .5)); any = true; out.wide = Math.max(out.wide, (g.box.max.x - g.box.min.x) / actors[id].scale.x); for (const n of side === 'both' ? ['L', 'R'] : side === 'left' ? ['L'] : ['R']) out[n] = Math.max(out[n] || 0, w); }
+      return any ? out : null;
+    }
+
     // ---------------------------------------------------------- one frame
     const aim = (v, at, cam, S, t, dflt) => {
       if (typeof v === 'number') return v * RAD; const to = p => Math.atan2(p[0] - at[0], p[2] - at[2]);
@@ -172,14 +188,20 @@ export function direct(extra = {}) {
       for (const [id, k] of Object.entries(S.actors)) {
         const a = actors[id], p = place(k, t), sh = k.show.filter(x => x.t <= t).at(-1); if (sh) a.visible = sh.v; if (!a.visible) continue; const me = [p.at[0], p.at[1] + a.plan.headY * a.scale.x, p.at[2]];
         const fi = last(k.face, t), f1 = aim(k.face[fi].v, p.at, cam, S, t), f0 = fi ? aim(k.face[fi - 1].v, p.at, cam, S, t) : f1; let facing = f0 + near(f0, f1) * ease.soft(clamp((t - k.face[fi].t) / .45)); if (p.dir !== null) facing += near(facing, p.dir) * p.turn; if (c.cheat === id) { const to = Math.atan2(cam.from[0] - p.at[0], cam.from[2] - p.at[2]), d = near(to, facing); facing = to + Math.sign(d || 1) * Math.min(Math.abs(d), 35 * RAD); }
+        // Point and reach with the hand that is nearer, chosen once as the gesture starts; and turn to what is behind you.
+        const doing = k.do.filter(g => t >= g.t - EARLY && t < g.end + LATE).map(g => {
+          const w = reachW(t - g.t, g.end - g.t); if (g.target === undefined) return { name: g.name, u: t - g.t, w, left: g.left };
+          const target = spot(g.target, S, t), at0 = place(k, g.t).at, to0 = spot(g.target, S, g.t), f = aim(k.face[last(k.face, g.t)].v, at0, camAt(S, g.t).now, S, g.t), off = near(f, Math.atan2(to0[0] - at0[0], to0[2] - at0[2])); facing += Math.sign(off) * Math.max(0, Math.abs(off) - 60 * RAD) * w;
+          return { name: g.name, u: t - g.t, w, left: g.left ?? off < 0, target };
+        });
         const mi = last(k.mood, t), m1 = k.mood[mi], m0 = mi ? k.mood[mi - 1].v : m1.v, po = last(k.pose, t), pose = k.pose[po], changed = po && pose.v !== k.pose[po - 1].v, poseW = changed ? ease.soft(clamp((t - pose.t) / .6)) : 1;
         if (!FEEL[m1.v]) throw new Error(`staging, shot "${S.id}": mood "${m1.v}"; there are: ${Object.keys(FEEL).join(', ')}`); if (!POSES.includes(pose.v)) throw new Error(`staging, shot "${S.id}": pose "${pose.v}"; there are: ${POSES.join(', ')}`);
         let gaze; if (p.moving && p.w && !k.look.some(l => l.t <= t)) gaze = [me[0] + Math.sin(p.dir) * 3, me[1] - .1, me[2] + Math.cos(p.dir) * 3]; else { const li2 = last(k.look, t), l1 = k.look[li2], g1 = gazeAt(l1 && l1.t <= t ? l1.v : null, id, me, cam, S, t, facing), g0 = li2 && l1.t <= t ? gazeAt(k.look[li2 - 1].v, id, me, cam, S, t, facing) : g1, u = l1 ? ease.out(clamp((t - l1.t) / .28)) : 1; gaze = g1.map((x, i) => lerp(g0[i], x, u)); } if (c.cheat === id) gaze = cam.from;
         const mouth = T.mouth(id, t), line = mouth.line, talking = line ? between(t, line.start - .05, line.end + .2, .2, .35) : 0;
         a.act({ t, at: p.at, facing, feeling: feel(m0, m1.v, ease.soft(clamp((t - m1.t) / .35))), gaze, mouth, talking, step: p.w > .001 ? { d: p.d * (p.run ? .72 : 1), w: p.w * (p.run ? 1.35 : 1) } : null, lean: p.run ? .18 * p.w : 0, pose: changed && poseW < 1 && pose.v === 'stand' ? k.pose[po - 1].v : pose.v, poseW: changed && pose.v === 'stand' ? 1 - poseW : poseW, seat: pose.seat ?? k.pose[po - 1]?.seat ?? null, shut: pose.v === 'lie' && m1.v === 'neutral' && !line ? 1 : 0,
-          gestures: k.do.filter(g => t >= g.t && t < g.end).map(g => ({ name: g.name, u: t - g.t, w: between(t, g.t, g.end, .2, .28), left: g.left, target: g.target !== undefined ? spot(g.target, S, t) : undefined })) });
+          ...speech(id, S, t), carry: carrying(id, S, t), gestures: doing });
       }
-      for (const p of Object.values(S.set.props)) if (p.held) { const [who, side = 'both'] = p.held.split('.'), a = actors[who]; if (!a) throw new Error(`staging, shot "${S.id}": prop held by "${who}", who is not an actor`); p.visible = a.visible; const L2 = a.bone.handL ? a.hands?.L.localToWorld(new THREE.Vector3(0, -a.plan.limb * 1.3, a.plan.limb)) : a.point('head'), R2 = a.bone.handR ? a.hands?.R.localToWorld(new THREE.Vector3(0, -a.plan.limb * 1.3, a.plan.limb)) : L2, at = side === 'left' ? L2 : side === 'right' ? R2 : side === 'head' ? a.point('top') : L2.clone().lerp(R2, .5); p.position.copy(at); if (side !== 'head') p.position.y -= p.tall * .35; p.rotation.y = a.rotation.y; palms.set(p.key, { t, at: [p.position.x, p.position.y + p.tall * .5, p.position.z] }); }
+      for (const p of Object.values(S.set.props)) if (p.held) { const { who, side } = handsFor(p.held, p), a = actors[who]; if (!a) throw new Error(`staging, shot "${S.id}": prop held by "${who}", who is not an actor`); p.visible = a.visible; const L2 = a.bone.handL ? a.hands?.L.localToWorld(new THREE.Vector3(0, -a.plan.limb * 1.3, a.plan.limb)) : a.point('head'), R2 = a.bone.handR ? a.hands?.R.localToWorld(new THREE.Vector3(0, -a.plan.limb * 1.3, a.plan.limb)) : L2, at = side === 'left' ? L2 : side === 'right' ? R2 : side === 'head' ? a.point('top') : L2.clone().lerp(R2, .5); p.position.copy(at); if (side !== 'head') p.position.y -= p.tall * .35; p.rotation.y = a.rotation.y; palms.set(p.key, { t, at: [p.position.x, p.position.y + p.tall * .5, p.position.z] }); }
       if (again < 4 && list(c.on).some(x => palms.has(String(x).split('.')[0]))) return draw(t, again + 1); // turning to the camera moves the hand, so it takes a few goes to settle
       const out = S.set.light(L.light, prev?.light ?? L.light, prev ? ease.soft(clamp((t - L.t) / (L.over ?? 1.2))) : 1, [cam.at[0], 0, cam.at[2]]); for (const p of Object.values(S.set.props)) if (p.glow && p.lamp) p.lamp.intensity += p.lamp.full * 1.5 * p.glow; S.set.tick(t); Object.assign(grade, out, { focus: cam.focus, aperture: cam.aperture }, S.p.grade || {});
       const first = T.shots[0].id === S.id, final = T.shots.at(-1).id === S.id; if (S.p.in === 'fade') grade.black = 1 - ramp(t, S.start, .45); if (S.p.in === 'flash') grade.flash = .85 * (1 - ramp(t, S.start, .3, ease.out)); if (S.p.out === 'fade') grade.black = Math.max(grade.black, ramp(t, S.end - .5, .48));
@@ -222,6 +244,12 @@ export function direct(extra = {}) {
       }
     }
     clearView(); clearView();   // the second time for pictures that got another subject
+    /** Where every arm is at t, in the actor's own space and in body heights, so that a twitch can be measured. */
+    draw.limbs = t => {
+      draw(t); const out = {}, p = new THREE.Vector3(); for (const id in current.actors) { const a = actors[id]; if (!a.visible || !a.hands) continue; a.updateMatrixWorld(true);
+        out[id] = Object.fromEntries(['armL', 'foreL', 'handL', 'armR', 'foreR', 'handR', 'shinL', 'shinR', 'footL', 'footR'].filter(n => a.bone[n]).map(n => [n, a.worldToLocal(a.bone[n].getWorldPosition(p)).multiplyScalar(a.scale.x / a.tall).toArray().map(x => +x.toFixed(5))])); for (const n of ['L', 'R']) { const q = a.bone['arm' + n].getWorldQuaternion(new THREE.Quaternion()), w = a.getWorldQuaternion(new THREE.Quaternion()).invert().multiply(q); out[id]['roll' + n] = w.toArray().map(x => +x.toFixed(5)); } }
+      const c = current.camera[last(current.camera, t)]; return { t, shot: current.id, cut: c.t, cheat: c.cheat, at: out };
+    };
     draw.report = t => {
       draw(t); scene.updateMatrixWorld(); camera.updateMatrixWorld(); const S = current, notes = [], c = S.camera[last(S.camera, t)], say = m => notes.push(m), on = T.lines.find(l => t >= l.start && t < l.end && l.caption !== false);
       for (const id of list(c.on).filter(x => actors[x])) {

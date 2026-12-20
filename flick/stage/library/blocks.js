@@ -140,7 +140,7 @@ function hand(rig, n, w, material) {
   put(g, slab(w * 1.995, w * 1.30, w * 2.015, .004, 2), material, [0, -w * .32, 0]);
   const rest = new THREE.Group(); rest.position.set(0, -w * .95, -w * .22); g.add(rest); put(rest, slab(w * 1.98, w * .95, w * 1.50, .004, 2), material, [0, -w * .46, 0]);
   const index = put(g, slab(w * .62, w * 1.9, w * .56, .006, 2), material, [-s * w * .3, -w * 1.85, w * .62]), thumb = put(g, slab(w * .50, w * .95, w * .55, .006, 2), material, [-s * w * 1.02, -w * .55, w * .58]);
-  g.curl = (v, point = false) => { rest.scale.y = lerp(1, .42, v); index.scale.y = point ? 1 : lerp(.56, .30, v); index.position.y = -w * (.95 + .95 * index.scale.y); thumb.rotation.z = s * lerp(.35, -.1, v); };
+  g.curl = (v, point = 0) => { rest.scale.y = lerp(1, .42, v); index.scale.y = lerp(lerp(.56, .30, v), 1, point); index.position.y = -w * (.95 + .95 * index.scale.y); thumb.rotation.z = s * lerp(.35, -.1, v); };
   g.curl(.28);
 }
 
@@ -253,8 +253,8 @@ function dress(rig, F, o) {
 function thing(o) {
   const shape = o.shape || 'ball', c = o.colors || {}, skin = c.body ?? 0xffc04d, legs = o.legs !== false, arms = o.arms !== false, stand = legs ? .20 : 0;
   const [a, b, d] = { ball: [.4, .4, .4], egg: [.34, .42, .34], drop: [.35, .42, .33], box: [.36, .38, .26], disc: [.5, .26, .42], capsule: [.26, .42, .26], star: [.46, .46, .16], heart: [.44, .42, .20], brain: [.42, .36, .40], phone: [.26, .42, .08], cup: [.30, .36, .30], book: [.30, .40, .12], coin: [.42, .42, .10], cloud: [.50, .34, .30], germ: [.40, .40, .40], cell: [.42, .40, .36] }[shape] || [.4, .4, .4];
-  const y = stand + b, sh = y - b * .1, reachOf = .30, w = .034, bones = { hips: [null, 0, stand + .05, 0], chest: ['hips', 0, stand + .06, 0], head: ['chest', 0, stand + .07, 0] }, limb = paint(c.limbs ?? tint(skin, .55), { rough: .8 }), lx = Math.min(.13, a * .45);
-  for (const [s, n] of SIDES) Object.assign(bones, { ['arm' + n]: ['chest', s * a * .95, sh, 0], ['fore' + n]: ['arm' + n, s * (a + .06), sh - reachOf * .46, 0], ['hand' + n]: ['fore' + n, s * (a + .07), sh - reachOf * .92, .02], ['leg' + n]: ['hips', s * lx, stand + .05, 0], ['shin' + n]: ['leg' + n, s * lx, stand * .55 + .01, .004], ['foot' + n]: ['shin' + n, s * lx, .045, 0] });
+  const y = stand + b, sh = y - b * .1, reachOf = .30, w = .034, front = d > .2 ? d * .55 : 0, bones = { hips: [null, 0, stand + .05, 0], chest: ['hips', 0, stand + .06, 0], head: ['chest', 0, stand + .07, 0] }, limb = paint(c.limbs ?? tint(skin, .55), { rough: .8 }), lx = Math.min(.13, a * .45);
+  for (const [s, n] of SIDES) Object.assign(bones, { ['arm' + n]: ['chest', s * a * .95, sh, front], ['fore' + n]: ['arm' + n, s * (a + .06), sh - reachOf * .46, front], ['hand' + n]: ['fore' + n, s * (a + .07), sh - reachOf * .92, front + .02], ['leg' + n]: ['hips', s * lx, stand + .05, 0], ['shin' + n]: ['leg' + n, s * lx, stand * .55 + .01, .004], ['foot' + n]: ['shin' + n, s * lx, .045, 0] });
   const rig = skeleton(bones), by = y - (stand + .07), hold = new THREE.Group(); hold.position.y = by; rig.bone.head.add(hold);
   const bar = (bone, p, q, k) => { const u = new THREE.Vector3(...p), v = new THREE.Vector3(...q), r = rig.bone[bone].rest, m = put(rig.bone[bone], slab(k * 2, u.distanceTo(v) + k, k * 2, .005, 2), limb, u.clone().lerp(v, .5).sub(new THREE.Vector3(...r)).toArray()); m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), v.sub(u).normalize()); };
   for (const [s, n] of SIDES) { if (arms) { bar('arm' + n, bones['arm' + n].slice(1), bones['fore' + n].slice(1), w); bar('fore' + n, bones['fore' + n].slice(1), bones['hand' + n].slice(1), w * .96); hand(rig, n, w * 1.15, c.hands ? paint(c.hands) : limb); } if (legs) { bar('leg' + n, bones['leg' + n].slice(1), bones['shin' + n].slice(1), w); bar('shin' + n, bones['shin' + n].slice(1), bones['foot' + n].slice(1), w * .97); rig.box('foot' + n, [s * lx, .03, .025], [.085, .06, .15], c.shoes ? paint(c.shoes) : limb); } }
@@ -271,6 +271,6 @@ function thing(o) {
     put(hold, voxels(solid, [a, b, d], cell, skin, { paintAt: groove, vary: .035 }), soft); F.flat = Math.max(1, Math.round(d / cell)) * cell; if (shape === 'star') F.R = a * .58; if (shape === 'heart') F.R = a * .68; if (shape === 'coin') F.R = a * .72; if (shape === 'disc') { F.R = b * .95; F.flat = Math.round(d / cell) * cell; }
     if (shape === 'germ') { const m = paint(tint(skin, .7), { rough: .8 }); for (let i = 0; i < 20; i++) { const v = 1 - (i + .5) / 10, q = i * 2.399, k = Math.sqrt(1 - v * v), n = [Math.cos(q) * k, v, Math.sin(q) * k]; if (n[2] > .55) continue; const big = Math.max(...n.map(Math.abs)); put(hold, slab(.07, .07, .07, .006, 2), m, n.map(x => x / big * a * .92)); } }
   }
-  rig.plan = { R: F.R, hip: stand + .05, limb: w * .8, torso: a, A: reachOf * .92, sh, neck: stand + .07, headY: y, chest: stand + .06, kind: 'thing', legs, low: !legs, pole: [.5, -.6, -.6] }; rig.tall = o.height || .9; rig.unit = y + b; rig.scale.setScalar(rig.tall / rig.unit);
+  rig.plan = { R: F.R, hip: stand + .05, limb: w * .8, torso: a, A: reachOf * .92, sh, neck: stand + .07, headY: y, chest: stand + .06, kind: 'thing', legs, low: !legs, pole: [.5, -.6, -.6], body: { at: [0, y, 0], r: [a, b, d], box: true } }; rig.tall = o.height || .9; rig.unit = y + b; rig.scale.setScalar(rig.tall / rig.unit);
   drawnFace(rig, F, { ...o, kind: 'thing', skin }); const worn = { ...F, R: Math.min(a, b) }; worn.r = [a, b, d]; dress(rig, worn, { ...o, kind: 'thing', skin }); rig.hold = hold; return rig;
 }

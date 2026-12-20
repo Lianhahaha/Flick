@@ -2,6 +2,7 @@
 // One rig, one way to act. A body is measured in fractions of its height, then scaled to metres.
 import { THREE, sculpt, paint, put, eye, tube, slab, lerp, clamp, noise, blink, reach, TAU, look } from '../kit.js';
 import { blockActor } from './blocks.js';
+import { arms, pulse } from './arms.js';
 
 const tint = (c, k) => new THREE.Color(c).multiplyScalar(k).getHex();
 const pick = (o, names) => Object.fromEntries(names.filter(n => o[n] !== undefined).map(n => [n, o[n]]));
@@ -129,7 +130,7 @@ function hand(rig, n, L, color, kind, o) {
   const m = sculpt({ bones, clay, detail: 46, blend: r * .16, material: paint(0xffffff, { vertex: true, rough: kind === 'robot' ? .4 : .62, wrap: kind === 'person' ? .28 : 0 }) });
   rig.bone['hand' + n].add(m); (rig.hands ||= {})[n] = m;
   /** 0 open, 1 a fist. point: the index finger stays straight. */
-  m.curl = (v, point = false) => m.pose({ rest: [-v * 1.9 * 0, 0, -s * v * 1.75], index: [0, 0, -s * (point ? 0 : v * 1.7)], thumb: [0, 0, -s * v * .7] });
+  m.curl = (v, point = 0) => m.pose({ rest: [0, 0, -s * v * 1.75], index: [0, 0, -s * v * 1.7 * (1 - point)], thumb: [0, 0, -s * v * .7] });
   m.curl(.28);
 }
 
@@ -238,7 +239,8 @@ function thing(o) {
   const size = { ball: [.4, .4, .4], egg: [.34, .42, .34], drop: [.35, .40, .35], box: [.36, .38, .26], disc: [.5, .15, .5], capsule: [.26, .42, .26], star: [.42, .42, .20], heart: [.42, .40, .24], brain: [.42, .36, .40], phone: [.24, .42, .07], cup: [.30, .36, .30], book: [.30, .40, .10], coin: [.42, .42, .10], cloud: [.48, .32, .30], germ: [.38, .38, .38], cell: [.42, .40, .36] }[shape] || [.4, .4, .4], [a, b, d] = size;
   const L = .028, y = stand + b, bones = { hips: [null, 0, stand + .05, 0], chest: ['hips', 0, stand + .06, 0], head: ['chest', 0, stand + .07, 0] }, clay = [], limb = c.limbs ?? tint(skin, .55), sh = y - b * .1, A = .30;
   for (const [s, n] of [[-1, 'L'], [1, 'R']]) {
-    const p = [s * a * .93, sh, 0], q = [s * (a + .07), sh - A * .46, 0], h = [s * (a + .09), sh - A * .92, .03]; bones['arm' + n] = ['chest', ...p]; bones['fore' + n] = ['arm' + n, ...q]; bones['hand' + n] = ['fore' + n, ...h];
+    const z = d > .2 ? d * .5 : 0, p = [s * a * (z ? .84 : .93), sh, z], q = [s * (a + .07), sh - A * .46, z], h = [s * (a + .09), sh - A * .92, z + .03]; // round bodies wear their shoulders towards the front, or the hands never get there
+    bones['arm' + n] = ['chest', ...p]; bones['fore' + n] = ['arm' + n, ...q]; bones['hand' + n] = ['fore' + n, ...h];
     const lx = Math.min(.13, a * .45), f = [s * lx, stand + .05, 0], k = [s * lx, stand * .55 + .01, .004], e = [s * lx, .045, 0]; bones['leg' + n] = ['hips', ...f]; bones['shin' + n] = ['leg' + n, ...k]; bones['foot' + n] = ['shin' + n, ...e];
     if (arms) clay.push({ bone: 'arm' + n, a: p, b: q, r: L, color: limb }, { bone: 'fore' + n, a: q, b: h, r: L, r2: L * .9, color: limb });
     if (legs) clay.push({ bone: 'leg' + n, a: f, b: k, r: L * 1.1, color: limb }, { bone: 'shin' + n, a: k, b: e, r: L * 1.1, color: limb }, { bone: 'foot' + n, a: [e[0], .032, 0], b: [e[0], .030, .075], r: .036, r2: .034, color: c.shoes ?? limb });
@@ -262,7 +264,7 @@ function thing(o) {
     brain: () => { const l = []; for (const s of [-1, 1]) for (let i = 0; i < 26; i++) { const v = .95 - i / 26 * 1.8, q = i * 2.399, r = Math.sqrt(Math.max(0, 1 - v * v)); l.push({ a: [s * (.07 + Math.abs(Math.cos(q)) * r * a * .78), v * b * .86, Math.sin(q) * r * d * .80], r: .115, color: i % 2 ? skin : tint(skin, .9) }); } l.push({ a: [0, -b * .1, d * .28], r: a * .72 }); const m = blob(l); m.position.y = 0; F.r = [a * .98, b * .95, d * 1.06]; F.R = .30; },
   }[shape] || (() => { const m = put(hold, new THREE.SphereGeometry(1, 64, 44), soft); m.scale.set(a, b, d); }))();
   if (['cloud', 'brain'].includes(shape)) hold.children[0].traverse(m => { if (m.geometry && !F.relief) F.relief = relief(m, F); });
-  const P = { R: F.R, hip: stand + .05, limb: L, torso: a, A: A * .92, sh, neck: stand + .07, headY: y, chest: stand + .06, kind: 'thing', legs, low: !legs }; rig.plan = P; rig.tall = o.height || .9; rig.scale.setScalar(rig.tall / (y + b)); rig.unit = y + b;
+  const P = { R: F.R, hip: stand + .05, limb: L, torso: a, A: A * .92, sh, neck: stand + .07, headY: y, chest: stand + .06, kind: 'thing', legs, low: !legs, body: { at: [0, y, 0], r: [a, b, d] } }; rig.plan = P; rig.tall = o.height || .9; rig.scale.setScalar(rig.tall / (y + b)); rig.unit = y + b;
   if (arms) for (const n of ['L', 'R']) hand(rig, n, L * 1.25, c.hands ?? limb, 'thing', o); else rig.hands = null;
   addFace(rig, F, { ...o, kind: 'thing', skin, screen: shape === 'phone' && !c.eyes ? false : o.screen }); dress(rig, F, { ...o, kind: 'thing', skin }); finish(rig, o); rig.hold = hold; return rig;
 }
@@ -291,13 +293,13 @@ function finish(rig, o) {
    * at [x,y,z], facing radians, feeling from feel(), gaze world point or null, mouth from T.mouth(),
    * talking 0..1, gestures [{ name, u, w }], step { d, w } metres walked and how much, pose, hold
    */
-  rig.act = ({ t = 0, at = [0, 0, 0], facing = 0, feeling = feel('neutral'), gaze = null, mouth, talking = 0, gestures = [], step = null, pose = 'stand', poseW = 1, seat = null, lean = 0, shut = 0, squash = 0 }) => {
+  rig.act = ({ t = 0, at = [0, 0, 0], facing = 0, feeling = feel('neutral'), gaze = null, mouth, talking = 0, gestures = [], step = null, beats = [], speak = talking, carry = null, pose = 'stand', poseW = 1, seat = null, lean = 0, shut = 0, squash = 0 }) => {
     const k = rig.scale.x, f = feeling, seed = rig.seed, L = f.life, breath = Math.sin(t * (1.5 + .35 * L) + seed) * .012, shiver = f.shiver * noise(t * 26, seed) * .02, w = step ? step.w : 0;
     for (const n of joints) { rig.bone[n].position.copy(rig.bone[n].home); rig.bone[n].quaternion.identity(); }
-    let hop = 0, back = f.chest + lean, shrug = f.shrug, turn = 0, head = [...f.head], hipY = 0; const hands = { L: null, R: null }, weight = { L: 0, R: 0 }, curl = { L: .28, R: .28 }, pointing = { L: false, R: false };
+    let hop = 0, back = f.chest + lean, shrug = f.shrug, turn = 0, head = [...f.head], hipY = 0; const wants = [];
     for (const g of gestures) {
-      const make = GESTURES[g.name]; if (!make) throw new Error(`unknown gesture "${g.name}"`); const m = make(g.u); hop = Math.max(hop, (m.hop || 0) * g.w); back += (m.back || 0) * g.w; shrug += (m.shrug || 0) * g.w; turn += m.turn || 0; if (m.head) head = head.map((x, i) => x + m.head[i] * g.w);
-      for (const n of ['L', 'R']) { const want = m[n] ?? m.both, side = g.left && !m.both && !m.L ? (n === 'L' ? m.R : null) : want; if (side) { hands[n] = side; weight[n] = g.w; curl[n] = lerp(curl[n], m.curl ?? .3, g.w); pointing[n] = m.point && g.w > .5; if (g.target) hands[n] = { world: g.target }; } }
+      const make = GESTURES[g.name]; if (!make) throw new Error(`unknown gesture "${g.name}"`); const m = make(Math.max(0, g.u)); hop = Math.max(hop, (m.hop || 0) * g.w); back += (m.back || 0) * g.w; shrug += (m.shrug || 0) * g.w; turn += g.u > 0 ? m.turn || 0 : 0; if (m.head) head = head.map((x, i) => x + m.head[i] * g.w);
+      const pick = n => { const want = m[n] ?? m.both, side = g.left && !m.both && !m.L ? (n === 'L' ? m.R : null) : want; return side && g.target && !m.both ? 'target' : side; }; wants.push({ name: g.name, w: g.w, L: pick('L'), R: pick('R'), curl: m.curl, point: m.point, target: g.target });
     }
     const sit = pose === 'sit' ? poseW : 0, crouch = (pose === 'crouch' ? .55 : pose === 'slump' ? .06 : 0) * poseW, sag = pose === 'slump' ? poseW : 0, float = pose === 'float' ? poseW : 0, lie = pose === 'lie' ? poseW : 0;
     const gait = w ? step.d / (P.hip * k * 1.25) * Math.PI : 0, bob = w ? Math.abs(Math.cos(gait)) * .022 * w : 0; back += sag * .3 + crouch * .5 + w * .05 + (P.stoop || 0);
@@ -311,15 +313,15 @@ function finish(rig, o) {
     let gx = 0, gy = 0; rig.updateMatrixWorld(true);
     if (gaze) { const eyes = rig.face.getWorldPosition(v1), dx = gaze[0] - eyes.x, dy = gaze[1] - eyes.y, dz = gaze[2] - eyes.z, yaw = Math.atan2(dx, dz) - facing - turn, pitch = Math.atan2(dy, Math.hypot(dx, dz)); gx = Math.atan2(Math.sin(yaw), Math.cos(yaw)); gy = pitch; if (Math.abs(gx) > 2.0) gx = Math.sign(gx) * 1.2; }
     const thingy = P.kind === 'thing', hx = clamp(gx, -1.25, 1.25) * (thingy ? .35 : .62), hy = clamp(gy, -.8, .8) * (thingy ? .25 : .55), small = noise(t * .55, seed + 9) * .035 * L;
-    rig.bone.head.rotation.set((head[0] - hy - back * (thingy ? .2 : .72)) * (thingy ? .5 : 1) + (talking ? Math.sin(t * 5.3 + seed) * .030 * L * talking : 0), hx + small + head[1], (head[2] * (seed % 2 ? 1 : -1) * (thingy ? .7 : 1) + noise(t * .42, seed + 7) * .025) * (P.low ? .25 : 1) + shiver, 'YXZ'); if (P.low) rig.bone.head.rotation.x *= .25;
+    rig.bone.head.rotation.set((head[0] - hy - back * (thingy ? .2 : .72)) * (thingy ? .5 : 1) + - beats.reduce((sum, b) => sum + pulse(b.u) * b.a, 0) * .075 * talking * clamp(.6 + .3 * L, .5, 1.2), hx + small + head[1], (head[2] * (seed % 2 ? 1 : -1) * (thingy ? .7 : 1) + noise(t * .42, seed + 7) * .025) * (P.low ? .25 : 1) + shiver, 'YXZ'); if (P.low) rig.bone.head.rotation.x *= .25;
     if (thingy) { const q = squash + Math.sin(t * 2.4 + seed) * .012 * L + hop * .06 + (w ? Math.abs(Math.sin(gait)) * .03 * w : 0) + (mouth?.open || 0) * .02; rig.hold?.scale.set(1 - q * .5, 1 + q, 1 - q * .5); }
     const dart = Math.floor(t * 1.1 + seed), jump = [noise(dart, seed) * .05 * L, noise(dart, seed + 2) * .03 * L]; rig.express(f, { t, seed, shut, mouth: mouth || { open: 0, shape: 'X' }, gaze: [Math.tan(clamp(gx - hx, -.6, .6)) + jump[0], Math.tan(clamp(gy - hy, -.5, .5)) + jump[1]] });
     for (const n of ['L', 'R']) { const e = rig.bone['ear' + n]; if (e) e.rotation.set(noise(t * .9, seed + 11) * .05 + f.chest * .5, 0, (n === 'L' ? 1 : -1) * ((f.tilt > .4 || f.smile < -.4 ? .42 : 0) + Math.max(0, Math.sin(t * .7 + seed) - .985) * 14)); }
     if (rig.bone.tail) rig.bone.tail.rotation.set(0, Math.sin(t * (2 + 3.5 * Math.max(0, f.smile))) * (.16 + .34 * Math.max(0, f.smile)), 0);
-    for (const n of ['L', 'R']) { const s = n === 'L' ? -1 : 1; rig.bone['arm' + n].position.y += shrug * P.R * .20 + breath * .12; rig.bone['arm' + n].rotation.set(Math.sin(gait + (s > 0 ? 0 : Math.PI)) * .55 * w + noise(t * .5, seed + s) * .03, 0, -s * (P.spread ?? (P.kind === 'person' || P.kind === 'robot' ? .14 : .12))); rig.bone['fore' + n].rotation.set(-.18 - .30 * w, 0, 0); }
+    for (const n of ['L', 'R']) rig.bone['arm' + n].position.y += shrug * P.R * .20 + breath * .12;
 
     // A hand sent further than the arm is long takes the body with it.
-    for (const g of gestures) if (g.target && rig.hands) { const b = rig.bone['arm' + (g.left ? 'L' : 'R')].getWorldPosition(v1), far = b.distanceTo(v2.set(...g.target)) / (P.A * k) - .96; if (far > 0) { const more = Math.min(.85, far * 1.1) * g.w; rig.bone.chest.rotation.x += more; rig.bone.head.rotation.x -= more * .5; } }
+    for (const g of gestures) if (g.target && rig.hands && !wants.find(x => x.name === g.name)?.point) { const b = rig.bone['arm' + (g.left ? 'L' : 'R')].getWorldPosition(v1), far = b.distanceTo(v2.set(...g.target)) / (P.A * k) - .96; if (far > 0) { const more = Math.min(P.kind === 'thing' ? .3 : .85, far * 1.1) * g.w; rig.bone.chest.rotation.x += more; rig.bone.head.rotation.x -= more * .5; } }
     // Feet first: they stay where they are planted and the knees work out the rest.
     if (P.legs !== false) for (const n of ['L', 'R']) {
       const s = n === 'L' ? -1 : 1, sole = rest['foot' + n]; let x = sole.x, y = sole.y, z = sole.z, roll = 0;
@@ -330,20 +332,7 @@ function finish(rig, o) {
       reach(rig, ['leg' + n, 'shin' + n, 'foot' + n], rig.localToWorld(v2.set(x, y, z)).toArray(), [s * .12, 0, 1]);
       rig.bone['shin' + n].updateWorldMatrix(true, false); rig.bone['shin' + n].getWorldQuaternion(q1).invert(); rig.getWorldQuaternion(q2).multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(roll, s * .12, 0))); rig.bone['foot' + n].quaternion.copy(q1.multiply(q2));
     }
-    // Hands: what the gesture asks for, over what talking hands do on their own.
-    if (rig.hands) for (const n of ['L', 'R']) {
-      const s = n === 'L' ? -1 : 1, arm = ['arm' + n, 'fore' + n, 'hand' + n], pole = P.pole ? [s * P.pole[0], P.pole[1], P.pole[2]] : [s * .9, -.55, -.5], beat = Math.max(0, talking) * (1 - weight[n]);
-      const spot = (x, y, z) => { const b = rig.bone['arm' + n]; b.updateWorldMatrix(true, false); const o = rig.worldToLocal(b.getWorldPosition(new THREE.Vector3())); return rig.localToWorld(new THREE.Vector3(o.x + s * x * P.A, o.y + y * P.A, o.z + z * P.A)).toArray(); };
-      if (sit && !weight[n]) reach(rig, arm, spot(-.10, -.60, .58), pole, sit * .9);
-      if (beat > .01) { const a = .5 + .5 * noise(t * 1.55, seed + s * 4), b = .5 + .5 * noise(t * 2.1, seed + s * 6); reach(rig, arm, spot(.18 + .30 * b, -.66 + .42 * a, .52 + .14 * b), pole, beat * clamp(.25 + .75 * a) * .8); }
-      if (weight[n] > .001) {
-        let goal = hands[n]; const F = rig.headAt, R = F.R;
-        if (typeof goal === 'string') { const g = rig.face.localToWorld.bind(rig.face), l = { chin: [s * R * .22, -R * 1.08, F.r[2] * 1.02], mouth: [s * R * .30, -R * .62, F.r[2] * 1.18], eyes: [s * R * .40, R * .02, F.r[2] * 1.30], temple: [s * R * .95, R * .38, F.r[2] * .62] }[goal]; goal = l ? g(new THREE.Vector3(...l)).toArray() : rig.bone.chest.localToWorld(new THREE.Vector3(...({ heart: [s * P.torso * .18, P.torso * .42, P.torso * 1.22], ribs: P.ribs ? [-s * P.ribs, P.torso * (s > 0 ? 1.0 : .45), P.torso * (s > 0 ? 1.9 : 1.35)] : [-s * P.torso * .62, P.torso * .18, P.torso * 1.25] }[goal]))).toArray(); }
-        else goal = goal.world ? goal.world : spot(...goal);
-        reach(rig, arm, goal, pole, weight[n]);
-      }
-      rig.hands[n].curl(curl[n], pointing[n]);
-    }
+    if (rig.hands) arms(rig, { t, seed, life: L, w, gait, sit, speak, beats, carry, gestures: wants });
     rig.updateMatrixWorld(true); return rig;
   };
   rig.traverse(m => { if (m.isMesh && m.material?.transparent) m.castShadow = false; });
