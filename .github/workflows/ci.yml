@@ -27,6 +27,9 @@ jobs:
       - run: python -m py_compile voice/mouth_map.py voice/tts_lipsync.py scripts/rig_sheet.py scripts/rig_check.py scripts/art_check.py
       - run: python -m compileall -q flick
       - run: node --check flick/stage/render.mjs
+      - name: Stage and web scripts parse
+        run: |
+          for f in $(git ls-files 'flick/stage/*.js' 'flick/web/app/js/*.js'); do cp "$f" /tmp/check.mjs; node --check /tmp/check.mjs || { echo "in $f"; exit 1; }; done
       - run: python -m flick lint night-shift
       - run: python -m pytest -q
       - run: python scripts/check_links.py
