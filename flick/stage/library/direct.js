@@ -33,8 +33,8 @@ export function direct(extra = {}) {
     // ---------------------------------------------------------- nobody stands inside the furniture
     const SEATS = ['chair', 'stool', 'armchair', 'sofa', 'bed', 'bench', 'box', 'crate', 'rock', 'gift', 'books'], OPEN = ['door', 'car', 'rocket', 'house', 'building', 'shop', 'bush', 'cloud', 'sun', 'moon', 'planet'];
     /** The nearest free place to the one that was asked for. `through: true` on a cue leaves it alone. */
-    function free(pos, id, S, pose, t, jump) {
-      const b = bodyOf(id), sits = pose === 'sit' || pose === 'lie', y = pos.length > 2 ? pos[1] : 0, r = b.wide * (b.thing ? .46 : sits ? .55 : .26), back = (S.set.back ?? -Infinity) + r; let x = pos[0], z = pos.at(-1);
+    function free(pos, id, S, pose, t, jump, seat) {
+      const b = bodyOf(id), sits = pose === 'sit' || pose === 'lie', y = (pos.length > 2 ? pos[1] : 0) + (sits && seat ? seat : 0), r = b.wide * (b.thing ? .46 : sits ? .55 : .26), back = (S.set.back ?? -Infinity) + r; let x = pos[0], z = pos.at(-1);
       const solid = Object.entries(S.set.props).filter(([k, g]) => { const told = list(S.p.props?.[k]).flat(Infinity), hidden = S.hidden.has(k); return g.box && !g.flat && !OPEN.includes(g.kind) && !(sits && SEATS.includes(g.kind)) && g.box.min.y < .5 && g.box.max.y > y + .12 && !told.some(c => c.held !== undefined || c.pos || c.to) && (!hidden || told.some(c => c.show)); }).map(([, g]) => g.box);
       const hits = (X, Z) => solid.filter(B => X > B.min.x - r + .01 && X < B.max.x + r - .01 && Z > B.min.z - r + .01 && Z < B.max.z + r - .01);
       if (hits(x, z).length) {
@@ -60,7 +60,7 @@ export function direct(extra = {}) {
         for (const c of cues) {
           const first = c.t <= s.start + 1e-4;
           if (!c.pose && k.pose !== 'stand' && (c.walk || c.run || (c.pos && (Math.abs(c.pos[0] - k.pos[0]) > .05 || Math.abs(c.pos.at(-1) - k.pos.at(-1)) > .05)))) { track.pose.push({ t: c.t, v: 'stand' }); k.pose = 'stand'; delete k.seat; }
-          const pose = c.pose ?? k.pose, clear = (at, jump) => c.through || typeof at[0] !== 'number' ? at : free(at, id, S, pose, c.t, jump);
+          const pose = c.pose ?? k.pose, clear = (at, jump) => c.through || typeof at[0] !== 'number' ? at : free(at, id, S, pose, c.t, jump, c.seat ?? k.seat);
           if (c.pos) { k.pos = clear(c.pos, true); track.pos.push({ t: c.t, to: k.pos, jump: true }); }
           if (c.walk || c.run || c.glide) { const path = clear(c.walk || c.run || c.glide), from = k.pos, d = Math.hypot(path[0] - from[0], path.at(-1) - from.at(-1)), pace = A.tall * (c.run ? 1.9 : .72), over = typeof c.over === 'string' ? when(c.over, s) - c.t : c.over ?? Math.max(.4, d / pace); track.pos.push({ t: c.t, from, to: path, over: Math.max(.1, over), d, how: c.walk ? 'walk' : c.run ? 'run' : 'glide' }); k.pos = path; }
           if (c.face !== undefined) { track.face.push({ t: c.t, v: c.face }); k.face = c.face; } if (c.pose) { track.pose.push({ t: c.t, v: c.pose, seat: c.seat }); k.pose = c.pose; k.seat = c.seat; }
@@ -111,7 +111,7 @@ export function direct(extra = {}) {
     /** The space a subject takes up: centre x, z, feet, top, and where its face is. */
     function bounds(id, S, t) {
       if (Array.isArray(id)) return { x: id[0], z: id.at(-1), low: id.length > 2 ? id[1] - .25 : 0, top: id.length > 2 ? id[1] + .25 : .5, face: id.length > 2 ? id[1] : .3, R: .15, wide: .5 };
-      const base = String(id).split('.')[0]; if (actors[base]) { const b = bodyOf(base), p = S.actors[base] ? place(S.actors[base], t) : { at: [0, 0, 0] }, track = S.actors[base], q = track ? track.pose[last(track.pose, t)] : { v: 'stand' }, drop = { sit: b.thing ? 0 : b.hip - (q.seat ?? b.hip * .56) - b.torso * .55, crouch: .2 * b.tall, lie: .75 * b.tall }[q.v] || 0; return { x: p.at[0], z: p.at[2], low: p.at[1] + Math.max(0, -drop), top: p.at[1] + b.tall - drop, face: p.at[1] + b.headY - drop, R: b.R, wide: b.wide, actor: base, thing: b.thing }; }
+      const base = String(id).split('.')[0]; if (actors[base]) { const b = bodyOf(base), p = S.actors[base] ? place(S.actors[base], t) : { at: [0, 0, 0] }, track = S.actors[base], q = track ? track.pose[last(track.pose, t)] : { v: 'stand' }, drop = { sit: b.thing ? b.hip - .05 * actors[base].scale.x - (q.seat ?? b.hip) : b.hip - (q.seat ?? b.hip * .56) - b.torso * .55, crouch: .2 * b.tall, lie: .75 * b.tall }[q.v] || 0; return { x: p.at[0], z: p.at[2], low: p.at[1] + Math.max(0, -drop), top: p.at[1] + b.tall - drop, face: p.at[1] + b.headY - drop, R: b.R, wide: b.wide, actor: base, thing: b.thing }; }
       const prop = S.set.props[base], hand = prop && inHand(S, base, t), tall = prop?.tall ?? .2; if (hand) return { x: hand[0], z: hand[2], low: hand[1] - Math.max(.17, tall * .6), top: hand[1] + Math.max(.17, tall * .6), face: hand[1], R: tall * .4, wide: Math.max(tall, .2), prop: base };
       if (!prop) throw new Error(`staging, shot "${S.id}": the camera or an actor looks at "${id}", which is not in this shot or set`);
       const c = new THREE.Vector3(), n = new THREE.Vector3(); prop.box.getCenter(c); prop.box.getSize(n); const move = prop.position.clone().sub(prop.home.pos); return { x: c.x + move.x, z: c.z + move.z, low: prop.box.min.y + move.y, top: prop.box.max.y + move.y, face: c.y + move.y, R: Math.max(n.y, n.x) * .4, wide: n.x, prop: base };
@@ -184,7 +184,7 @@ export function direct(extra = {}) {
       }
       const { now: cam, c } = camAt(S, t); for (const id of c.aside || []) S.set.props[id].visible = false;
       const h = handheld(t, (c.move === 'static' ? .3 : 1) * .0045 * cam.D), shake = c.shake ? c.shake * .02 * cam.D * Math.exp(-Math.max(0, t - c.t) * 1.4) : 0;
-      camera.up.set(Math.sin(cam.roll), Math.cos(cam.roll), 0); camera.position.set(cam.from[0] + h[0] + noise(t * 17, 1) * shake, cam.from[1] + h[1] + noise(t * 19, 2) * shake, cam.from[2] + h[2]); camera.lookAt(...cam.at); camera.fov = cam.fov; camera.near = Math.max(.02, cam.D * .04); camera.updateProjectionMatrix();
+      camera.up.set(Math.sin(cam.roll), Math.cos(cam.roll), 0); camera.position.set(cam.from[0] + h[0] + noise(t * 17, 1) * shake, cam.from[1] + h[1] + noise(t * 19, 2) * shake, cam.from[2] + h[2]); camera.lookAt(...cam.at); camera.fov = cam.fov; camera.near = Math.max(.02, cam.D * .04); camera.updateProjectionMatrix(); makeRoom(S, cam, t);
       for (const [id, k] of Object.entries(S.actors)) {
         const a = actors[id], p = place(k, t), sh = k.show.filter(x => x.t <= t).at(-1); if (sh) a.visible = sh.v; if (!a.visible) continue; const me = [p.at[0], p.at[1] + a.plan.headY * a.scale.x, p.at[2]];
         const fi = last(k.face, t), f1 = aim(k.face[fi].v, p.at, cam, S, t), f0 = fi ? aim(k.face[fi - 1].v, p.at, cam, S, t) : f1; let facing = f0 + near(f0, f1) * ease.soft(clamp((t - k.face[fi].t) / .45)); if (p.dir !== null) facing += near(facing, p.dir) * p.turn; if (c.cheat === id) { const to = Math.atan2(cam.from[0] - p.at[0], cam.from[2] - p.at[2]), d = near(to, facing); facing = to + Math.sign(d || 1) * Math.min(Math.abs(d), 35 * RAD); }
@@ -209,6 +209,12 @@ export function direct(extra = {}) {
       if (S.graphics.length) grade.overlay = (pen, W, H) => drawGraphics(pen, W, H, t, S.graphics, g => { if (Array.isArray(g)) return onScreen(camera, g); const [b, part] = String(g).split('.'); if (!actors[b]) return onScreen(camera, spot(g, S, t)); const palm = { left: 'L', right: 'R' }[part]; if (palm && actors[b].hands?.[palm]) return onScreen(camera, actors[b].hands[palm].localToWorld(new THREE.Vector3()).toArray()); const face = onScreen(camera, actors[b].point('head').toArray()), top = onScreen(camera, actors[b].point('top').toArray()); return face && top ? { ...face, top: Math.min(top.y, face.y), r: Math.abs(face.y - top.y) } : face; }, plan.accent);
       extra.shots?.[S.id]?.(t, stage); extra.after?.(t, stage);
     }
+    /** A chart at the top of a tall frame pushes the picture down until the faces are under it. */
+    function makeRoom(S, cam, t) {
+      if (!tallFrame) return; let low = 0; for (const g of S.graphics) { if (g.y !== undefined) continue; const n = g.items?.length || 0, end = { bars: .17 + (n - .55) * .0646, list: .17 + (n - .4) * .0563, number: .28 * Math.max(.8, g.size || 1), line: .385, versus: .27 }[g.kind]; if (end) low = Math.max(low, (end + .015) * between(t, g.from - .25, g.to + .25, .35, .35)); }
+      if (low < .05) return; camera.updateMatrixWorld(); const tops = cam.all.filter(b => b.actor).map(b => { _v.set(b.x, b.top, b.z).project(camera); return _v.z < 1 ? (1 - _v.y) / 2 : 1; }); if (!tops.length) return;
+      const by = clamp(low - Math.min(...tops), 0, .24); camera.projectionMatrix.elements[9] += 2 * by; camera.projectionMatrixInverse.copy(camera.projectionMatrix).invert();
+    }
     const _v = new THREE.Vector3(); function onScreenY(b) { camera.updateMatrixWorld(); _v.set(b.x, b.face, b.z).project(camera); return _v.z < 1 ? (1 - _v.y) / 2 : null; }
 
     // ---------------------------------------------------------- is the picture any good?
@@ -232,16 +238,21 @@ export function direct(extra = {}) {
         // Whoever speaks is seen from the front, unless the plan turned them away on purpose.
         const track = S.actors[who], talks = T.lines.some(l => l.speaker === who && l.start < c.end - .2 && l.end > c.t + .2), away = ['away', 'back'].includes(track.face[last(track.face, t)].v), a = actors[who];
         const off = () => near(Math.atan2(camera.position.x - a.position.x, camera.position.z - a.position.z), facingOf(a)), hid = () => {   // early and late in the picture: something may move through it. A desk in front of the chest is fine, another body is not.
-          for (const u of [.22, .78]) { see(lerp(c.t, c.end, u)); if (!a.visible) continue; const b = eyesOf(a).map(x => blocked(x, who)).find(Boolean); if (b) return b; const chest = a.point('head').clone(); chest.y = lerp(a.position.y, chest.y, .62); const m = blocked(chest, who); if (actors[m]) return m; }
+          for (const u of [.22, .78]) { see(lerp(c.t, c.end, u)); if (!a.visible) continue; const own = x => String(S.set.props[String(x).replace('prop:', '')]?.held || '').split('.')[0] === who, b = eyesOf(a).map(x => blocked(x, who)).find(x => x && !own(x)); if (b) return b; const chest = a.point('head').clone(); chest.y = lerp(a.position.y, chest.y, .62); const m = blocked(chest, who); if (actors[m]) return m; }
           return null; }; see(t);
         const seen = [.15, .35, .6, .85].map(u => { see(lerp(c.t, c.end, u)); return off(); }).sort((x, y) => Math.abs(x) - Math.abs(y)); see(t);   // a glance away is acting, not a back turned
         const turned = talks && !away && list(c.on).length === 1 && a.visible && Math.abs(seen[0]) > 42 * RAD, round = turned ? (seen[2] - Math.sign(seen[2]) * 30 * RAD) / RAD : 0; let bad = null;
         for (const b of turned ? [0, -14, 14] : ways) { c.bend = round + b; if (!(bad = hid())) break; }
-        if (bad && turned) { c.cheat = who; for (const b of ways) { c.bend = b; if (!(bad = hid())) break; } }   // no room to walk round: the actor turns to us instead
+        if (bad && talks && !away && list(c.on).length === 1 && a.visible) { c.cheat = who; for (const b of [...ways, -80, 80, -110, 110]) { c.bend = b; if (!(bad = hid())) break; } }   // no room to walk round: the actor turns to us instead
         if (!bad) continue; c.bend = 0;
         // Still hidden: a small thing in front of the face is put aside for this one picture.
         for (let n = 0; n < 3; n++) { const id = String(hid() || '').replace('prop:', ''), g = S.set.props[id]; if (!g || g.held || g.tall > .6 || list(c.on).includes(id)) break; c.aside.add(id); }
       }
+    }
+    // A camera aimed at the spot where somebody is means that somebody, and then they are framed as a person and not as a point.
+    for (const S of Object.values(shots)) for (const c of S.camera) if (Array.isArray(c.on) && typeof c.on[0] === 'number') {
+      const t = lerp(c.t, c.end, .5), near2 = Object.keys(S.actors).map(id => { const p = spot(id, S, t); return [Math.hypot(p[0] - c.on[0], p[2] - c.on.at(-1)), id, c.on.length > 2 ? Math.abs(p[1] - c.on[1]) : 0]; }).sort((a, b) => a[0] - b[0])[0];
+      if (near2 && near2[0] < .4 && near2[2] < .7) c.on = near2[1];
     }
     clearView(); clearView();   // the second time for pictures that got another subject
     /** Where every arm is at t, in the actor's own space and in body heights, so that a twitch can be measured. */

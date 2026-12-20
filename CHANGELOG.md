@@ -53,6 +53,10 @@ All notable changes to Flick are documented here. The format follows
 ### Fixed
 
 - Elbows no longer flip or snap: each arm is solved once per frame, and moves round the body between poses. Sudden jumps in four test films fell from 778 to 56
+- A cup or a brain that sits on a table is framed where it sits; a camera aimed at the spot where somebody is frames that somebody
+- Charts and big numbers no longer cover faces: the picture moves down to make room. Long labels shrink to fit, and a source names only the source
+- A speaker hidden by furniture turns to the camera
+- A film that was ordered as a question says the answer once, plainly, and a script that is too long is cut
 - Hands move on the stressed words of a line instead of at random; things that are carried stay in the hand
 - Brains, clouds and other round characters can reach their own face; people point and reach with the nearer hand, and turn to what is behind them
 - Labels, cards and titles no longer lie on top of each other, and a source leaves the screen after three seconds
