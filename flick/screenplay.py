@@ -210,6 +210,9 @@ def lint_talk(play: dict) -> list[Note]:
     fills = [ln["id"] for ln in said if FILLER.search(spoken(ln["text"]))]
     if len(fills) > 1:
         warn(fills[1], "'listen', 'you know', 'I mean' again; start at the word that matters")
+    aim = play.get("aim")
+    if aim and t["words"] > 1.2 * aim:
+        warn("length", f"{t['words']} words, and the film has room for {aim}; cut the weakest lines whole instead of trimming all of them")
     before = ""
     for ln in said:
         text = spoken(ln["text"])

@@ -102,13 +102,16 @@ comes last. Plant what you promised to plant, keep the viewer's game alive in th
 The brief again, which wins over everything: {brief!r}
 Write the full screenplay. Return only the JSON.""")
 
-        play = stage("write", first)
+        def aimed(play):
+            return play if script or not isinstance(play, dict) else honest({**play, "aim": round(options["seconds"] * kind.pace)}, brief)
+
+        play = aimed(stage("write", first))
         for _ in range(3):
             broken = [n for n in screenplay.validate(play) if n.level == "error"]
             if not broken:
                 break
             log(f"  {len(broken)} mistakes in the script; sending it back")
-            play = answer(s, "Fix these and return the complete screenplay as JSON:\n" + "\n".join(map(str, broken)))
+            play = aimed(answer(s, "Fix these and return the complete screenplay as JSON:\n" + "\n".join(map(str, broken))))
         if script:
             play = writers.keep_words(play, script)
         else:
@@ -116,12 +119,12 @@ Write the full screenplay. Return only the JSON.""")
     errors = [n for n in screenplay.validate(play) if n.level == "error"]
     if errors:
         raise screenplay.ScreenplayError("\n".join(map(str, errors)))
+    play.pop("aim", None)
     return {**play, "look": options["look"]}  # the person chose it, not the writer
 
 
 def improve(agent: Agent, s: Session, play: dict, brief: str, pace: Pace, log, stage) -> dict:
     """Counted first, then read aloud to people who have not seen it; the writer answers both."""
-    play = honest(play, brief)
     # Counted, not judged: a model asked whether its own dialogue sounds natural says yes, whichever model it is.
     for _ in range(pace.drafts):
         notes = screenplay.lint(play)
@@ -133,7 +136,7 @@ def improve(agent: Agent, s: Session, play: dict, brief: str, pace: Pace, log, s
 
 Do not patch it. Hear the characters say it out loud, then write the dialogue again from the first line, with people who want something from each
 other. Keep what is true, what is planted and what is funny. Change shots and marks where the new lines need it. Return the complete screenplay as JSON.""")
-        play = better_of(play, honest(draft, brief))
+        play = better_of(play, honest({**draft, "aim": play.get("aim")}, brief) if isinstance(draft, dict) else draft)
 
     def table():
         heard = agent.ask_json(writers.read_task(aloud(play), brief)) if pace.edit else {}
@@ -205,7 +208,7 @@ def take_notes(play: dict, notes: dict, log=print) -> dict:
 
 def apply_notes(play: dict, notes: dict) -> dict:
     new = json.loads(json.dumps(play))
-    cut = {str(x) for x in notes.get("cut") or []}
+    cut = {str(x) for x in notes.get("cut") or []} - {str(notes.get("plain") or play.get("plain"))}  # the answer is never cut
     if notes.get("title"):
         new["title"] = notes["title"]
     new.update({k: notes[k] for k in SAYS if notes.get(k)})

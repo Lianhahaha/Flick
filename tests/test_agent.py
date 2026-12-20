@@ -337,3 +337,10 @@ def test_a_second_opinion_is_a_help_and_not_a_need(tmp_path, monkeypatch):
     agent.stopped = False
     assert "- 2s: an empty wall" in director.stranger(agent, tmp_path, [], **SAY)
     assert director.stranger(agent, tmp_path, [], **SAY) == ""
+
+
+def test_the_answer_is_never_cut_and_a_long_script_is_noticed():
+    line = next(x for _, x in screenplay.lines(PLAY))
+    play = {**copy(PLAY), "plain": line["id"]}
+    assert line["id"] in {x["id"] for _, x in screenplay.lines(director.apply_notes(play, {"cut": [line["id"]]}))}
+    assert any(n.where == "length" for n in screenplay.lint({**copy(PLAY), "aim": 5}))

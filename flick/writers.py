@@ -246,7 +246,7 @@ Three people at the table have never seen it, and each says what they really thi
 - JO writes comedy. Jo marks where they laughed out loud, where a joke is only shaped like a joke, and which line could be said by the other character without anybody noticing.
 
 Nobody is polite, and nobody praises. Judge the words that are there. If the film was ordered to be sad, quiet or serious, a missing joke is not a fault.
-Return JSON: {{"about": "<what the film says, in one sentence, as Dev would tell a friend>", "left": "<line id where Dev left, or null>", "laughs": ["<line ids>"], "learned": "<what you know now that you did not, or null>",
+Return JSON: {{"about": "<what the film says, in one sentence, as Dev would tell a friend>", "answer": "<if the order asks a question or a how-to: the answer this script gives, in your own plain words, or null if nobody really says it>", "left": "<line id where Dev left, or null>", "laughs": ["<line ids>"], "learned": "<what you know now that you did not, or null>",
 "notes": [{{"line": "<line id>", "who": "Mara|Dev|Jo", "says": "what is wrong with it, in one sentence"}}]}}
 At most eight notes, the worst first."""
 
@@ -255,10 +255,11 @@ def punch_task(read: dict, faults: list[str]) -> str:
     heard = ""
     if read:
         notes = "\n".join(f"- {n.get('line')}: {n.get('who')}: {n.get('says')}" for n in (read.get("notes") or [])[:8] if isinstance(n, dict)) or "- (no notes on single lines)"
+        missing = "" if read.get("answer") else "If the film was ordered as a question, NOBODY COULD SAY THE ANSWER after hearing it. That comes first: rewrite the line in 'plain' so that it says why, in everyday words.\n"
         heard = f"""The script was read aloud by three people who had never seen it.
 
 Dev thinks it says this: {read.get('about') or '(he could not say)'} If that is not it, one line has to say it straight.
-{f"He would have left at {read['left']}. What stands just before that is where it went slack." if read.get("left") else "He stayed to the end."}
+{missing}{f"He would have left at {read['left']}. What stands just before that is where it went slack." if read.get("left") else "He stayed to the end."}
 They laughed at: {', '.join(map(str, read.get('laughs') or [])) or 'nothing'}. They learned: {read.get('learned') or 'nothing'}.
 {notes}
 """
