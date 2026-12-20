@@ -52,6 +52,7 @@ def main(argv: list[str] | None = None) -> int:
 
     p = sub.add_parser("make", help="the agent: brief in, film out")
     p.add_argument("brief", nargs="?", default="", help="what the film should be about or do")
+    p.add_argument("--script", type=Path, metavar="FILE", help="a text file with your own script; every word is kept as it is")
     p.add_argument("--format", choices=tuple(FORMATS), help="; ".join(f"{f.name}: {f.about}" for f in FORMATS.values()))
     p.add_argument("--seconds", type=int, help="length; each format has its own usual length")
     p.add_argument("--aspect", choices=("9:16", "16:9", "1:1"))
@@ -139,12 +140,20 @@ def make(ap, a) -> int:
     from flick import director
     from flick.llm import Agent, AgentError
     from flick.progress import Line
+    if a.script:
+        from flick import writers
+        text = a.script.read_text(encoding="utf-8") if a.script.is_file() else ap.error(f"there is no file {a.script}")
+        a.brief = f"{a.brief}\n\n{text}".strip()
+        own = writers.own_script(text, sure=True) or ap.error("there are no spoken lines in that file; write them as NAME: what they say")
     if not a.brief and not a.resume:
-        ap.error("make needs a brief, or --resume")
+        ap.error("make needs a brief, a --script or --resume")
     wanted = {k: getattr(a, k) for k in ("format", "seconds", "aspect", "look", "pace")}
     options = {**settings.load().get("film", {}), **{k: v for k, v in wanted.items() if v is not None}}
     options["seconds"] = a.seconds or FORMATS[options.get("format") or "story"].seconds
     options["film"] = str(resumable(a.resume)) if a.resume else None
+    if a.script:
+        own.notes.insert(0, a.brief[:-len(text.strip())].strip() or "(nothing else)")
+        options["script"] = own
     line = Line()
     try:
         film = director.make(a.brief, options, Agent(a.agent, a.model, a.effort, a.connect), line.log, line)

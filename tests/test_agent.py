@@ -17,6 +17,8 @@ def copy(x):
 class Scripted:
     """Stands in for the model: returns queued replies and remembers the prompts."""
 
+    stopped = False
+
     def __init__(self, *replies):
         self.replies, self.prompts = list(replies), []
 
@@ -47,20 +49,43 @@ def test_json_is_found_in_chatty_replies():
 
 # ---------------------------------------------------------------- writing
 
-def test_a_fast_film_is_written_in_one_call(monkeypatch):
+PITCH = {"title": "t", "situation": "s", "people": [{"name": "A", "wants": "tea", "talks": "fast"}, {"name": "B", "wants": "quiet", "talks": "slowly"}], "true": "x", "turn": "x", "first": "Where is my tea?", "last": "x", "retell": "x",
+         "game": {"does": "x", "starts": "x", "pays": "x"}, "plants": [{"plant": "x", "payoff": "y"}] * 2}
+ROOM = {"true": [], "pitches": [PITCH], "best": 0}
+DONE = {**PLAY, "look": OPTIONS["look"], "asked_for": {}}
+
+
+def test_a_fast_film_is_pitched_and_then_written(monkeypatch):
     monkeypatch.setattr(screenplay, "lint", lambda play: [])
-    agent = Scripted(PLAY)
-    assert director.write(agent, "b", OPTIONS, director.PACES["fast"], **SAY) == {**PLAY, "look": OPTIONS["look"]}
-    assert len(agent.prompts) == 1
+    agent = Scripted(ROOM, PLAY)
+    assert director.write(agent, "b", OPTIONS, director.PACES["fast"], **SAY) == DONE
+    assert len(agent.prompts) == 2 and "Where is my tea?" in agent.prompts[1]
+
+
+def test_an_unfinished_idea_goes_back_to_the_room(monkeypatch):
+    monkeypatch.setattr(screenplay, "lint", lambda play: [])
+    agent = Scripted({"pitches": [{"situation": "a lecture"}]}, ROOM, PLAY)
+    director.write(agent, "b", OPTIONS, director.PACES["fast"], **SAY)
+    assert "Not one of these is finished" in agent.prompts[1] and "Where is my tea?" in agent.prompts[2]
 
 
 def test_broken_drafts_go_back_to_the_writer(monkeypatch):
     monkeypatch.setattr(screenplay, "lint", lambda play: [])
     broken = copy(PLAY)
     broken["shots"][0]["beats"][2]["line"]["speaker"] = "ghost"
-    agent = Scripted(broken, PLAY, {"score": 9})
-    assert director.write(agent, "b", OPTIONS, director.PACES["balanced"], **SAY) == {**PLAY, "look": OPTIONS["look"]}
-    assert "unknown speaker 'ghost'" in agent.prompts[1]
+    agent = Scripted(ROOM, broken, PLAY, {"left": None}, {})
+    assert director.write(agent, "b", OPTIONS, director.PACES["balanced"], **SAY) == DONE
+    assert "unknown speaker 'ghost'" in agent.prompts[2]
+
+
+def test_a_reader_who_mumbles_does_not_cost_us_the_script(monkeypatch):
+    monkeypatch.setattr(screenplay, "lint", lambda play: [])
+    assert director.write(Scripted(ROOM, PLAY, "no idea, sorry"), "b", OPTIONS, director.PACES["balanced"], **SAY) == DONE
+
+
+def test_a_default_is_only_dropped_if_the_brief_said_so():
+    claims = {"asked_for": {"funny": "no jokes", "viewer": "keep it simple"}}
+    assert director.honest(claims, "a sad film about a dog, No jokes!")["asked_for"] == {"funny": "no jokes"}
 
 
 def test_the_editor_changes_lines_but_cannot_break_the_script():
@@ -71,12 +96,12 @@ def test_the_editor_changes_lines_but_cannot_break_the_script():
 
 
 def test_a_stiff_script_goes_back_and_the_better_draft_is_kept(monkeypatch):
-    faults = {"stiff": 5, "worse": 6, "alive": 1}
+    faults = {"stiff": 7, "worse": 8, "alive": 1}
     monkeypatch.setattr(screenplay, "lint", lambda play: [screenplay.Note("warn", "dialogue", "x")] * faults[play["title"]])
     stiff, worse, alive = ({**copy(PLAY), "title": t} for t in ("stiff", "worse", "alive"))
-    agent = Scripted(stiff, worse, alive, {"score": 9})
-    assert director.write(agent, "b", OPTIONS, director.PACES["balanced"], **SAY)["title"] == "alive"
-    agent = Scripted(stiff, worse)
+    agent = Scripted(ROOM, stiff, worse, alive, {"left": None}, {})
+    assert director.write(agent, "b", OPTIONS, director.PACES["best"], **SAY)["title"] == "alive"
+    agent = Scripted(ROOM, stiff, worse, {})
     assert director.write(agent, "b", OPTIONS, director.PACES["fast"], **SAY)["title"] == "stiff"
 
 

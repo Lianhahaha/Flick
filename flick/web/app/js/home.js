@@ -29,7 +29,7 @@ export default function home(main) {
     try { await act('make', { brief }); setDraft(''); location.hash = '#/making'; } catch (e) { say(sentence(e.message)); } finally { button.disabled = false; }
   };
   const say = (text, link) => { note.hidden = false; note.replaceChildren(h('span', text), link || ''); };
-  const box = field({ id: 'idea', placeholder: 'An idea, a feeling, or a whole scene', value: draft, 'aria-label': 'What is the next film about?', maxLength: 6000 }, go);
+  const box = field({ id: 'idea', placeholder: 'An idea, a feeling, or your own script', value: draft, 'aria-label': 'What is the next film about?', maxLength: 6000 }, go);
   box.addEventListener('input', () => { setDraft(box.value); note.hidden = true; trouble = null; pip.play('type'); clearTimeout(rest); rest = setTimeout(() => pip.play('idle'), 2200); });
   const button = h('button.main', { onclick: go }, 'Make film');
   const chip = name => h('button.chip', { 'data-chip': name }, h('span'), icon('down', 16));

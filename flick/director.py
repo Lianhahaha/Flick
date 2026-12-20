@@ -1,6 +1,6 @@
 """The agent: a brief goes in, a finished film comes out.
 
-  write    a screenplay in one sitting, checked by the linter and by an editor who did not write it
+  write    pitches, then a screenplay, checked by the linter and read aloud to people who have not seen it
   voices   the performance is recorded ...
   block    ... while the director stages the film against estimated timing
   look     frames are rendered, the director sees them and corrects the plan
@@ -21,7 +21,7 @@ from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
 from pathlib import Path
 
-from flick import formats, produce, screenplay, score, staging, timeline
+from flick import formats, produce, screenplay, score, staging, timeline, writers
 from flick.llm import ROOT, Agent, AgentError, Session, parse_json
 from flick.models import VOICES
 from flick.progress import Heartbeat, Progress, Step
@@ -36,15 +36,18 @@ DIRECTOR = "You direct animated shorts in a studio with a ready-made stage. You 
 @dataclass(frozen=True)
 class Pace:
     looks: int        # times the director sees the film and corrects it
-    edit: bool        # an editor who did not write the script reads it
+    edit: bool        # three strangers hear the script and the writer answers them
     drafts: int       # times the script may go back to its writer for not sounding like people
     stranger: bool    # somebody who has not read the script says what they understood
     patient: bool     # always record every take and choose
     effort: str       # how hard the model thinks, when the user has not said
 
 
-PACES = {"fast": Pace(1, False, 1, False, False, "low"), "balanced": Pace(2, True, 2, True, False, "medium"), "best": Pace(4, True, 3, True, True, "high")}
-ENOUGH = 1  # notes a script may still have when it goes to the editor
+PACES = {"fast": Pace(1, False, 1, False, False, "low"), "balanced": Pace(2, True, 1, True, False, "medium"), "best": Pace(4, True, 2, True, True, "high")}
+ENOUGH = 1  # notes a script may still have when it is finished
+STIFF = 5   # notes on the dialogue itself that mean starting it again
+PATCHED = {"viewer", "running", "learn", "plain", "performance", "music"}  # put right without touching the dialogue
+SAYS = ("viewer", "running", "learn", "plain", "turn")  # what a script says about itself
 
 
 def guide(name: str, look: str | None = None) -> str:
@@ -65,20 +68,39 @@ def slug(title: str) -> str:
 
 def write(agent: Agent, brief: str, options: dict, pace: Pace, log=print, stage=lambda name, go: go()) -> dict:
     kind = formats.get(options.get("format"))
+    script = options.get("script") or writers.own_script(brief)
+    length = "" if script else f" Aim for {options['seconds']} seconds in total, silences included: about {round(options['seconds'] * kind.pace)} spoken words."
     rules = f"""Installed voices: {', '.join(VOICES)} (a = American, b = British, f/m = female/male).
 Effects: {', '.join(score.EFFECTS)}.
-Use aspect {options['aspect']!r}, look {options['look']!r} and format {kind.name!r}. Aim for {options['seconds']} seconds in total, silences included: about {round(options['seconds'] * 2.2)} spoken words."""
-    with agent.session("You write short films that strangers finish and send to a friend. When asked for JSON, reply with the JSON and nothing else.", web=kind.facts or bool(getattr(agent, "connectors", None))) as s:
+Use aspect {options['aspect']!r}, look {options['look']!r} and format {kind.name!r}.{length}"""
+    if script:
+        log(f"  your script, word for word: {len(script.lines)} lines, {script.words} words")
+    with agent.session("You write short films that strangers finish and send to a friend. You are funny, exact, and allergic to anything a machine would write. When asked for JSON, reply with the JSON and nothing else.",
+                       web=not script and (kind.facts or bool(getattr(agent, "connectors", None)))) as s:
         def first():
-            return answer(s, f"""{guide('writing', options['look'])}
+            if script:
+                return answer(s, f"{guide('writing', options['look'])}\n\n{rules}\n\n{writers.own_task(script)}")
+            found = answer(s, f"{guide('writing', options['look'])}\n\n{formats.rules(kind)}\n{rules}\n\n{writers.pitch_task(brief, kind.facts)}")
+            idea = writers.choose(found)
+            missing = writers.gaps(idea) if idea else ["no pitches"]
+            if len(missing) > 1:
+                log(f"  the idea is not finished ({missing[0]}); back to the room")
+                again = answer(s, "Not one of these is finished. The best one still has: " + "; ".join(missing) + ". Think again, and return the same JSON, complete.")
+                better = writers.choose(again)
+                if better and len(writers.gaps(better)) <= len(missing):
+                    found, idea = again, better
+            if idea:
+                log(f"  the idea: {idea.get('retell') or idea.get('situation')}")
+            return answer(s, f"""Write this one:
+{json.dumps(idea, ensure_ascii=False)}
 
-{formats.rules(kind)}
-{rules}
+The true things you found:
+{json.dumps(found.get("true") if isinstance(found, dict) else None, ensure_ascii=False)}
 
-# Task
-Brief: {brief!r}
-Think of six different films for this. Throw away the first ideas that come to mind; everybody has those. Keep the one a stranger
-would stop for, whose turn is earned, and that leaves a picture in the head. Write its full screenplay. Return only the JSON.""")
+Hear the two of them say it out loud before you write it down. Every line is somebody trying to get something from somebody. Nobody agrees, nobody lectures, and the surprising word
+comes last. Plant what you promised to plant, keep the viewer's game alive in the middle, and do not say the turn aloud. {kind.name.capitalize()} rules and length as above.
+The brief again, which wins over everything: {brief!r}
+Write the full screenplay. Return only the JSON.""")
 
         play = stage("write", first)
         for _ in range(3):
@@ -87,42 +109,71 @@ would stop for, whose turn is earned, and that leaves a picture in the head. Wri
                 break
             log(f"  {len(broken)} mistakes in the script; sending it back")
             play = answer(s, "Fix these and return the complete screenplay as JSON:\n" + "\n".join(map(str, broken)))
-        # Counted, not judged: a model asked whether its own dialogue sounds natural says yes, whichever model it is.
-        for _ in range(pace.drafts):
-            notes = screenplay.lint(play)
-            if len(notes) <= ENOUGH or any(n.level == "error" for n in notes):
-                break
-            log(f"  {len(notes)} notes on the script; the writer has another go")
-            draft = answer(s, f"""This is not good enough yet:
-{chr(10).join(map(str, notes))}
-
-Do not patch it. Hear the characters say it out loud, then write the dialogue again from the first line, in whole spoken sentences that lead into
-each other, with people who want something from each other. Keep what is true, what is planted and what is funny. Change shots and marks where
-the new lines need it. Return the complete screenplay as JSON.""")
-            play = better_of(play, draft)
-        if pace.edit:
-            def edit():
-                # The editor changes lines, not the film: a few replacements, not a new draft.
-                notes = "\n".join(map(str, screenplay.lint(play))) or "(none)"
-                return agent.ask_json(f"""You are a ruthless story editor. You did not write this. Read it as a stranger scrolling at midnight.
-
-{json.dumps(play)}
-
-The linter says:
-{notes}
-
-First read every line aloud in your head, as the person who says it. Find what would make people leave: a soft first line, a lecture, a line that
-sounds written and not said, clipped little sentences, feelings said aloud, a line the picture already tells, a turn that was not planted, a
-promise to the viewer that is never paid, an ending that explains itself, lines that all have the same music. Quote each one under "weak" and
-replace it with something only this character would say. Leave what works alone. Add a line where somebody should have answered. Return JSON:
-{{"weak": ["<the words>: <why>"], "score": <1-10, before your changes>, "title": "<only if it can be better>", "lines": {{"<line id>": {{"text": "...", "emotion": "..."}}}}, "shots": {{"<shot id>": {{"action": "..."}}}}, "cut": ["<line ids to delete>"],
-  "add": [{{"after": "<line id>", "line": {{"id": "<new id>", "speaker": "...", "text": "...", "emotion": "..."}}}}]}}
-Emotions: {', '.join(sorted(screenplay.EMOTIONS))}. No sentence over 24 words.""")
-            play = take_notes(play, stage("edit", edit), log)
+        if script:
+            play = writers.keep_words(play, script)
+        else:
+            play = improve(agent, s, play, brief, pace, log, stage)
     errors = [n for n in screenplay.validate(play) if n.level == "error"]
     if errors:
         raise screenplay.ScreenplayError("\n".join(map(str, errors)))
     return {**play, "look": options["look"]}  # the person chose it, not the writer
+
+
+def improve(agent: Agent, s: Session, play: dict, brief: str, pace: Pace, log, stage) -> dict:
+    """Counted first, then read aloud to people who have not seen it; the writer answers both."""
+    play = honest(play, brief)
+    # Counted, not judged: a model asked whether its own dialogue sounds natural says yes, whichever model it is.
+    for _ in range(pace.drafts):
+        notes = screenplay.lint(play)
+        if len([n for n in notes if n.where not in PATCHED]) < STIFF or any(n.level == "error" for n in notes):
+            break  # a few weak lines are mended in place, which takes a third of the time
+        log(f"  {len(notes)} notes on the script; the writer starts the dialogue again")
+        draft = answer(s, f"""This is not good enough yet:
+{chr(10).join(map(str, notes))}
+
+Do not patch it. Hear the characters say it out loud, then write the dialogue again from the first line, with people who want something from each
+other. Keep what is true, what is planted and what is funny. Change shots and marks where the new lines need it. Return the complete screenplay as JSON.""")
+        play = better_of(play, honest(draft, brief))
+
+    def table():
+        heard = agent.ask_json(writers.read_task(aloud(play), brief)) if pace.edit else {}
+        heard = heard if isinstance(heard, dict) else {}
+        if pace.edit:
+            log(f"  read aloud to three strangers: {len(heard.get('laughs') or [])} laughs, {len(heard.get('notes') or [])} notes" + (f", one left at {heard['left']}" if heard.get("left") else ""))
+        faults = [str(n) for n in screenplay.lint(play)]
+        return answer(s, writers.punch_task(heard, faults)) if heard or len(faults) > ENOUGH else {}
+    try:
+        notes = stage("edit", table) if pace.edit else table()
+        if isinstance(notes, dict) and notes:
+            play = take_notes(play, notes, log)
+    except (ValueError, AgentError) as e:  # a good script is not thrown away because a reader mumbled
+        if agent.stopped:
+            raise
+        log(f"  no table read this time ({str(e)[:80]})")
+    return play
+
+
+def honest(play: dict, brief: str) -> dict:
+    """A default is only left out if the brief really asked for that, in words that are in it."""
+    if not isinstance(play, dict):
+        return play
+    said = " ".join(re.findall(r"\w+", brief.lower()))
+    asked = play.get("asked_for") if isinstance(play.get("asked_for"), dict) else {}
+    return {**play, "asked_for": {k: v for k, v in asked.items() if (words := " ".join(re.findall(r"\w+", str(v).lower()))) and words in said}}
+
+
+def aloud(play: dict) -> str:
+    """A script as somebody at a table would hear it: places, what happens, and who says what."""
+    out = []
+    for shot in play["shots"]:
+        out.append(f"\n[{shot.get('action', '')}]")
+        for beat in shot["beats"]:
+            if "line" in beat:
+                x = beat["line"]
+                out.append(f"{x['id']} {play['characters'][x['speaker']].get('name', x['speaker'])} ({x.get('emotion', 'neutral')}): {x['text']}")
+            elif beat.get("hold", 0) >= 1:
+                out.append(f"({beat['hold']} seconds of nothing)")
+    return "\n".join(out).strip()
 
 
 def better_of(old: dict, new: dict) -> dict:
@@ -136,6 +187,7 @@ def better_of(old: dict, new: dict) -> dict:
 def take_notes(play: dict, notes: dict, log=print) -> dict:
     """Apply an editor's changes one by one, keeping those that leave a screenplay that works and is no weaker."""
     pieces = [{"title": notes["title"]}] if notes.get("title") else []
+    pieces += [{k: notes[k]} for k in SAYS if notes.get(k)]
     pieces += [{"shots": {k: v}} for k, v in (notes.get("shots") or {}).items()] + [{"lines": {k: v}} for k, v in (notes.get("lines") or {}).items()]
     pieces += [{"add": [x]} for x in notes.get("add") or []] + [{"cut": [x]} for x in notes.get("cut") or []]
     whole = apply_notes(play, notes)
@@ -147,7 +199,7 @@ def take_notes(play: dict, notes: dict, log=print) -> dict:
             tried = apply_notes(new, piece)
             if better_of(new, tried) is tried:
                 new, kept = tried, kept + 1
-    log(f"  editor: {notes.get('score', '?')}/10, {kept} of {len(pieces)} changes used")
+    log(f"  {kept} of {len(pieces)} changes made the script better")
     return new
 
 
@@ -156,6 +208,7 @@ def apply_notes(play: dict, notes: dict) -> dict:
     cut = {str(x) for x in notes.get("cut") or []}
     if notes.get("title"):
         new["title"] = notes["title"]
+    new.update({k: notes[k] for k in SAYS if notes.get(k)})
     more: dict[str, list] = {}
     for x in notes.get("add") or []:
         if isinstance(x, dict) and isinstance(x.get("line"), dict):
@@ -423,14 +476,14 @@ def steps_for(options: dict, pace: Pace, agent: Agent, have: set[str] = frozense
     sec, who, u = options["seconds"], agent.signature, size(options["seconds"])
     facts = formats.get(options.get("format")).facts
     lines, frames = max(1, round(sec / 4.5)), sec * 24
-    steps = [Step("write", "Writing", "write-facts" if facts else "write", u, (), who), Step("edit", "Editing the script", "edit", u, ("write",), who),
+    steps = [Step("write", "Writing", "write-facts" if facts else "write", u, (), who), Step("edit", "Reading it aloud", "edit", u, ("write",), who),
              Step("voices", "Recording voices", "voices", lines, ("edit", "write")), Step("block", "Staging", "block", u, ("edit", "write"), who)]
     before = "block"
     for n in range(1, pace.looks + 1):
         steps += [Step(f"stills{n}", "Checking frames", "stills", 24, (before,) + (("voices",) if n == pace.looks else ())), Step(f"look{n}", f"Reviewing ({n} of {pace.looks})", "look", u, (f"stills{n}",), who)]
         before = f"look{n}"
     steps += [Step("check", "Checking the last changes", "stills", 24, (before,)), Step("render", "Rendering", "render", frames, ("check", "voices"))]
-    drop = set(have) | (set() if pace.edit else {"edit"})
+    drop = set(have) | (set() if pace.edit and not options.get("script") else {"edit"})
     return [s for s in steps if s.name not in drop]
 
 
@@ -439,6 +492,9 @@ def make(brief: str, options: dict, agent: Agent | None = None, log=print, show=
     agent = agent or Agent()
     options = {"seconds": 45, "aspect": "9:16", "look": "storybook3d", "format": "story", "pace": "balanced", **{k: v for k, v in options.items() if v is not None}}
     pace = PACES[options["pace"]]
+    script = None if options.get("film") else options.get("script") or writers.own_script(brief)
+    if script:
+        options |= {"script": script, "seconds": max(8, round(script.words / 2.4))}  # as long as their words take
     agent.effort = agent.effort or (pace.effort if agent.backend != "opencode" else None)
     film = Path(options["film"]).resolve() if options.get("film") else None
     have = set()
@@ -481,7 +537,7 @@ def make(brief: str, options: dict, agent: Agent | None = None, log=print, show=
                     while film.exists():
                         film = film.with_name(film.name + "-2")
                 (film / "build").mkdir(parents=True, exist_ok=True)
-                (film / "build" / "idea.json").write_text(json.dumps({"brief": brief, "options": {k: v for k, v in options.items() if k != "film"}}, indent=1), encoding="utf-8")
+                (film / "build" / "idea.json").write_text(json.dumps({"brief": brief, "options": {k: v for k, v in options.items() if k not in ("film", "script")}}, indent=1), encoding="utf-8")
                 (film / "screenplay.json").write_text(json.dumps(play, indent=2), encoding="utf-8")
             opened(film)
             play = play_of(film)
