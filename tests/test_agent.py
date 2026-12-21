@@ -344,3 +344,14 @@ def test_the_answer_is_never_cut_and_a_long_script_is_noticed():
     play = {**copy(PLAY), "plain": line["id"]}
     assert line["id"] in {x["id"] for _, x in screenplay.lines(director.apply_notes(play, {"cut": [line["id"]]}))}
     assert any(n.where == "length" for n in screenplay.lint({**copy(PLAY), "aim": 5}))
+
+
+def test_a_script_that_runs_long_is_cut_but_keeps_its_ends(monkeypatch):
+    ids = [x["id"] for _, x in screenplay.lines(PLAY)]
+    real = screenplay.lint
+    monkeypatch.setattr(screenplay, "lint", lambda play: [screenplay.Note("warn", "length", "too long")] if len(list(screenplay.lines(play))) == len(ids) else [])
+    agent = Scripted(ROOM, PLAY, {"cut": [ids[0], ids[1]]})
+    play = director.write(agent, "b", OPTIONS, director.PACES["fast"], **SAY)
+    left = [x["id"] for _, x in screenplay.lines(play)]
+    assert ids[0] in left and ids[1] not in left
+    monkeypatch.setattr(screenplay, "lint", real)

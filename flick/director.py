@@ -149,6 +149,13 @@ other. Keep what is true, what is planted and what is funny. Change shots and ma
         notes = stage("edit", table) if pace.edit else table()
         if isinstance(notes, dict) and notes:
             play = take_notes(play, notes, log)
+        long = [n for n in screenplay.lint(play) if n.where == "length"]
+        if long:  # a film that runs over loses the viewer at the end, where the payoff is
+            said = [x["id"] for _, x in screenplay.lines(play)]
+            keep = {said[0], said[-1], str(play.get("plain"))}
+            cut = answer(s, f"Still too long: {long[0].message}. Return JSON {{\"cut\": [\"<line ids>\"]}} naming whole lines to drop, the ones the story survives without. Never {', '.join(sorted(keep))}.")
+            if isinstance(cut, dict):
+                play = take_notes(play, {"cut": [x for x in cut.get("cut") or [] if x not in keep]}, log)
     except (ValueError, AgentError) as e:  # a good script is not thrown away because a reader mumbled
         if agent.stopped:
             raise
