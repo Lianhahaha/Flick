@@ -56,6 +56,7 @@ All notable changes to Flick are documented here. The format follows
 - A cup or a brain that sits on a table is framed where it sits; a camera aimed at the spot where somebody is frames that somebody
 - Charts and big numbers no longer cover faces: the picture moves down to make room. Long labels shrink to fit, and a source names only the source
 - A speaker hidden by furniture turns to the camera
+- A camera aimed at something not yet shown, or at somebody not in the scene, films whoever is speaking instead of an empty wall
 - A film that was ordered as a question says the answer once, plainly, and a script that is too long is cut
 - Hands move on the stressed words of a line instead of at random; things that are carried stay in the hand
 - Brains, clouds and other round characters can reach their own face; people point and reach with the nearer hand, and turn to what is behind them

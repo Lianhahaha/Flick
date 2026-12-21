@@ -232,7 +232,8 @@ export function direct(extra = {}) {
       for (const S of Object.values(shots)) for (const c of S.camera) {
         if (solved.has(c) || c.fixed || extra.shots?.[S.id]) continue; solved.add(c); const t = Math.min(c.end - .02, lerp(c.t, c.end, .5)), who = list(c.on).find(x => actors[x] && x in S.actors); c.bend = 0; c.aside = new Set(); delete c.cheat;
         if (!who) { // a thing: walk round it, and if somebody stands right in front of it they are the picture
-          const id = list(c.on).length === 1 && typeof c.on === 'string' ? c.on.split('.')[0] : null; if (!id || !S.set.props[id]) continue; let hid = null;
+          const id = list(c.on).length === 1 && typeof c.on === 'string' ? c.on.split('.')[0] : null; if (!id || (!S.set.props[id] && !actors[id])) continue; let hid = null;
+          if (actors[id] || [.15, .5, .85].some(u => { see(lerp(c.t, c.end, u)); return !S.set.props[id].visible; })) { const l = T.lines.find(l => l.shot === S.id && l.start < c.end && l.end > c.t), to = l && S.actors[l.speaker] ? l.speaker : Object.keys(S.actors)[0]; if (to) { c.on = to; c.size = 'medium'; solved.delete(c); } continue; }   // nothing to see yet: whoever speaks
           for (const b of [...ways, -80, 80]) { c.bend = b; hid = null; for (const u of [.15, .5, .85]) { const at = lerp(c.t, c.end, u); see(at); hid ||= S.set.props[id].visible ? blocked(new THREE.Vector3(...spot(id, S, at)), 'prop:' + id) : null; } if (!hid) break; } if (hid) { c.bend = 0; const held = String(S.set.props[id].held || '').split('.')[0], to = S.actors[hid] ? hid : S.actors[held] ? held : null; if (to) { c.on = to; c.size = 'medium'; solved.delete(c); } } continue;
         }
         // Whoever speaks is seen from the front, unless the plan turned them away on purpose.
