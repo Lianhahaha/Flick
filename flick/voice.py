@@ -449,7 +449,7 @@ def align(text: str, heard: list[dict], length: float) -> list[dict]:
 # ---------------------------------------------------------------- the booth
 
 def hurry(audio: np.ndarray, text: str, pace: float) -> np.ndarray:
-    """Somebody telling a story at speed: no pauses to think, and up to a third faster, at the same pitch."""
+    """Somebody telling a story at speed: no pauses to think, and an even pace (up to a third faster, or a little slower) at the same pitch."""
     window = SR // 100
     frames = len(audio) // window
     if frames < 12:
@@ -460,8 +460,8 @@ def hurry(audio: np.ndarray, text: str, pace: float) -> np.ndarray:
         run = run + 1 if quiet[i] else 0
         keep[i] = run <= 13
     audio = np.concatenate([audio[:frames * window].reshape(frames, window)[keep].ravel(), audio[frames * window:]])
-    factor = min(1.32, pace / max(0.5, len(normal(spoken(text))) / (len(audio) / SR)))
-    if factor < 1.04:
+    factor = np.clip(pace / max(0.5, len(normal(spoken(text))) / (len(audio) / SR)), 0.88, 1.32)
+    if abs(factor - 1) < 0.04:
         return audio
     out = subprocess.run(["ffmpeg", "-v", "error", "-f", "f32le", "-ar", str(SR), "-ac", "1", "-i", "-", "-af", f"atempo={factor:.4f}", "-f", "f32le", "-"], input=audio.astype(np.float32).tobytes(), capture_output=True, check=True)
     return np.frombuffer(out.stdout, np.float32).copy()

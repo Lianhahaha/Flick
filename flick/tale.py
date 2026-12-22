@@ -12,7 +12,7 @@ import re
 from flick.screenplay import CLICHES, EMOTIONS, MOODS, Note, content, sentences, spoken
 
 NAME = "world"
-PACE = 3.1       # words a second while somebody is telling
+PACE = 3.3       # words a second while somebody is telling
 BREATH = 0.05    # seconds between lines: the next sentence is already coming
 PARTS = ("rule", "life", "me", "change", "look", "truth", "choice", "after")
 NUMBER = re.compile(r"\d|\b(?:two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen|eighteen|nineteen|twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety|hundred|thousand|million|dozen)\b", re.I)
