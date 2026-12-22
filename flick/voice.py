@@ -190,7 +190,11 @@ class Kokoro:
         path = MODELS / f"kokoro/voices/{voice}.bin"
         if not path.exists():
             have = sorted(p.stem for p in path.parent.glob("*.bin"))
-            raise VoiceError(f"no Kokoro voice '{voice}'; installed: {', '.join(have)}")
+            near = [v for v in have if v[:2] == voice[:2]] or have
+            if not near:
+                raise VoiceError("no Kokoro voices; run: python -m flick setup")
+            # An older install lacks the newer voices: the same accent and sex stands in until setup is run again.
+            path = path.with_name(f"{near[sum(map(ord, voice)) % len(near)]}.bin")
         style = np.fromfile(path, np.float32).reshape(-1, 1, 256)
         ids = [self.vocab[c] for c in self.phonemes(text, voice.startswith("b")) if c in self.vocab][:508]
         audio = self.session.run(None, {

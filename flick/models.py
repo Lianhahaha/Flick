@@ -6,13 +6,13 @@ import shutil
 import subprocess
 from concurrent.futures import ThreadPoolExecutor
 
+from flick.cast import VOICES
 from flick.voice import MODELS, Chatterbox
 
 HF = "https://huggingface.co"
 KOKORO = f"{HF}/onnx-community/Kokoro-82M-v1.0-ONNX/resolve/main"
 CHATTERBOX = f"{HF}/ResembleAI/chatterbox-turbo-ONNX/resolve/main"
 WHISPER = f"{HF}/Systran/faster-whisper-base.en/resolve/main"
-VOICES = ("am_onyx", "am_fenrir", "am_michael", "bm_george", "bm_fable", "bm_lewis", "af_heart", "af_bella", "af_nicole", "bf_emma")
 
 
 def files() -> list[tuple[str, str]]:

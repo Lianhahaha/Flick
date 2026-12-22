@@ -23,7 +23,7 @@ from pathlib import Path
 
 from flick import formats, produce, screenplay, score, staging, timeline, writers
 from flick.llm import ROOT, Agent, AgentError, Session, parse_json
-from flick.models import VOICES
+from flick import cast
 from flick.progress import Heartbeat, Progress, Step
 
 GUIDES = Path(__file__).resolve().parent / "guides"
@@ -70,7 +70,9 @@ def write(agent: Agent, brief: str, options: dict, pace: Pace, log=print, stage=
     kind = formats.get(options.get("format"))
     script = options.get("script") or writers.own_script(brief)
     length = "" if script else f" Aim for {options['seconds']} seconds in total, silences included: about {round(options['seconds'] * kind.pace)} spoken words."
-    rules = f"""Installed voices: {', '.join(VOICES)} (a = American, b = British, f/m = female/male).
+    rules = f"""Voices to cast from (a = American, b = British, f/m = female/male). Cast by ear: each character a different voice that fits who
+they are, their age and their mood; no two speakers share one. Use pitch and speed to age or size a voice.
+{cast.menu()}
 Effects: {', '.join(score.EFFECTS)}.
 Use aspect {options['aspect']!r}, look {options['look']!r} and format {kind.name!r}.{length}"""
     if script:
