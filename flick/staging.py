@@ -146,7 +146,8 @@ def validate(plan: dict, play: dict) -> list[Note]:
 
 
 SHAPES = "brain|heart|coin|germ|cell|phone|cup|book|star|cloud|egg|drop"
-WRITTEN_ON = {"sign", "shop"}  # the props that show their text
+WRITTEN_ON = {"sign", "shop"}
+INDOOR = {"room", "studio", "stage", "void"}  # the props that show their text
 
 
 def lint(plan: dict, play: dict) -> list[Note]:
@@ -161,6 +162,9 @@ def lint(plan: dict, play: dict) -> list[Note]:
         is_a = re.match(rf"\W*(?:an?|the)\s+(?:[\w-]+,?\s+){{0,4}}?({SHAPES})\b", role, re.I)
         if is_a and isinstance(c, dict) and c.get("kind") != "thing":
             warn(f"cast.{who}", f"the script says a {is_a[1].lower()}, but this is a {c.get('kind')}; use kind \"thing\" with shape \"{is_a[1].lower()}\"")
+        kind = str(((play.get("characters") or {}).get(who) or {}).get("kind", "")).lower()
+        if kind == "human" and isinstance(c, dict) and c.get("kind") != "person":
+            warn(f"cast.{who}", f"the script says a person, but this is a {c.get('kind')}; use kind \"person\"")
         if not any(who in (s.get("actors") or {}) for s in plan.get("shots", {}).values() if isinstance(s, dict)):
             warn(f"cast.{who}", "is never in a shot")
     for name, s in (plan.get("sets") or {}).items():
@@ -169,7 +173,18 @@ def lint(plan: dict, play: dict) -> list[Note]:
                 warn(f"sets.{name}.{p.get('id')}", f"a {p.get('kind')} cannot show the text \"{p['text']}\"; put it on a sign, or use a label graphic")
             if p.get("kind") == "sign" and s.get("kind") == "studio" and len(items(p.get("at"))) == 3 and p["at"][1] > 0.6:
                 warn(f"sets.{name}.{p.get('id')}", "a sign in mid-air in an empty studio; stand it on the floor, or use a title graphic")
-    for sid, shot in (plan.get("shots") or {}).items():
+    shots = plan.get("shots") or {}
+    where: dict[str, set] = {}
+    for sh in play.get("shots") or []:
+        set_ = (shots.get(sh.get("id")) or {}).get("set") if isinstance(shots.get(sh.get("id")), dict) else None
+        if sh.get("place") and set_:
+            where.setdefault(str(set_), set()).add(str(sh["place"]).strip().lower())
+            if sh.get("outside") and ((plan.get("sets") or {}).get(set_) or {}).get("kind") in INDOOR:
+                warn(sh["id"], f"the script is outside at {sh['place']}, but set '{set_}' is indoors; use town, street, nature, rooftop or sea")
+    for name, places in where.items():
+        if len(places) > 1:
+            warn(f"sets.{name}", f"stands for {len(places)} different places ({', '.join(sorted(places))}); give each place its own set")
+    for sid, shot in (shots).items():
         if not isinstance(shot, dict):
             continue
         big = [g for g in items(shot.get("graphics")) if g.get("kind") in ("title", "number", "list", "bars", "line", "versus")]

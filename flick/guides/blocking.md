@@ -31,11 +31,14 @@ the recording decides those. A cue without "at" happens at the start of the shot
 - thing: an object with a face. shape ball|egg|drop|box|disc|capsule|star|heart|brain|phone|cup|book|coin|cloud|germ|cell, legs, arms (true by
   default), metal, colors {body eyes limbs trim}
 - all: height in metres (defaults: child 1.05, teen 1.5, adult 1.68, animal 0.9, creature 1.9, robot 1.2, thing 0.9)
+Characters the script calls "human" are kind "person": vary age, build, hair, skin and clothes so nobody could be mistaken for anyone else.
+Every place in the script gets its own set, dressed for that place; a scene outside is on an outdoor set (town, street, nature, rooftop, sea), never in a room.
+A home in the city is a room with a window and the city beyond, or a rooftop; a park is nature; a high street is town.
 Give each character one strong silhouette and one colour nobody else has. Light skin 0xf0b592 = "#f0b592", tan "#c98a5e", brown "#9a6240", dark "#6b4228".
 
 ### Sets and props
 Sets: {sets}. Lights: {lights}.
-town: a paved square with a row of shops (signs ["MARKET", ...], colors {ground road buildings awnings}). room: colors {wall wall2 (stripes) floor trim curtain}, window false or {x}. street, nature (trees tree|pine|none, colors {ground trees}), space
+town: a paved square with a row of shops (signs ["MARKET", ...], colors {ground road buildings awnings}). room: colors {wall wall2 (stripes) floor trim curtain buildings}, window false or {x}, view "city" (default: a flat in town), "trees" (a house in the country) or "none". street, nature (trees tree|pine|none, colors {ground trees}), space
 (colors {ground planet}, ring), studio (one seamless colour, best for explainers: colors {wall}), stage, sea, rooftop, void.
 Prop: { "id": "lamp", "kind": "lamp", "at": [x, z] or [x, y, z], "turn": degrees, "height": metres, "color": "#..", "color2": "#..", "text": "for signs", "show": false }.
 Only a sign and a shop show their text. A clock shows "time": "3:04", on the prop or in a cue (with over: seconds the hands run there).
