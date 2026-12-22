@@ -358,7 +358,7 @@ def moments(film: Path, most: int = 24) -> list[float]:
     """The frames worth looking at: inside every shot, around every cut, and just after every mark."""
     clock = produce.timeline_of(film)
     want = []
-    if play_of(film).get("format") == tale.NAME:  # every shot is another picture, and each one is looked at
+    if len(clock["shots"]) > 24:  # every shot is another picture, and each one is looked at
         most = max(most, len(clock["shots"]) + 6)
     for shot in clock["shots"]:
         length = shot["end"] - shot["start"]
