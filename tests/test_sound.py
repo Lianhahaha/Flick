@@ -95,3 +95,24 @@ def test_a_nudge_moves_towards_the_feeling_and_stays_small():
 
 def test_a_sound_nobody_has_is_the_nearest_one_or_none():
     assert [score.closest(x) for x in ("tick", "clock_tick", "Door Slam", "footsteps", "wosh", "kazoo", None)] == ["tick", "tick", "slam", "step", "whoosh", None, None]
+
+
+@pytest.mark.parametrize("name", score.BEDS)
+def test_places_have_a_sound_of_their_own(name):
+    x = score.bed(name, 5.0, np.random.default_rng(4))
+    assert x.shape[0] == 2 and np.isfinite(x).all() and np.abs(x).max() > 0.5
+
+
+def test_a_told_film_makes_its_own_noises_on_the_word():
+    from flick.timeline import compile_timeline
+    line = lambda n, text: {"line": {"id": f"l{n}", "speaker": "a", "text": text, "over": True}}
+    shot = lambda n, text, mood="mischief", place="town": {"id": f"s{n}", "place": place, "outside": True, "mood": mood, "action": "", "beats": [line(n, text)]}
+    play = {"title": "t", "format": "world", "places": {"town": "a harbour town"}, "characters": {"a": {}}, "sfx": [{"at": "s3", "sound": "roar"}],
+            "shots": [shot(1, "Mr Bakshi once sneezed."), shot(2, "He sneezed again."), shot(3, "The door slammed."), shot(4, "And then it all rose.", "action")]}
+    clock = compile_timeline(play)
+    mine = {(c["at"], c["sound"]): c for c in clock["sfx"]}
+    assert mine[("s1", "sneeze")]["offset"] == pytest.approx(clock["lines"][0]["words"][3]["start"], abs=.01)
+    assert ("s2", "sneeze") not in mine and [c["sound"] for c in clock["sfx"] if c["at"] == "s3"] == ["roar", "slam"]
+    assert {("s4", "riser"), ("s4", "impact")} <= set(mine)
+    assert [b["sound"] for b in clock["beds"]] == ["sea"] and clock["beds"][0]["end"] == clock["duration"]
+    assert "beds" not in compile_timeline({**play, "format": "story"})

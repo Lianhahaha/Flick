@@ -68,7 +68,8 @@ Return only this JSON:
 - "emotion" is how the voice says it, one of: {', '.join(sorted(EMOTIONS))}. The teller is mostly deadpan, neutral, playful or proud in the first half, and is really moved, scared
   or angry in the second. Change it whenever the thought changes.
 - "mood" is the music, one of: {', '.join(sorted(MOODS))}. Give it only on the line where it changes, four to six times in the film. The first half is mischief or wonder.
-- "sfx": only where we see something make a noise, eight at most. "hold": seconds of silence after a line, at most twice, 0.4 to 1.0, where the film needs to stop."""
+- "sfx": where we see something make a noise: a word from the list of effects, on a third of the lines or so. Common ones (doors, steps, bells, water) are added by themselves where the
+  words say them, so choose the ones that make it funny or frightening. "hold": seconds of silence after a line, at most twice, 0.4 to 1.0, where the film needs to stop."""
 
 
 # ---------------------------------------------------------------- into a screenplay
@@ -107,7 +108,7 @@ def compile_play(tale: dict, options: dict) -> dict:
     if shots:
         shots[-1]["beats"].append({"hold": 0.7})
     return {"title": tale.get("title"), "logline": tale.get("logline"), "turn": tale.get("turn"), "format": NAME, "aspect": options.get("aspect", "9:16"), "look": options.get("look"), "fps": 30,
-            "places": tale.get("places") if isinstance(tale.get("places"), dict) else {}, "characters": chars, "shots": shots, "sfx": sfx[:10]}
+            "places": tale.get("places") if isinstance(tale.get("places"), dict) else {}, "characters": chars, "shots": shots, "sfx": sfx[:24]}
 
 
 def told(play: dict) -> list[dict]:
