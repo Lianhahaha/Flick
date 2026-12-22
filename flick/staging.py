@@ -241,12 +241,72 @@ def lint(plan: dict, play: dict) -> list[Note]:
     for name, places in where.items():
         if len(places) > 1:
             warn(f"sets.{name}", f"stands for {len(places)} different places ({', '.join(sorted(places))}); give each place its own set")
+    if play.get("format") == "world" and not play.get("own"):
+        out += lint_pictures(plan, play)
     for sid, shot in (shots).items():
         if not isinstance(shot, dict):
             continue
         big = [g for g in items(shot.get("graphics")) if g.get("kind") in ("title", "number", "list", "bars", "line", "versus")]
         if len(big) > 2:
             warn(sid, f"{len(big)} big graphics in one shot; one idea, one graphic")
+    return out
+
+
+FAR, NEAR = {"aerial", "vast"}, {"close", "face", "insert"}
+
+
+def lint_pictures(plan: dict, play: dict) -> list[Note]:
+    """For a film where every line is one picture: is each one different, alive, and big enough to feel?"""
+    from flick.timeline import compile_timeline
+    out: list[Note] = []
+    shots, sets = plan.get("shots") or {}, plan.get("sets") or {}
+    long = {s["id"]: s["end"] - s["start"] for s in compile_timeline(play)["shots"]}
+    before, far, near, still, blank, slow, same = None, 0, 0, [], [], [], []
+    order = [s["id"] for s in play["shots"] if isinstance(shots.get(s["id"]), dict)]
+    for sid in order:
+        shot = shots[sid]
+        cams = [c for c in items(shot.get("camera")) if isinstance(c, dict)] or [{}]
+        first = cams[0]
+        far += any(c.get("size") in FAR or (c.get("across") or 0) >= 14 for c in cams)
+        near += any(c.get("size") in NEAR for c in cams)
+        look = (shot.get("set"), json.dumps(first.get("on")), first.get("size"), first.get("angle", 0))
+        if look == before:
+            same.append(sid)
+        before = look
+        cues = [c for who in (shot.get("actors") or {}).values() for c in items(who) if isinstance(c, dict)]
+        moved = any(c.get(k) for c in cues for k in ("walk", "run", "glide", "do")) or bool(shot.get("powers")) or any(isinstance(c, dict) and set(c) - {"at", "pos", "face", "mood", "show"} for who in (shot.get("props") or {}).values() for c in items(who))
+        if not moved:
+            still.append(sid)
+        if shot.get("actors") and not any(c.get("mood") for c in cues):
+            blank.append(sid)
+        if long.get(sid, 0) > 4 and len(cams) < 2:
+            slow.append(sid)
+    n = len(order) or 1
+
+    def some(ids):
+        return ", ".join(ids[:8]) + (f" and {len(ids) - 8} more" if len(ids) > 8 else "")
+
+    def warn(where, message):
+        out.append(Note("warn", where, message))
+    if same:
+        warn("camera", f"the same picture as the shot before in {some(same)}; change size and angle")
+    if n >= 10 and far < n * .15:
+        warn("camera", f"only {far} of {n} shots show how big this place is; use aerial, vast, or \"across\" 14 or more")
+    if n >= 10 and near < n * .2:
+        warn("camera", f"only {near} of {n} shots are close; faces and things carry the feeling")
+    if len(still) > n * .3:
+        warn("motion", f"nothing happens in {some(still)}; somebody does something, or a part of something moves")
+    if blank:
+        warn("faces", f"nobody was given a mood in {some(blank)}")
+    if slow:
+        warn("camera", f"one picture for more than four seconds in {some(slow)}; give it a second cue")
+    kinds = {p.get("kind") for s in sets.values() for p in items(s.get("props"))}
+    if "model" not in kinds:
+        warn("sets", "nothing was built for this film; the huge or odd thing the story is about is a \"model\"")
+    if "crowd" not in kinds:
+        warn("sets", "nobody lives here; put a crowd in the streets")
+    if len({s.get("light") for s in sets.values()} | {(x if isinstance(x, str) else x.get("light")) for q in shots.values() if isinstance(q, dict) for x in items(q.get("light"))} - {None}) < 2:
+        warn("light", "one light for the whole film; the story has a night in it, or a dusk")
     return out
 
 

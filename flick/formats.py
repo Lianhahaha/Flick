@@ -18,6 +18,8 @@ class Format:
 
 
 FORMATS = {f.name: f for f in [
+    Format("world", "World story", "somebody tells us, fast, about a place with one impossible rule", 100, True, False, """
+See the guide: a rule, how people live with it, who I am, what happened last night, what the rule is really for. One line, one picture.""", 3.0),
     Format("story", "Short story", "a short film with a want, a turn and a last image", 90, True, False, """
 Follow the shape in the guide. The viewer's game is a secret: they see what one of the characters does not. It may be sad in the end; it is funny on the way there."""),
     Format("explainer", "Viral explainer", "one surprising question, answered so it clicks", 75, False, True, """
@@ -63,9 +65,12 @@ screen, at the end."""),
 ]}
 
 
+DEFAULT = "world"
+
+
 def get(name: str | None) -> Format:
     if not name:
-        return FORMATS["story"]
+        return FORMATS[DEFAULT]
     if name not in FORMATS:
         raise SystemExit(f"no format '{name}'; there are: {', '.join(FORMATS)}")
     return FORMATS[name]

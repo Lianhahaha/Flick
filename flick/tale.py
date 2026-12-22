@@ -1,0 +1,287 @@
+"""World stories: one person tells us, fast and plainly, about a place with one impossible rule.
+
+The writer writes what is heard and what is seen, one line for one picture, and nothing else. Code turns that into a screenplay, so the
+model spends its words on the story. How well it is told is counted here where it can be counted, and heard by a stranger where it cannot.
+"""
+
+from __future__ import annotations
+
+import json
+import re
+
+from flick.screenplay import CLICHES, EMOTIONS, MOODS, Note, content, sentences, spoken
+
+NAME = "world"
+PACE = 3.1       # words a second while somebody is telling
+BREATH = 0.05    # seconds between lines: the next sentence is already coming
+PARTS = ("rule", "life", "me", "change", "look", "truth", "choice", "after")
+NUMBER = re.compile(r"\d|\b(?:two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen|eighteen|nineteen|twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety|hundred|thousand|million|dozen)\b", re.I)
+VAGUE = re.compile(r"\b(?:something strange|something was wrong|some kind of|strange things|everything changed|weird stuff|a feeling that|for some reason|mysterious|nothing would ever be|never be the same|secrets?\b.{0,12}\bkept)\b", re.I)
+WINKS = re.compile(r"\b(?:literally|basically|honestly|let me explain|trust me|you guessed it|believe me|spoiler|crazy, right|turns out)\b", re.I)
+
+
+def pitch_task(brief: str) -> str:
+    return f"""# First, the idea
+The brief: {brief!r}
+
+Do not write the story yet. Think of five places with one impossible rule each. The brief wins: whatever it asks for, all five do. They have nothing in common with each other or with
+the example. Skip the first two that come to mind; everybody had those (no memories being sold, no stolen time, no colours or emotions that are forbidden, no clones,
+no masks). A good one makes you ask "but then how do they..." and you want to know. For each one, under 25 words a field:
+- "rule": the first line of the film, said by somebody who lives there. Under 14 words, main clause first, every word a child knows.
+- "cost": what happens if you break it, as a picture.
+- "life": five practical, absurd things that follow from it, each about a different part of life (school, shops, sleep, love, the law, animals, old people).
+- "thing": the huge or odd thing we see in the middle of it, how big it is and what it does.
+- "teller": name, age, small job, how they talk, and the one person or thing they stand to lose.
+- "change": what happens last night that has never happened before.
+- "truth": what the rule is really for. A stranger could have guessed it from two of the things in "life". Name the two.
+- "choice": what the teller does about it, and what it costs them.
+- "last": the last line, an early joke or the first line turned round.
+- "under": the true thing about real people it is about, in five words. It is never said in the film.
+- "retell": how a twelve-year-old tells it to a friend, under 20 words.
+Then choose with a cold eye: the one with the clearest rule, the best pictures and a truth that hurts a little. Return JSON: {{"ideas": [...], "best": <0 to 4>, "why": "..."}}"""
+
+
+def choose(found) -> dict | None:
+    ideas = [x for x in (found.get("ideas") if isinstance(found, dict) else None) or [] if isinstance(x, dict)]
+    if not ideas:
+        return None
+    best = found.get("best")
+    return min(enumerate(ideas), key=lambda x: (sum(not x[1].get(k) for k in ("rule", "cost", "life", "change", "truth", "last")) + (len(str(x[1].get("rule") or "").split()) > 16), x[0] != best))[1]
+
+
+def draft_task(idea, brief: str, words: int) -> str:
+    return f"""# Now write it
+{json.dumps(idea, ensure_ascii=False)}
+
+Write the whole film in the voice and the shape of the guide: about {words} words, {round(words / 8.2)} to {round(words / 6.4)} lines. Say every line out loud in your head at the speed of somebody who is telling
+this to a friend on the way to school. If it stumbles, shorten it. The brief again, which wins over everything: {brief!r}
+
+Return only this JSON:
+{{"title": "2 to 5 words", "logline": "one sentence", "turn": "what we believed, and what is so instead",
+ "characters": {{"<id>": {{"name": "...", "role": "who they are, age, job", "looks": "body, hair, clothes, one colour, one thing nobody else has", "voice": {{"ref": "<a voice>", "pitch": 0}}, "teller": true}}, ...}},
+ "places": {{"<id>": "what it looks like, its colours, its huge or odd thing with size and parts, who is there"}},
+ "lines": [{{"id": "l01", "part": "{'|'.join(PARTS)}", "text": "...", "emotion": "...", "see": "...", "place": "<place id>", "outside": true, "mood": "...", "sfx": "..."}}]}}
+- characters: the teller first, then everybody named or seen close (four to eight people). A child's voice is a light one with "pitch": 1.5 to 3. Everybody who speaks has their own voice.
+- "who": "<id>" on a line that somebody else, or the teller, says out loud in the scene. Every other line is told by the teller. A line is one breath: never put told words and spoken
+  words in the same line.
+- "emotion" is how the voice says it, one of: {', '.join(sorted(EMOTIONS))}. The teller is mostly deadpan, neutral, playful or proud in the first half, and is really moved, scared
+  or angry in the second. Change it whenever the thought changes.
+- "mood" is the music, one of: {', '.join(sorted(MOODS))}. Give it only on the line where it changes, four to six times in the film. The first half is mischief or wonder.
+- "sfx": only where we see something make a noise, eight at most. "hold": seconds of silence after a line, at most twice, 0.4 to 1.0, where the film needs to stop."""
+
+
+# ---------------------------------------------------------------- into a screenplay
+
+def compile_play(tale: dict, options: dict) -> dict:
+    """A tale is a list of lines; a screenplay is shots with beats. One line, one shot."""
+    if not isinstance(tale, dict) or not isinstance(tale.get("lines"), list) or not isinstance(tale.get("characters"), dict) or not tale["characters"]:
+        return {}
+    chars = {k: dict(c) if isinstance(c, dict) else {"name": k} for k, c in tale["characters"].items()}
+    teller = next((k for k, c in chars.items() if c.get("teller") or c.get("narrator")), next(iter(chars)))
+    for k, c in chars.items():
+        c.pop("teller", None)
+        c.pop("narrator", None)
+        c["role"] = ", ".join(str(x) for x in (c.get("role"), c.pop("looks", None)) if x)
+    chars[teller]["narrator"] = True
+    shots, sfx, mood, since, place, outside = [], [], None, 99, None, False
+    for i, x in enumerate(y for y in tale["lines"] if isinstance(y, dict) and str(y.get("text") or "").strip()):
+        n = i + 1
+        want = x.get("mood") if x.get("mood") in MOODS else None
+        if want and want != mood and since >= 3:  # music that changes at every sentence is noise
+            mood, since = want, 0
+        mood, since = mood or "mischief", since + 1
+        if x.get("place") and x["place"] != place:
+            place, outside = x["place"], bool(x.get("outside"))
+        outside = bool(x["outside"]) if "outside" in x else outside
+        line = {"id": f"l{n:02d}", "speaker": x["who"] if x.get("who") in chars else teller, "text": str(x["text"]).strip().strip("|").strip(), "emotion": x["emotion"] if x.get("emotion") in EMOTIONS else "neutral", "after": BREATH, "pace": PACE}
+        if x.get("who") not in chars:
+            line["over"] = True
+        beats = [{"line": line}]
+        hold = x.get("hold")
+        if isinstance(hold, (int, float)) and hold > 0:
+            beats.append({"hold": min(float(hold), 1.2)})
+        shots.append({"id": f"s{n:02d}", "place": str(place or "here"), "outside": outside, "part": x.get("part"), "mood": mood, "action": str(x.get("see") or ""), "beats": beats})
+        if x.get("sfx"):
+            sfx.append({"at": f"s{n:02d}", "sound": str(x["sfx"])})
+    if shots:
+        shots[-1]["beats"].append({"hold": 0.7})
+    return {"title": tale.get("title"), "logline": tale.get("logline"), "turn": tale.get("turn"), "format": NAME, "aspect": options.get("aspect", "9:16"), "look": options.get("look"), "fps": 30,
+            "places": tale.get("places") if isinstance(tale.get("places"), dict) else {}, "characters": chars, "shots": shots, "sfx": sfx[:10]}
+
+
+def told(play: dict) -> list[dict]:
+    return [b["line"] for s in play["shots"] for b in s["beats"] if "line" in b]
+
+
+# ---------------------------------------------------------------- what can be counted
+
+def lint(play: dict) -> list[Note]:
+    out: list[Note] = []
+
+    def warn(where, msg):
+        out.append(Note("warn", where, msg))
+
+    said = told(play)
+    if not said:
+        return out
+    texts = {x["id"]: spoken(x["text"]) for x in said}
+    size = {k: len(t.split()) for k, t in texts.items()}
+    words = sum(size.values())
+    aim = play.get("aim")
+    if aim and words > aim * 1.15:
+        warn("length", f"{words} words for a film of about {aim}; cut the lines that only repeat")
+    if aim and words < aim * .8:
+        warn("detail", f"{words} words for a film of about {aim}; there is room for {aim - words} more: another absurd consequence, or one more step on the way to the truth")
+    first = said[0]
+    if size[first["id"]] > 15:
+        warn(first["id"], f"the rule takes {size[first['id']]} words; say it in 14 or fewer, main clause first")
+    if "?" in texts[first["id"]] or re.match(r"(?:hi|hello|hey|welcome|so|imagine)\b", texts[first["id"]], re.I):
+        warn(first["id"], "opens with a question or a greeting; the first words are the rule")
+    if words / len(said) > 10.5:
+        warn("sentences", f"{words / len(said):.1f} words a line on average; it should be 6 to 9, because every line is one picture and lasts as long as its words")
+    for k, t in texts.items():
+        if max((len(s.split()) for s in sentences(t)), default=0) > 19 or size[k] > 22:
+            warn(k, f"{size[k]} words in one picture; make it two lines, or shorter")
+        for phrase in CLICHES:
+            if phrase in t.lower() and phrase != "imagine ":
+                warn(k, f"stock phrase '{phrase}'; say what happens instead")
+        for m in (VAGUE.search(t), WINKS.search(t)):
+            if m and m[0].lower() != "turns out":
+                warn(k, f"'{m[0]}' says nothing; name the exact thing")
+    if sum("turns out" in t.lower() for t in texts.values()) > 1:
+        warn("voice", "'turns out' more than once")
+    short = [k for k, n in size.items() if n <= 4]
+    if len(short) < 2:
+        warn("rhythm", "hardly any very short lines; after two longer ones, land one of two to four words")
+    starts = [t.split()[0].lower().strip(",.'\"") for t in texts.values()]
+    for i in range(len(starts) - 2):
+        if starts[i] == starts[i + 1] == starts[i + 2]:
+            warn(said[i + 2]["id"], f"three lines in a row start with '{starts[i]}'")
+            break
+    chars = play["characters"]
+    teller = next((k for k, c in chars.items() if c.get("narrator")), None)
+    name = str(chars.get(teller, {}).get("name") or teller).split()[0].lower()
+    at = next((i for i, x in enumerate(said) if name in texts[x["id"]].lower() and re.search(r"\b(?:my name|i'm|i am|call me|calls me)\b", texts[x["id"]], re.I)), None)
+    if at is None or at > len(said) * .5:
+        warn("teller", f"we never learn who is telling this; about a third of the way in: \"My name is {name.title()}...\", with an age and a job")
+    aloud = [x for x in said if not x.get("over")]
+    share = sum(size[x["id"]] for x in aloud) / max(1, words)
+    if len(aloud) < 2:
+        warn("aloud", "nobody in the story says anything out loud; three to six very short lines, where they are the best thing in the scene")
+    elif share > .3:
+        warn("aloud", f"{share:.0%} of the words are dialogue; the teller tells it, the others get one short line each")
+    for x in aloud:
+        if size[x["id"]] > 13:
+            warn(x["id"], f"{size[x['id']]} words of dialogue; eight or fewer, or let the teller tell it")
+    if sum(bool(NUMBER.search(t)) for t in texts.values()) < max(3, len(said) // 9):
+        warn("exact", "hardly any numbers; how many, how old, how long, how much, and never round")
+    named = [c for k, c in chars.items() if k != teller and str(c.get("name") or "").split() and any(re.search(rf"\b{re.escape(str(c['name']).split()[-1])}\b", t, re.I) for t in texts.values())]
+    if len(named) < 2:
+        warn("people", "nobody in this place has a name; give two or three of them a name, a job and one absurd line")
+    last, early = texts[said[-1]["id"]], " ".join(texts[x["id"]] for x in said[:max(4, len(said) * 2 // 5)])
+    if not content(last) & content(early):
+        warn(said[-1]["id"], "the last line brings nothing back; end on the first line or an early joke, meaning something else now")
+    if len({x["emotion"] for x in said}) < 7:
+        warn("performance", f"only {len({x['emotion'] for x in said})} emotions in {len(said)} lines; the voice should change with every thought, eight or more")
+    for a, b, c, d in zip(said, said[1:], said[2:], said[3:]):
+        if a["emotion"] == b["emotion"] == c["emotion"] == d["emotion"]:
+            warn("performance", f"four lines in a row are '{a['emotion']}' ({a['id']} to {d['id']})")
+            break
+    blind = [s["id"] for s in play["shots"] if len(s.get("action", "").split()) < 5]
+    if blind:
+        warn("pictures", f"{len(blind)} lines have no picture ({', '.join(blind[:4])}); say in 'see' who is there and what happens")
+    if len({s["place"] for s in play["shots"]}) < 2:
+        warn("places", "it all happens in one place; go somewhere else at least once")
+    voices: dict = {}
+    for who in {x["speaker"] for x in said}:
+        v = chars[who].get("voice") or {}
+        key = (v.get("ref"), round(float(v.get("pitch") or 0) / 2))
+        if key in voices and key[0]:
+            warn(f"characters.{who}", f"sounds the same as {voices[key]}; cast another voice")
+        voices[key] = who
+    return out
+
+
+# ---------------------------------------------------------------- what a stranger hears
+
+def aloud(play: dict) -> str:
+    return "\n".join(f"{x['id']}{'' if x.get('over') else ' ' + str(play['characters'][x['speaker']].get('name')) + ', out loud'}: {x['text']}" for x in told(play))
+
+
+def read_task(play: dict, brief: str) -> str:
+    return f"""You are scrolling. A short film starts, and somebody tells you this, quickly, one time:
+
+{aloud(play)}
+
+You are fifteen, you have seen everything, and you are not polite. The film was ordered with: {brief!r}. Answer from what is there. Return JSON:
+{{"rule": "the rule of this place in your own words, or null if you are not sure", "story": "what happened and why, as you would tell a friend, in two sentences", "guess": "<line id where you already knew how it ends, or null>",
+"left": "<line id where you would have scrolled on, or null>", "laughed": ["<line ids>"], "lost": [{{"line": "<line id>", "ask": "what you did not get, as a question"}}], "flat": [{{"line": "<line id>", "why": "sounds written, repeats, explains the joke, does not follow from the rule, or anybody could have said it"}}],
+"felt": "<the line where you felt something, or null>", "missing": "the one thing you wanted to see or know and never got"}}
+At most six in "lost" and "flat" together, the worst first."""
+
+
+def mend_task(play: dict, heard: dict, faults: list[str]) -> str:
+    said = ""
+    if isinstance(heard, dict) and heard:
+        row = lambda k, a, b: "\n".join(f"- {x.get(a)}: {x.get(b)}" for x in heard.get(k) or [] if isinstance(x, dict))
+        said = f"""A fifteen-year-old who had never heard it listened once.
+The rule, they say, is: {heard.get('rule') or '(they could not say)'}
+The story, they say, is: {heard.get('story') or '(they could not say)'}
+{'They guessed the end at ' + str(heard['guess']) + '.' if heard.get('guess') else 'They did not guess the end.'} {'They would have left at ' + str(heard['left']) + '.' if heard.get('left') else 'They stayed.'}
+They laughed at: {', '.join(map(str, heard.get('laughed') or [])) or 'nothing'}. They felt something at: {heard.get('felt') or 'nothing'}. They missed: {heard.get('missing')}
+They did not understand:
+{row('lost', 'line', 'ask') or '- (nothing)'}
+Flat:
+{row('flat', 'line', 'why') or '- (nothing)'}
+"""
+    counted = "Counted:\n" + "\n".join(f"- {x}" for x in faults) + "\n" if faults else ""
+    return f"""{said}{counted}
+If they could not say the rule or the story, that comes first: say it straighter and earlier. Where they were lost, put in the missing fact, in one plain line. Where it is flat, do not polish the words:
+find a stranger, more exact fact. If the end was guessed, plant less or turn it once more. Leave alone what they laughed at or felt. The reader wrote no lines for you; do not quote them.
+Return the whole film again as the same JSON, with every line, changed or not."""
+
+
+def write(s, answer, guide_text: str, rules: str, brief: str, options: dict, log, stage, reader=None, check=None) -> dict:
+    """Idea, draft, a cold read, and one mending. The better of the two is kept."""
+    aim = round(options["seconds"] * PACE * .97)
+
+    def built(raw):
+        play = compile_play(raw, options)
+        return {**play, "aim": aim} if play else {}
+
+    def broken(play):
+        return ["it is not the JSON asked for: title, characters, places, lines"] if not play else [str(n) for n in check(play) if n.level == "error"]
+
+    def first():
+        found = answer(s, f"{guide_text}\n\n{rules}\n\n{pitch_task(brief)}")
+        idea = choose(found)
+        if idea:
+            log(f"  the idea: {idea.get('rule')} ({idea.get('retell')})")
+        play = built(answer(s, draft_task(idea, brief, aim)))
+        for _ in range(2):
+            wrong = broken(play)
+            if not wrong:
+                break
+            log(f"  {len(wrong)} mistakes in the script; sending it back")
+            play = built(answer(s, "Fix these and return the complete JSON again:\n" + "\n".join(wrong)))
+        return play
+
+    play = stage("write", first)
+    if broken(play):
+        return play
+
+    def table():
+        heard = reader(read_task(play, brief)) if reader else {}
+        heard = heard if isinstance(heard, dict) else {}
+        faults = [str(n) for n in lint(play)]
+        if heard:
+            log(f"  told to a stranger: {len(heard.get('laughed') or [])} laughs, lost {len(heard.get('lost') or [])} times, {len(heard.get('flat') or [])} flat lines" + (f", left at {heard['left']}" if heard.get("left") else ", stayed to the end"))
+        if not faults and not (heard.get("lost") or heard.get("flat") or heard.get("left")):
+            return play
+        new = built(answer(s, mend_task(play, heard, faults)))
+        if broken(new) or len(lint(new)) > len(faults) + 2:
+            log("  the second draft is no better; keeping the first")
+            return play
+        log(f"  second draft: {len(faults)} things counted before, {len(lint(new))} now")
+        return new
+    return stage("edit", table) if reader else table()

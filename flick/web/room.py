@@ -86,7 +86,7 @@ class Room:
         self.lock = threading.RLock()
         self.ready = threading.Condition(self.lock)
         kept = settings.load()
-        self.options = {"format": "story", "aspect": "9:16", "look": "storybook3d", "pace": "balanced", "seconds": None, **kept.get("film", {})}
+        self.options = {"format": formats.DEFAULT, "aspect": "9:16", "look": "toy3d", "pace": "balanced", "seconds": None, **kept.get("film", {})}
         self.connectors: list[str] = kept.get("connectors", [])
         self.prefs = {**PREFS, **{k: v for k, v in kept.get("web", {}).items() if k in PREFS}}
         self.limits: dict = settings.read("limits.json", {})
@@ -136,7 +136,7 @@ class Room:
             video = self.video(film)
             clock = film / "build" / "timeline.json"
             seconds = json.loads(clock.read_text(encoding="utf-8"))["duration"] if clock.exists() else None
-            kind = play.get("format") or self.brief_of(film).get("options", {}).get("format") or "story"
+            kind = play.get("format") or self.brief_of(film).get("options", {}).get("format") or formats.DEFAULT
             made = (video or film / "screenplay.json").stat().st_mtime
             return {"name": name, "title": play.get("title", name), "logline": play.get("logline", ""), "aspect": play.get("aspect", "9:16"), "seconds": seconds, "video": self.stamp(video), "pictured": bool(video or next((film / "build" / "look").glob("*.jpg"), None)), "made": made,
                     "touched": max(made, (film / "screenplay.json").stat().st_mtime), "format": formats.FORMATS[kind].label if kind in formats.FORMATS else kind, "draft": bool(video and video.name == "draft.mp4")}

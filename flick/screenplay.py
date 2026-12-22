@@ -283,6 +283,10 @@ def lint(play: dict) -> list[Note]:
     def warn(where, msg):
         out.append(Note("warn", where, msg))
 
+    if play.get("format") == "world" and not play.get("own"):
+        from flick import tale
+        return out + tale.lint(play)
+
     said = list(lines(play))
     if not said:
         warn("story", "nobody speaks; make sure the pictures alone carry it")

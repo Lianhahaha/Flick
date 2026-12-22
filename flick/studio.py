@@ -101,7 +101,7 @@ class Studio:
     def __init__(self):
         self.screen = Screen()
         kept = settings.load()
-        self.film_options = {"format": "story", "aspect": "9:16", "look": "storybook3d", "pace": "balanced", **kept.get("film", {})}
+        self.film_options = {"format": formats.DEFAULT, "aspect": "9:16", "look": "toy3d", "pace": "balanced", **kept.get("film", {})}
         self.connectors = kept.get("connectors", [])
         self.film: Path | None = None
         self.session: llm.Session | None = None

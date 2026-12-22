@@ -9,7 +9,7 @@ import sys
 from pathlib import Path
 
 from flick import settings
-from flick.formats import FORMATS
+from flick.formats import DEFAULT, FORMATS
 
 ROOT = Path(__file__).resolve().parent.parent
 
@@ -149,7 +149,7 @@ def make(ap, a) -> int:
         ap.error("make needs a brief, a --script or --resume")
     wanted = {k: getattr(a, k) for k in ("format", "seconds", "aspect", "look", "pace")}
     options = {**settings.load().get("film", {}), **{k: v for k, v in wanted.items() if v is not None}}
-    options["seconds"] = a.seconds or FORMATS[options.get("format") or "story"].seconds
+    options["seconds"] = a.seconds or FORMATS[options.get("format") or DEFAULT].seconds
     options["film"] = str(resumable(a.resume)) if a.resume else None
     if a.script:
         own.notes.insert(0, a.brief[:-len(text.strip())].strip() or "(nothing else)")

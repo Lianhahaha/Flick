@@ -21,7 +21,7 @@ from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
 from pathlib import Path
 
-from flick import formats, produce, screenplay, score, staging, timeline, writers
+from flick import formats, produce, screenplay, score, staging, tale, timeline, writers
 from flick.llm import ROOT, Agent, AgentError, Session, parse_json
 from flick import cast
 from flick.progress import Heartbeat, Progress, Step
@@ -62,6 +62,10 @@ def guide(name: str, look: str | None = None) -> str:
     return text
 
 
+def staging_guide(play: dict) -> str:
+    return guide("blocking", play.get("look")) + ("\n" + (GUIDES / "pictures.md").read_text(encoding="utf-8") if play.get("format") == tale.NAME else "")
+
+
 def slug(title: str) -> str:
     return re.sub(r"[^a-z0-9]+", "-", title.lower()).strip("-")[:48] or "untitled"
 
@@ -79,6 +83,15 @@ Effects: {', '.join(score.EFFECTS)}.
 Use aspect {options['aspect']!r}, look {options['look']!r} and format {kind.name!r}.{length}"""
     if script:
         log(f"  your script, word for word: {len(script.lines)} lines, {script.words} words")
+    if kind.name == tale.NAME and not script:
+        with agent.session("You tell very short stories about impossible places, and people listen to the end. You are plain, exact and funny without trying. When asked for JSON, reply with the JSON and nothing else.",
+                           web=bool(getattr(agent, "connectors", None))) as s:
+            play = tale.write(s, answer, (GUIDES / "tale.md").read_text(encoding="utf-8"), rules, brief, options, log, stage, agent.ask_json if pace.edit else None, screenplay.validate)
+        errors = [n for n in screenplay.validate(play) if n.level == "error"]
+        if errors:
+            raise screenplay.ScreenplayError("\n".join(map(str, errors)))
+        play.pop("aim", None)
+        return {**play, "look": options["look"]}
     with agent.session("You write short films that strangers finish and send to a friend. You are funny, exact, and allergic to anything a machine would write. When asked for JSON, reply with the JSON and nothing else.",
                        web=not script and (kind.facts or bool(getattr(agent, "connectors", None)))) as s:
         def first():
@@ -288,13 +301,26 @@ def script_for_director(play: dict) -> str:
     shots = {s["id"]: s for s in clock["shots"]}
     lines = {x["id"]: x for x in clock["lines"]}
     out = [f"{play['title']}: {play['logline']}", f"Turn: {play.get('turn', '-')}", f"Frame {play.get('aspect', '9:16')}, look {play.get('look')}", "Characters:"]
-    out += [f"  {k}: {c.get('name', k)}, {c.get('role', '')}" for k, c in play["characters"].items()]
+    out += [f"  {k}: {c.get('name', k)}, {c.get('role', '')}{' (tells the film)' if c.get('narrator') else ''}" for k, c in play["characters"].items()]
+    if play.get("places"):
+        out += ["Places:"] + [f"  {k}: {v}" for k, v in play["places"].items()]
+    noises = {}
+    for x in play.get("sfx") or []:
+        noises.setdefault(x.get("at"), []).append(str(x.get("sound")))
     for s in play["shots"]:
-        out.append(f"\nSHOT {s['id']} (about {shots[s['id']]['end'] - shots[s['id']]['start']:.1f} s, mood {s.get('mood')})\n  {s.get('action', '')}")
+        length = shots[s["id"]]["end"] - shots[s["id"]]["start"]
+        if play.get("format") == tale.NAME:  # one line, one picture: a row says it all
+            x = next(b["line"] for b in s["beats"] if "line" in b)
+            who = "told" if x.get("over") else f"{x['speaker']} says out loud"
+            marks = "".join(f" [mark {b['mark']}]" for b in s["beats"] if "mark" in b)
+            out.append(f"{s['id']} ({length:.1f} s, {s.get('place')}{', outside' if s.get('outside') else ''}, {x.get('emotion')}, line {x['id']}{', sound: ' + ', '.join(noises[s['id']]) if s['id'] in noises else ''}) {who}: \"{x['text']}\"{marks}\n    SEE: {s.get('action', '')}")
+            continue
+        where = f", at {s['place']}{' (outside)' if s.get('outside') else ''}" if s.get("place") else ""
+        out.append(f"\nSHOT {s['id']} (about {shots[s['id']]['end'] - shots[s['id']]['start']:.1f} s, mood {s.get('mood')}{where})\n  {s.get('action', '')}")
         for b in s["beats"]:
             if "line" in b:
                 x = b["line"]
-                out.append(f"  {x['id']} {x['speaker']} ({x.get('emotion', 'neutral')}, {lines[x['id']]['end'] - lines[x['id']]['start']:.1f} s): {x['text']}")
+                out.append(f"  {x['id']} {x['speaker']}{' over the picture' if x.get('over') else ''} ({x.get('emotion', 'neutral')}, {lines[x['id']]['end'] - lines[x['id']]['start']:.1f} s): {x['text']}")
             else:
                 out.append(f"  mark {b['mark']}" if "mark" in b else f"  hold {b['hold']} s")
     for c in play.get("sources") or []:
@@ -304,7 +330,7 @@ def script_for_director(play: dict) -> str:
 
 def block(s: Session, film: Path, log=print) -> None:
     """The first plan for the whole film, in one answer."""
-    change = answer(s, f"""{guide('blocking', play_of(film).get('look'))}
+    change = answer(s, f"""{staging_guide(play_of(film))}
 
 # The screenplay
 {script_for_director(play_of(film))}
@@ -332,8 +358,13 @@ def moments(film: Path, most: int = 24) -> list[float]:
     """The frames worth looking at: inside every shot, around every cut, and just after every mark."""
     clock = produce.timeline_of(film)
     want = []
+    if play_of(film).get("format") == tale.NAME:  # every shot is another picture, and each one is looked at
+        most = max(most, len(clock["shots"]) + 6)
     for shot in clock["shots"]:
         length = shot["end"] - shot["start"]
+        if len(clock["shots"]) > 24:
+            want += [(0, shot["start"] + length * 0.55)] + ([(1, shot["start"] + length * 0.9)] if length > 3 else [])
+            continue
         want += [(0, shot["start"] + length * u) for u in ((0.5,) if length < 1.2 else (0.15, 0.8))]
         if length > 4:
             want.append((2, shot["start"] + length * 0.5))
@@ -504,7 +535,7 @@ def steps_for(options: dict, pace: Pace, agent: Agent, have: set[str] = frozense
 def make(brief: str, options: dict, agent: Agent | None = None, log=print, show=None, keep_session: bool = False, opened=lambda film: None):
     """Make a film. Returns the path of the MP4, or (path, session) when the session is to stay open."""
     agent = agent or Agent()
-    options = {"seconds": 45, "aspect": "9:16", "look": "storybook3d", "format": "story", "pace": "balanced", **{k: v for k, v in options.items() if v is not None}}
+    options = {"seconds": 45, "aspect": "9:16", "look": "toy3d", "format": formats.DEFAULT, "pace": "balanced", **{k: v for k, v in options.items() if v is not None}}
     pace = PACES[options["pace"]]
     script = None if options.get("film") else options.get("script") or writers.own_script(brief)
     if script:
@@ -568,7 +599,7 @@ def make(brief: str, options: dict, agent: Agent | None = None, log=print, show=
             else:
                 if not (film / "scene.js").exists():
                     save_plan(film, {})
-                session.send(f"{guide('blocking', play.get('look'))}\n\n# The screenplay\n{script_for_director(play)}\n\n# The plan so far\n{json.dumps(plan_of(film))}\n\nYou will now be shown this film and asked to improve it. Reply with: ready")
+                session.send(f"{staging_guide(play)}\n\n# The screenplay\n{script_for_director(play)}\n\n# The plan so far\n{json.dumps(plan_of(film))}\n\nYou will now be shown this film and asked to improve it. Reply with: ready")
             safe = None
             for n in range(1, pace.looks + 1):
                 final = n == pace.looks
