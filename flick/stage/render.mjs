@@ -95,6 +95,7 @@ try {
   failed = false;
 } catch (e) { console.error(String(e.message || e)); }
 if (troubles.length) console.error('browser said:\n' + [...new Set(troubles)].slice(0, 6).join('\n'));
-const gone = once(browser, 'exit'); stop(); await gone;
+// Chrome now and then ignores a polite request while its graphics process hangs; a finished film must not wait for that.
+const gone = once(browser, 'exit'); stop(); const insist = setTimeout(() => browser.kill('SIGKILL'), 5000); if (browser.exitCode === null && browser.signalCode === null) await gone; clearTimeout(insist);
 try { rmSync(profile, { recursive: true, force: true, maxRetries: 5 }); } catch { /* Chrome may still hold a lock */ }
 process.exit(failed ? 1 : 0);
