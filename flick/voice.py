@@ -54,6 +54,26 @@ DIRECTION = {
     "longing":  dict(speed=0.80, pitch=-0.2, range=1.1, temp=0.80, gain=-2, read="I still think about that summer. I would give almost anything to hear that door open again."),
     "hope":     dict(speed=0.92, pitch=0.4, range=1.3, temp=0.80, gain=0, read="Maybe it isn't over. Maybe, if we leave the light on, somebody will find their way back."),
     "awe":      dict(speed=0.74, pitch=0.1, range=1.15, temp=0.80, gain=-3, breath=0.2, read="Oh. Oh, you remembered. After all of that time, you still remembered me."),
+    "excited": dict(speed=1.10, pitch=1.0, range=1.55, temp=0.9, gain=1, read="Wait, wait, wait, they said yes? All of them? Get your coat, we're going right now!"),
+    "cheerful": dict(speed=1.03, pitch=0.6, range=1.35, temp=0.85, gain=0, read="Morning! I brought the good biscuits, the ones with the chocolate on both sides."),
+    "playful": dict(speed=1.00, pitch=0.5, range=1.45, temp=0.9, gain=0, read="Oh, I don't know, maybe I took it, maybe I didn't. You'll have to catch me first."),
+    "proud": dict(speed=0.94, pitch=0.2, range=1.2, temp=0.8, gain=1, read="I built that whole shelf myself, every screw, and it has not wobbled once in six years."),
+    "smug": dict(speed=0.92, pitch=-0.2, range=1.1, temp=0.8, gain=0, read="Oh, you lost the receipt? Shame. I kept mine. I always keep mine."),
+    "sarcastic": dict(speed=0.94, pitch=-0.1, range=1.3, temp=0.8, gain=0, read="Oh, brilliant. Lovely. Exactly what I wanted on a Monday. Thank you so much."),
+    "relief": dict(speed=0.90, pitch=0.1, range=1.2, temp=0.8, gain=-1, breath=0.35, read="Oh, thank goodness. It was in my pocket the whole time. I thought I'd lost it."),
+    "nervous": dict(speed=1.06, pitch=0.6, range=1.2, temp=0.85, gain=-1, breath=0.25, read="So, um, I might have, sort of, borrowed the car. Just a bit. Just to the shop and back."),
+    "embarrassed": dict(speed=0.96, pitch=0.4, range=1.1, temp=0.8, gain=-2, breath=0.2, read="No, that wasn't me singing. That was the radio. The radio sings like that."),
+    "shy": dict(speed=0.90, pitch=0.3, range=0.95, temp=0.75, gain=-3, breath=0.2, read="I made you something. It's not very good. You don't have to keep it."),
+    "guilty": dict(speed=0.88, pitch=-0.3, range=0.95, temp=0.75, gain=-2, read="I ate the last slice. I know it had your name on it. I read the name, and I ate it."),
+    "pleading": dict(speed=0.92, pitch=0.7, range=1.35, temp=0.85, gain=-1, breath=0.2, read="Please, just five more minutes. I'm so close. Please don't switch it off now."),
+    "sad": dict(speed=0.84, pitch=-0.5, range=0.9, temp=0.75, gain=-2, read="They closed the cafe on the corner. The one with the green chairs. It's just empty now."),
+    "bored": dict(speed=0.86, pitch=-0.6, range=0.6, temp=0.65, gain=-1, read="Yes. Fine. Another meeting about the meeting. I will bring my own chair."),
+    "confused": dict(speed=0.94, pitch=0.4, range=1.3, temp=0.85, gain=0, read="Hang on, the bus goes left? Then why does the sign say right? Who made this sign?"),
+    "irritated": dict(speed=1.00, pitch=0.2, range=1.1, temp=0.8, gain=1, read="I have asked you three times to close the door. Three. It's not a hard door."),
+    "defiant": dict(speed=0.98, pitch=0.0, range=1.25, temp=0.8, gain=2, read="No. I'm not moving. You can call whoever you like. I'm sitting right here."),
+    "disgust": dict(speed=0.92, pitch=-0.3, range=1.15, temp=0.8, gain=0, read="What is that smell? Is that the fridge? Has somebody been keeping fish in the fridge?"),
+    "shock": dict(speed=1.04, pitch=1.2, range=1.5, temp=0.9, gain=1, breath=0.3, read="What? He sold the house? Our house? When did he sell the house?"),
+    "panic": dict(speed=1.16, pitch=1.0, range=1.4, temp=0.9, gain=1, breath=0.4, read="It's on fire! The toast is on fire! Where's the thing? The thing for fires! Move!"),
 }
 
 
@@ -63,10 +83,30 @@ TONE = {
     "neutral": (0, 2.6, 1.0), "deadpan": (-0.8, 1.7, 0.96), "tender": (-0.5, 2.3, 0.86), "whisper": (None, None, 0.90), "wonder": (1.6, 3.5, 0.92),
     "joy": (3.0, 4.0, 1.10), "amused": (0.9, 3.4, 1.0), "fear": (2.2, 2.9, 1.10), "menace": (-2.0, 1.9, 0.82), "anger": (2.6, 3.5, 1.10), "grief": (-1.0, 2.0, 0.80),
     "resigned": (-1.5, 1.8, 0.84), "longing": (-0.4, 2.4, 0.82), "hope": (0.8, 3.0, 0.94), "awe": (0.4, 2.9, 0.80),
+    "excited": (3.2, 4.2, 1.14),
+    "cheerful": (1.8, 3.4, 1.04),
+    "playful": (1.4, 3.8, 1.02),
+    "proud": (0.6, 3.0, 0.94),
+    "smug": (-0.2, 2.8, 0.92),
+    "sarcastic": (0.2, 3.4, 0.94),
+    "relief": (0.4, 2.8, 0.9),
+    "nervous": (1.6, 2.6, 1.08),
+    "embarrassed": (1.0, 2.4, 0.98),
+    "shy": (0.8, 2.0, 0.9),
+    "guilty": (-0.6, 2.2, 0.88),
+    "pleading": (1.8, 3.2, 0.92),
+    "sad": (-0.8, 2.0, 0.84),
+    "bored": (-1.4, 1.4, 0.86),
+    "confused": (1.2, 3.2, 0.94),
+    "irritated": (0.8, 2.6, 1.02),
+    "defiant": (0.4, 3.0, 0.98),
+    "disgust": (-0.2, 2.8, 0.92),
+    "shock": (3.0, 3.8, 1.06),
+    "panic": (3.0, 3.4, 1.18),
 }
 # Cues the actor knows. Measured over two voices: these push the delivery the right way. [fear] garbles words, and [crying] sends
 # grief up instead of down, so they are left out. Even a good cue is only tried on one take, and has to win.
-CUE = {"anger": "[angry]", "wonder": "[surprised]", "joy": "[happy]", "amused": "[sarcastic]", "menace": "[dramatic]"}
+CUE = {"excited": "[happy]", "cheerful": "[happy]", "sarcastic": "[sarcastic]", "shock": "[surprised]", "irritated": "[angry]", "anger": "[angry]", "wonder": "[surprised]", "joy": "[happy]", "amused": "[sarcastic]", "menace": "[dramatic]"}
 
 
 class VoiceError(RuntimeError):

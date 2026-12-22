@@ -66,7 +66,8 @@ use the secret.
 ## Performance
 
 Every line has an `emotion`, and neighbouring lines should differ: comedy right before grief makes both work. Available: neutral, deadpan, tender, whisper, wonder, joy,
-amused, fear, menace, anger, grief, resigned, longing, hope, awe. You may put a sound inside a line: [sigh] [laugh] [chuckle] [gasp] [sniff] [cough] [groan]. One or two
+amused, fear, menace, anger, grief, resigned, longing, hope, awe, excited, cheerful, playful, proud, smug, sarcastic, relief, nervous, embarrassed, shy, guilty, pleading, sad, bored, confused, irritated, defiant, disgust, shock, panic. Use many of them: a real conversation
+moves through eight or more feelings, and each person has their own range (the nervous one, the smug one). You may put a sound inside a line: [sigh] [laugh] [chuckle] [gasp] [sniff] [cough] [groan]. One or two
 in a whole film. Write silence on purpose. The biggest moment, or the look after the best joke, gets a `hold` with nobody talking.
 
 ## Scenes, played out in full

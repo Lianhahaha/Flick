@@ -20,6 +20,7 @@ from pathlib import Path
 EMOTIONS = {
     "neutral", "deadpan", "tender", "whisper", "wonder", "joy", "amused",
     "fear", "menace", "anger", "grief", "resigned", "longing", "hope", "awe",
+    "excited", "cheerful", "playful", "proud", "smug", "sarcastic", "relief", "nervous", "embarrassed", "shy", "guilty", "pleading", "sad", "bored", "confused", "irritated", "defiant", "disgust", "shock", "panic",
 }
 MOODS = {
     "silence", "dread", "mischief", "action", "tender", "wonder",
@@ -299,8 +300,9 @@ def lint(play: dict) -> list[Note]:
         warn("hook", f"first line is {len(first.split())} words; land it in 16 or fewer")
 
     feelings = [ln.get("emotion", "neutral") for _, ln in said]
-    if len(said) >= 5 and len(set(feelings)) < 4:
-        warn("performance", f"only {len(set(feelings))} emotions across {len(said)} lines; the read will sound flat")
+    need = min(8, max(4, len(said) // 3))
+    if len(said) >= 5 and len(set(feelings)) < need:
+        warn("performance", f"only {len(set(feelings))} emotions across {len(said)} lines; use {need} or more, so the voices change colour")
     for a, b, c in zip(feelings, feelings[1:], feelings[2:]):
         if a == b == c:
             warn("performance", f"three lines in a row are '{a}'; change the colour of one")

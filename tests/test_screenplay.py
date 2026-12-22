@@ -71,7 +71,7 @@ def test_linter_catches_a_slow_hook_and_a_flat_read(play):
         for beat in shot["beats"]:
             if "line" in beat:
                 beat["line"]["emotion"] = "neutral"
-    assert "sound flat" in messages(lint(flat))
+    assert "change colour" in messages(lint(flat))
 
 
 # ---------------------------------------------------------------- does it sound like people?
