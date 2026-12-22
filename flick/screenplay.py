@@ -196,7 +196,7 @@ def lint_talk(play: dict) -> list[Note]:
             warn("dialogue", "the characters hardly answer each other; let them interrupt, dodge and push back")
     if len(said) >= 6 and len(t["share"]) > 1:
         for a, b, c in zip(said, said[1:], said[2:]):
-            if a["speaker"] == b["speaker"] == c["speaker"]:
+            if a["speaker"] == b["speaker"] == c["speaker"] and not (a.get("over") or b.get("over") or c.get("over")):
                 warn(c["id"], f"{c['speaker']} talks three lines running; the other one would have cut in by now")
                 break
         nods = [b["id"] for a, b in zip(said, said[1:]) if a["speaker"] != b["speaker"] and NOD.match(spoken(b["text"]))]
@@ -348,20 +348,36 @@ def lint_world(play: dict) -> list[Note]:
 
     said = list(lines(play))
     words: dict[str, int] = {}
+    told = 0
     for _, ln in said:
-        words[ln["speaker"]] = words.get(ln["speaker"], 0) + len(spoken(ln["text"]).split())
+        n = len(spoken(ln["text"]).split())
+        if ln.get("over"):
+            told += n
+            continue
+        words[ln["speaker"]] = words.get(ln["speaker"], 0) + n
     total = sum(words.values()) or 1
     chars = play["characters"]
     if "cast" not in waived:
         if len(words) < 3:
-            warn("cast", f"{len(words)} people speak; a scene needs three or more, each wanting something different")
+            warn("cast", f"{len(words)} people speak in the scenes; a story needs three or more, each wanting something different")
         top, most = max(words.items(), key=lambda kv: kv[1], default=("", 0))
         if len(words) >= 2 and most > .45 * total:
-            warn(top, f"has {most * 100 // total}% of the words; the others answer back, interrupt, and win some")
-        for who, c in chars.items():
-            role = str((c or {}).get("role", "")).lower() if isinstance(c, dict) else ""
-            if ("narrat" in role or who.lower().startswith("narrat")) and words.get(who, 0) > .2 * total:
-                warn(who, "the narrator tells what the scenes should show; give those words to the people in it")
+            warn(top, f"has {most * 100 // total}% of the words in the scenes; the others answer back, interrupt, and win some")
+    if "narrator" not in waived and said:
+        tellers = [w for w, c in chars.items() if isinstance(c, dict) and c.get("narrator")]
+        share = told / (told + total)
+        if len(tellers) != 1:
+            warn("narrator", "the hero tells the story: one character has \"narrator\": true, and their narrated lines have \"over\": true")
+        elif not said[0][1].get("over") and not (len(said) > 1 and said[1][1].get("over")):
+            warn("narrator", "the storyteller opens the film: where we are, who they are, what is wrong")
+        elif share < .2:
+            warn("narrator", f"the storyteller has {share:.0%} of the words; they carry us between scenes and say what the hero feels, about a third")
+        elif share > .55:
+            warn("narrator", f"the storyteller has {share:.0%} of the words, and is retelling what the scenes should show; give the scenes more")
+        if tellers and any(ln.get("over") and ln["speaker"] != tellers[0] for _, ln in said):
+            warn("narrator", "only the storyteller speaks over the picture")
+    if "fight" not in waived and len(play["shots"]) >= 5 and not any(s.get("fight") for s in play["shots"]):
+        warn("fight", "no fight; the story builds to a fight or a showdown, marked with \"fight\": true, each beat a mark the stage can show")
     if "human" not in waived:
         for who, c in chars.items():
             kind = str((c or {}).get("kind", "human")).lower() if isinstance(c, dict) else "human"
@@ -377,7 +393,7 @@ def lint_world(play: dict) -> list[Note]:
         scenes: list[list] = []
         for shot in play["shots"]:
             place = str(shot.get("place", "")).strip().lower()
-            talk_ = [b["line"] for b in shot["beats"] if "line" in b]
+            talk_ = [b["line"] for b in shot["beats"] if "line" in b and not b["line"].get("over")]
             if scenes and (not place or place == scenes[-1][0]):
                 scenes[-1][1].extend(talk_)
             else:
@@ -387,9 +403,10 @@ def lint_world(play: dict) -> list[Note]:
                 warn("scene", f"the scene at {place} has {len(talk_)} lines; play it out (four to ten exchanges that turn something) or merge it into another")
             elif place and len({ln["speaker"] for ln in talk_}) == 1 and len(talk_) > 1:
                 warn("scene", f"at {place} one person talks alone; somebody answers back")
-    if "detail" not in waived and len(said) >= 4:
-        turns = sum(a[1]["speaker"] != b[1]["speaker"] for a, b in zip(said, said[1:]))
-        if turns < .6 * (len(said) - 1):
+    scene_lines = [x for x in said if not x[1].get("over")]
+    if "detail" not in waived and len(scene_lines) >= 4:
+        turns = sum(a[1]["speaker"] != b[1]["speaker"] for a, b in zip(scene_lines, scene_lines[1:]))
+        if turns < .6 * (len(scene_lines) - 1):
             warn("dialogue", "too few exchanges; people talk to each other, line for line, instead of taking turns at speeches")
     voices: dict[tuple, str] = {}
     for who in words:

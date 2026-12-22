@@ -99,7 +99,7 @@ Use aspect {options['aspect']!r}, look {options['look']!r} and format {kind.name
 The true things you found:
 {json.dumps(found.get("true") if isinstance(found, dict) else None, ensure_ascii=False)}
 
-Hear all of them say it out loud before you write it down. Play every scene out in full, line for line, in its place; never summarize what we could watch. Every line is somebody trying to get something from somebody. Nobody agrees, nobody lectures, and the surprising word
+The hero tells it in the first person: open with where we are, who they are and what is wrong, plainly, then let each scene play out in full, line for line, in its place, with the hero's narration carrying us between scenes. A stranger must understand every line on first hearing. Build to the fight. Every line is somebody trying to get something from somebody. Nobody agrees, nobody lectures, and the surprising word
 comes last. Plant what you promised to plant, keep the viewer's game alive in the middle, and do not say the turn aloud. {kind.name.capitalize()} rules and length as above.
 The brief again, which wins over everything: {brief!r}
 Write the full screenplay. Return only the JSON.""")
@@ -178,11 +178,11 @@ def aloud(play: dict) -> str:
     """A script as somebody at a table would hear it: places, what happens, and who says what."""
     out = []
     for shot in play["shots"]:
-        out.append(f"\n[{shot.get('action', '')}]")
+        out.append(f"\n[{shot.get('place', '')}{': ' if shot.get('place') else ''}{shot.get('action', '')}]")
         for beat in shot["beats"]:
             if "line" in beat:
                 x = beat["line"]
-                out.append(f"{x['id']} {play['characters'][x['speaker']].get('name', x['speaker'])} ({x.get('emotion', 'neutral')}): {x['text']}")
+                out.append(f"{x['id']} {play['characters'][x['speaker']].get('name', x['speaker'])}{' (telling)' if x.get('over') else ''} ({x.get('emotion', 'neutral')}): {x['text']}")
             elif beat.get("hold", 0) >= 1:
                 out.append(f"({beat['hold']} seconds of nothing)")
     return "\n".join(out).strip()

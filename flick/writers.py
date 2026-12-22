@@ -194,11 +194,14 @@ they come out knowing something. Keep each field under 25 words. For each pitch:
   mentioned again, and how it pays out. It is the same thing the film is about, not a quiz stuck onto it.
 - "plants": two things that look like jokes or furniture when they appear and turn out to matter. One is a running joke: seen twice, and the third time it means the opposite.
 - "turn": what the viewer believed, and what is so instead.
-- "first": the first thing said, 14 words or fewer, in the middle of trouble. "last": the last thing said or seen.
+- "teller": the hero who tells it, in the first person, and the first two sentences they say: where we are, who they are, what is wrong. Plain and gripping,
+  like "In Harrowgate there is one bakery, and my grandpa and I live above it. Every night at nine, somebody tries to steal our oven."
+- "fight": who fights whom and why, where, and the moves or powers each one has (a family fist style, qi, a flying sword, lightning), unless the brief rules it out.
+- "first": the first thing said, 20 words or fewer: the teller's opening. "last": the last thing said or seen.
 - "retell": how somebody tells it to a friend, 20 words or fewer. If that sentence is dull, so is the film.
 
 Return JSON: {{"true": [{{"fact": "...", "source": "<url, or 'known'>"}}], "pitches": [{{"title": "...", "situation": "...", "people": [{{"name": "...", "is": "...", "wants": "...", "talks": "..."}}], "places": ["..."],
-"true": "...", "game": {{"does": "...", "starts": "...", "again": "...", "pays": "..."}}, "plants": [{{"plant": "...", "payoff": "..."}}], "turn": "...", "first": "...", "last": "...", "retell": "..."}}],
+"true": "...", "game": {{"does": "...", "starts": "...", "again": "...", "pays": "..."}}, "plants": [{{"plant": "...", "payoff": "..."}}], "teller": "...", "fight": "...", "turn": "...", "first": "...", "last": "...", "retell": "..."}}],
 "best": <0, 1 or 2>, "why": "why a tired stranger finishes this one"}}"""
 
 
@@ -244,11 +247,12 @@ def read_task(script: str, brief: str) -> str:
 Three people at the table have never seen it, and each says what they really think.
 - MARA, who does this for a living, knows the subject. She hears what is wrong, vague or something everybody knows already.
 - DEV is nineteen and has his thumb on the screen. He says the exact line where he would have scrolled on.
+- DEV also says every line he could not follow on first hearing: a name nobody introduced, a thing nobody explained, a joke that needs the script.
 - JO writes comedy. Jo marks where they laughed out loud, where a joke is only shaped like a joke, and which line could be said by the other character without anybody noticing.
 
 Nobody is polite, and nobody praises. Judge the words that are there. If the film was ordered to be sad, quiet or serious, a missing joke is not a fault.
 Return JSON: {{"about": "<what the film says, in one sentence, as Dev would tell a friend>", "answer": "<if the order asks a question or a how-to: the answer this script gives, in your own plain words, or null if nobody really says it>", "left": "<line id where Dev left, or null>", "laughs": ["<line ids>"], "learned": "<what you know now that you did not, or null>",
-"notes": [{{"line": "<line id>", "who": "Mara|Dev|Jo", "says": "what is wrong with it, in one sentence"}}]}}
+"lost": ["<ids of lines Dev could not follow>"], "notes": [{{"line": "<line id>", "who": "Mara|Dev|Jo", "says": "what is wrong with it, in one sentence"}}]}}
 At most eight notes, the worst first."""
 
 
@@ -261,7 +265,7 @@ def punch_task(read: dict, faults: list[str]) -> str:
 
 Dev thinks it says this: {read.get('about') or '(he could not say)'} If that is not it, one line has to say it straight.
 {missing}{f"He would have left at {read['left']}. What stands just before that is where it went slack." if read.get("left") else "He stayed to the end."}
-They laughed at: {', '.join(map(str, read.get('laughs') or [])) or 'nothing'}. They learned: {read.get('learned') or 'nothing'}.
+{f"He could not follow {', '.join(map(str, read['lost']))}: those come first. Introduce, explain or cut, so a stranger understands each one on first hearing. " if read.get("lost") else ""}They laughed at: {', '.join(map(str, read.get('laughs') or [])) or 'nothing'}. They learned: {read.get('learned') or 'nothing'}.
 {notes}
 """
     counted = ("Counted in the script:\n" + "\n".join(f"- {x}" for x in faults) + "\n") if faults else ""

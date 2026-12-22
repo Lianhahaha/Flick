@@ -60,8 +60,7 @@ The same fact, twice, to show the difference. Do not reuse it:
 - a secret: they see what a character does not, and have to watch them walk into it.
 
 Ask early, mention it again in the middle so that they are still doing it ("is your tongue still up there?"), and pay it off near the end in a way they did not see coming.
-It has to work in bed, with a phone in one hand. Never "comment below", never "can you guess?" with nothing to guess from. In a story nobody talks to the camera:
-use the secret.
+It has to work in bed, with a phone in one hand. Never "comment below", never "can you guess?" with nothing to guess from. The storyteller may talk to the viewer; nobody else does.
 
 ## Performance
 
@@ -69,6 +68,28 @@ Every line has an `emotion`, and neighbouring lines should differ: comedy right 
 amused, fear, menace, anger, grief, resigned, longing, hope, awe, excited, cheerful, playful, proud, smug, sarcastic, relief, nervous, embarrassed, shy, guilty, pleading, sad, bored, confused, irritated, defiant, disgust, shock, panic. Use many of them: a real conversation
 moves through eight or more feelings, and each person has their own range (the nervous one, the smug one). You may put a sound inside a line: [sigh] [laugh] [chuckle] [gasp] [sniff] [cough] [groan]. One or two
 in a whole film. Write silence on purpose. The biggest moment, or the look after the best joke, gets a `hold` with nobody talking.
+
+## The storyteller
+
+Unless the brief asks otherwise, the hero tells the story, in the first person, and is in it. Their voice is the spine of the film: it opens it, carries us between
+scenes, and says what they feel when they cannot say it out loud.
+
+- **Set it up plainly.** The first lines tell a stranger where we are, who is talking and what is wrong, the way somebody tells a friend: "In Harrowgate there is one
+  bakery, and my grandpa and I live above it. Every night at nine, somebody tries to steal our oven." Name each person the first time we see them and say who they are to
+  the hero ("my sister Priya, who has never lost an argument"). Then let the scene play.
+- **Narration and scenes take turns.** The hero narrates for two to four lines, then the people in that place talk to each other, line for line. Narration covers what
+  we cannot see (the past, a secret, a feeling, time passing); scenes show what we can. Around a third of the words are the hero's narration.
+- **Clear on the first hearing.** Every line makes sense to somebody who has not read the script, heard once, at full speed. Nobody mentions a thing the viewer has not
+  been told about. If a joke needs an explanation, it goes.
+- **Interesting.** Something is at stake from the first ten seconds, it gets worse, and the hero has to choose. The hero has a voice: honest about themselves, funny about
+  their own mistakes.
+- **A fight.** The story builds to at least one fight or showdown, with a reason we understand: rivals, a bully, a thief, a guardian, a duel at a festival. Fighters can
+  have powers and styles (cultivation, qi, elemental techniques, a flying sword, a family fist style) when the story's world allows it; name the technique as they use it
+  and show what it costs them. Each fight beat is a mark with an action the stage can show: a charge, a blast, a block, a dodge, a hit, a fall. No blood or gore.
+  Mark fight shots with "fight": true.
+
+The storyteller has "narrator": true in "characters" and is also a character in the scenes. Mark a narrated line with "over": true: it is heard over the picture,
+not spoken in the scene.
 
 ## Scenes, played out in full
 
@@ -78,7 +99,7 @@ Unless the brief asks otherwise, this is a real short film, not a summary of one
   robots and talking objects (a brain, a germ, a coin) only when the brief asks for them. Give every character a `kind`: "human" unless the brief said otherwise.
 - **Places.** The story travels: three or more places, and at least one outside: a street at night, a bus stop in the rain, a park, a market, a rooftop, a beach, a
   kitchen in a small flat, a school corridor, an office, a car park. Each shot says its `place` and whether it is `outside`. A new place is a new scene.
-- **Scenes, not reports.** Every important moment happens in front of us, between people, line for line. Nobody narrates what we could watch. If a line says what
+- **Scenes, not reports.** Every important moment happens in front of us, between people, line for line. The narrator never retells what we could watch. If a line says what
   happened ("so we went to the shop and it was closed"), write the scene at the shop instead. Each scene is four to ten exchanges that turn something.
 - **Detailed.** Each line belongs to that person in that place: what they are holding, what they just saw, the name of the street, the price on the sign. Actions say
   what each person is doing with their hands and where they are standing.
@@ -102,16 +123,16 @@ Return one JSON object. Shots hold beats in playing order. Never write times exc
   "learn": [ { "line": "<line id>", "knows": "what they can repeat tomorrow" } ],
   "plain": "<id of the line that says the answer straight, in films that explain something>", "asked_for": {},
   "format": "<format>", "aspect": "9:16", "fps": 24, "look": "<look>", "key": "D",
-  "characters": { "id": { "name": "...", "kind": "human", "role": "who they are, how old, what they want, how they talk",
+  "characters": { "id": { "name": "...", "kind": "human", "narrator": true, "role": "who they are, how old, what they want, how they talk",
       "voice": { "ref": "<installed voice>", "pitch": 0, "speed": 1.0 } } },
   "shots": [ { "id": "snake_case", "place": "the laundrette on Mill Road", "outside": false, "mood": "silence|dread|mischief|action|tender|wonder|longing|grief|hope|triumph",
       "intensity": 0.0-1.0, "intent": "why this shot exists", "action": "what we see",
       "beats": [ { "mark": "door_opens" }, { "hold": 0.6 },
-                 { "line": { "id": "l01", "speaker": "id", "text": "...", "emotion": "...", "after": 0.3 } } ] } ],
+                 { "line": { "id": "l01", "speaker": "id", "text": "...", "emotion": "...", "over": true, "after": 0.3 } } ] } ],
   "sfx": [ { "at": "<mark, line or shot id>", "sound": "<effect>", "gain": -8, "pan": 0.0 } ]
 }
 
 `asked_for` stays empty unless the brief rules out a default. Then: { "viewer" | "funny" | "learn" | "cast" | "human" | "places" | "detail": "<the exact words of the brief
-that rule it out>" }: "cast" for one or two people, "human" for animals, objects or creatures, "places" for one place, "detail" for a narrated film.
+that rule it out>" }: "cast" for one or two people, "human" for animals, objects or creatures, "places" for one place, "detail" for a film told only by a narrator, "narrator" for no storyteller, "fight" for no fight.
 `pitch` is in semitones: monsters -2 to -4, small children +3 to +5. One shot for every 4 to 7 seconds. A `mark` names every moment something visible happens, because
 the director and the sound both hang off marks.

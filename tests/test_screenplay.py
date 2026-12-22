@@ -135,3 +135,24 @@ def test_a_thin_scene_is_flagged(play):
     from flick.screenplay import lint_world
     shots = [{**s, "place": f"place {i}"} for i, s in enumerate(play["shots"])]
     assert "play it out" in messages(lint_world({**play, "shots": shots}))
+
+
+def test_the_hero_tells_it_and_there_is_a_fight(play):
+    from flick.screenplay import lint_world
+    said = messages(lint_world(play))
+    assert "the hero tells the story" in said and "no fight" in said
+    who = next(iter(play["characters"]))
+    first = play["shots"][0]
+    told = {**play, "characters": {**play["characters"], who: {**play["characters"][who], "narrator": True}},
+            "shots": [{**first, "fight": True, "beats": [{"line": {"id": "v0", "speaker": who, "text": "In our town there is one bakery, and I live above it.", "over": True}}] + first["beats"]}] + play["shots"][1:]}
+    said = messages(lint_world(told))
+    assert "the hero tells the story" not in said and "no fight" not in said and "opens the film" not in said
+
+
+def test_a_narrated_line_is_heard_but_not_mouthed(play):
+    from flick.timeline import compile_timeline
+    first = play["shots"][0]
+    who = next(iter(play["characters"]))
+    told = {**play, "shots": [{**first, "beats": [{"line": {"id": "v0", "speaker": who, "text": "I live above the bakery.", "over": True}}] + first["beats"]}] + play["shots"][1:]}
+    line = next(x for x in compile_timeline(told)["lines"] if x["id"] == "v0")
+    assert line["over"] and line["speaker"] != who and line["voice"] == who

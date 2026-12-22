@@ -38,7 +38,9 @@ def compile_timeline(play: dict, takes: dict[str, dict] | None = None) -> dict:
                 take = takes.get(line["id"], {})
                 length = take.get("duration") or estimate(line["text"])
                 said.append({
-                    "id": line["id"], "shot": shot["id"], "speaker": line["speaker"],
+                    "id": line["id"], "shot": shot["id"], "over": bool(line.get("over")),
+                    # A narrated line is heard over the picture: nobody on screen mouths it, turns to it or is cut to for it.
+                    "speaker": line["speaker"] + "~over" if line.get("over") else line["speaker"], "voice": line["speaker"],
                     "text": spoken(line["text"]), "emotion": line.get("emotion", "neutral"),
                     "intensity": line.get("intensity", 0.5),
                     "gain": line.get("gain", 0.0), "caption": line.get("caption", True),

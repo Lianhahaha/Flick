@@ -51,6 +51,15 @@ Cue keys: at, pos [x, z], walk|run|glide [x, z] (with over: seconds, or until a 
 camera|up|down|left|right|<actor or prop id>|[x, y, z], pose {poses}, seat (height in metres of what they sit on: chair 0.47, armchair 0.5,
 bed 0.55), mood {moods}, do "<gesture>" or { "name": "...", "target": "<id>", "hold": true, "until": "...", "left": true }, show true|false.
 Gestures: {gestures}. reach and reach_down go to their target, and bend the body if it is far.
+Fights: guard, jab, hook, shove, swing, hit, dodge, block and stagger, timed against each other (one strikes at "l05+0.2", the other takes it
+with hit or dodge at the same moment), with run and walk to close the distance and pose "lie" for a fall.
+
+### Powers
+"powers": [ { "kind": "<power>", "from": "<actor in the shot>", "to": "<actor in the shot>" or [x, y, z], "at": "...", "until": "...", "color": "#..", "power": 0.5-2 } ]
+Powers: {powers}. aura (flames of qi around the body), charge (energy gathers in the hand), blast (a ball of qi flies and bursts), beam, shield
+(a bubble), wave (a shockwave on the ground), sword (a flying sword circles, then strikes), lightning, fire, burst (an impact). Each fighter has
+their own colour. Build a fight like a scene: a charge before a blast, a shield or a dodge against it, a burst where it lands, then a reaction.
+Play the strike in a wide or full shot and the reaction in a close one.
 Sitting: pos is the seat's own position and face its turn.
 
 ### Props in a shot
