@@ -4,6 +4,9 @@ import { Pip, actFor } from './pip.js';
 
 const STARTERS = ['Make the first two seconds stronger', 'Slow the ending down and let it breathe', 'Bring the camera closer to the faces', 'Why does it end like that?'];
 const typed = {};
+let start = null;
+/** The next film opens on this tab, at this second. */
+export const openAt = ({ tab: t, at }) => { if (t) tab = t; start = at ?? null; };
 let tab = 'talk', loud = +(localStorage.volume ?? 1), quiet = localStorage.muted === '1';
 
 export default function film(main, name) {
@@ -13,10 +16,10 @@ export default function film(main, name) {
   const video = h('video', { playsInline: true, preload: 'metadata', onclick: () => play() });
   const toggle = h('button.round.big', { 'aria-label': 'Play', onclick: () => play() }, icon('play')), at = h('span.time', { role: 'timer' }), vol = h('button.round', { onclick: () => { quiet = !quiet; localStorage.muted = quiet ? '1' : ''; sound(); } }), level = h('input', { type: 'range', min: 0, max: 1, step: .05, value: loud, 'aria-label': 'Volume', oninput: () => { loud = +level.value; quiet = !loud; localStorage.volume = loud; sound(); } }), full = h('button.round', { 'aria-label': 'Full screen', onclick: () => document.fullscreenElement ? document.exitFullscreen() : stage.requestFullscreen() }, icon('full'));
   const transport = h('div.transport', toggle, at, h('span.grow'), vol, level, full);
-  const tabs = h('div.tabs', { role: 'tablist', 'aria-label': 'About this film' }, [['talk', 'Talk'], ['script', 'Script'], ['notes', 'Notes']].map(([id, label]) => h('button', { role: 'tab', id: `tab-${id}`, 'aria-controls': 'side', 'data-id': id, onclick: () => { tab = id; show(); } }, label)));
+  const tabs = h('div.tabs', { role: 'tablist', 'aria-label': 'About this film' }, [['talk', 'Talk'], ['script', 'Script'], ['post', 'Post'], ['notes', 'Notes']].map(([id, label]) => h('button', { role: 'tab', id: `tab-${id}`, 'aria-controls': 'side', 'data-id': id, onclick: () => { tab = id; show(); } }, label)));
   const side = h('div.side', { id: 'side', role: 'tabpanel' }), chat = h('div.chat', { role: 'log', 'aria-label': 'Conversation' }), starters = h('div.ideas');
   const box = field({ placeholder: 'Say what should change, or ask why', 'aria-label': 'Message', value: typed[name] || '', oninput: () => { typed[name] = box.value; } }, () => send());
-  const talk = h('div.talk', chat, starters, h('div.say', box, h('button.round.main', { 'aria-label': 'Send', onclick: () => send() }, icon('send')))), script = h('div.script'), notes = h('div.notes'), pip = new Pip('idle', 'small');
+  const talk = h('div.talk', chat, starters, h('div.say', box, h('button.round.main', { 'aria-label': 'Send', onclick: () => send() }, icon('send')))), script = h('div.script'), notes = h('div.notes'), post = h('div.notes.post'), pip = new Pip('idle', 'small');
   const page = h('div.film', h('header', h('div', title, facts), save, more), h('div.watch', work, notice, stage, h('div.reel', shots, head), transport), h('section.card', tabs, side));
   main.replaceChildren(page);
 
@@ -47,6 +50,17 @@ export default function film(main, name) {
     text = (text ?? box.value).trim(); if (!text) return;
     try { await act('talk', { film: name, text }); box.value = typed[name] = ''; box.fit(); await load(); chat.scrollTop = chat.scrollHeight; } catch (e) { toast(sentence(e.message), { bad: true }); }
   }
+  const redo = (i, s) => { tab = 'talk'; show(); box.value = typed[name] = `Shot ${i + 1}, at ${clock(s.start)}: `; box.fit(); box.focus(); box.setSelectionRange(box.value.length, box.value.length); jump(s.start); box.placeholder = 'What is wrong with it, or what should we see?'; };
+  const copied = (label, el) => h('button.pill', { onclick: () => navigator.clipboard.writeText(el.value).then(() => toast(`${label} copied.`), () => { el.select(); toast('Press Ctrl C to copy it.'); }) }, icon('copy', 16), 'Copy');
+  /** What every upload form asks for. Kept as it was typed, on this computer. */
+  function posting() {
+    const key = `post:${name}`, kept = JSON.parse(localStorage[key] || '{}'), tags = ['#shortfilm', '#animation', '#3danimation', '#storytime', { 'World story': '#worldbuilding', 'Viral explainer': '#didyouknow' }[f.format]].filter(Boolean).join(' ');
+    const part = (id, label, first, most) => { const el = field({ value: kept[id] ?? first, 'aria-label': label, maxLength: 2200, oninput: () => { kept[id] = el.value; localStorage[key] = JSON.stringify(kept); count(); } }, () => el.blur()), n = h('small'), count = () => { n.textContent = `${el.value.length} of ${most}`; n.classList.toggle('over', el.value.length > most); }; count(); return h('section', h('div.row', h('h2', label), h('span.grow'), n, copied(label, el)), el); };
+    const first = f.shots.flatMap(s => s.lines)[0]?.text || '';
+    return [part('title', 'Title', first && first.length < 90 ? first : f.title, 100), part('about', 'Description', f.logline || '', 2200), part('tags', 'Hashtags', tags, 100),
+      h('section', h('h2', 'Cover'), h('p', 'Stop the film on a strong face, then save that frame.'), h('button.pill', { onclick: () => { video.pause(); const a = h('a', { href: `/film/${name}/cover?at=${video.currentTime.toFixed(2)}`, download: '' }); document.body.append(a); a.click(); a.remove(); } }, icon('save', 16), 'Save this frame')),
+      h('section', h('h2', 'Files'), h('div.row', h('a.pill', { href: `/film/${name}/video?save`, download: '' }, icon('save', 16), 'Video'), h('a.pill', { href: `/film/${name}/captions`, download: '' }, icon('save', 16), 'Captions'))), f.draft && h('p', 'This is the quick version, at half size. Draw it in full quality before you post it.')];
+  }
   const trash = () => tap('delete', { film: name }, r => { location.hash = '#/'; toast(`“${f.title}” is in the trash.`, { seconds: 12, action: { label: 'Put it back', go: () => tap('put_back', r, x => { location.hash = `#/film/${x.film}`; }) } }); });
   const item = (what, label, about, go, off) => ({ close }) => h('button.item', { disabled: off, onclick: () => { close(); go(); } }, icon(what), h('span', h('b', label), h('small', about)));
   popover(more, tools => [
@@ -69,6 +83,7 @@ export default function film(main, name) {
     redraw(stage, [f.video, f.complete], () => {
       if (!f.video) return h('div.empty', new Pip('sorry').el, h('p', 'This film was stopped before it was finished.'), h('div.row', h('button.main', { onclick: () => tap('resume', { film: name }, () => { location.hash = '#/making'; }) }, 'Carry on'), f.complete && h('button.pill', { onclick: () => tap('render', { film: name, draft: true }) }, 'Draw it as it is')));
       const t = video.currentTime; video.poster = picture(f); video.src = `/film/${name}/video?v=${f.video}`; if (t) video.addEventListener('loadedmetadata', () => { video.currentTime = Math.min(t, video.duration); }, { once: true });
+      if (start !== null) { const s = start; start = null; video.addEventListener('loadedmetadata', () => jump(s, true), { once: true }); }
       return video;
     });
     transport.hidden = page.querySelector('.reel').hidden = !f.video;
@@ -99,10 +114,11 @@ export default function film(main, name) {
 
   function show() {
     for (const t of tabs.children) t.setAttribute('aria-selected', String(t.dataset.id === tab)); side.setAttribute('aria-labelledby', `tab-${tab}`);
-    const want = { talk, script, notes }[tab]; if (side.firstChild !== want) { side.replaceChildren(want); if (want === talk) { chat.scrollTop = chat.scrollHeight; box.fit(); } }
+    const want = { talk, script, notes, post }[tab]; if (side.firstChild !== want) { side.replaceChildren(want); if (want === talk) { chat.scrollTop = chat.scrollHeight; box.fit(); } }
     if (!f) return;
     redraw(starters, 1, () => STARTERS.map(t => h('button.idea', { onclick: () => { box.value = typed[name] = t; box.fit(); box.focus(); } }, t)));
-    redraw(script, [f.shots, editing, f.video > 0, store.live?.film === name && store.live.kind === 'line'], () => f.shots.map((s, i) => h('section', h('button.shot', { onclick: () => jump(s.start, true), disabled: !f.video }, h('b', `Shot ${i + 1}`), h('span', clock(s.start))), s.action && h('p.action', s.action), s.lines.map(l => editing === l.id ? editor(l) : h('div.line', { 'data-line': l.id }, h('button.words', { onclick: () => jump(l.start, true), disabled: !f.video }, h('b', l.who), h('span', l.text), h('small', l.emotion)), h('button.round', { 'aria-label': `Change this line: ${l.text}`, title: 'Change this line', onclick: () => { editing = l.id; show(); $('textarea', script)?.focus(); } }, icon('pen', 16)))))));
+    redraw(script, [f.shots, editing, f.video > 0, store.live?.film === name && store.live.kind === 'line'], () => f.shots.map((s, i) => h('section', h('button.shot', { onclick: () => jump(s.start, true), disabled: !f.video }, h('b', `Shot ${i + 1}`), h('span', clock(s.start))), s.action && h('p.action', s.action), h('button.quiet.redo', { onclick: () => redo(i, s) }, icon('wand', 16), 'Redo this shot'), s.lines.map(l => editing === l.id ? editor(l) : h('div.line', { 'data-line': l.id }, h('button.words', { onclick: () => jump(l.start, true), disabled: !f.video }, h('b', l.who), h('span', l.text), h('small', l.emotion)), h('button.round', { 'aria-label': `Change this line: ${l.text}`, title: 'Change this line', onclick: () => { editing = l.id; show(); $('textarea', script)?.focus(); } }, icon('pen', 16)))))));
+    if (tab === 'post') redraw(post, [f.video, f.title, f.logline, f.draft], () => f.video ? posting() : h('p', 'There is no video to post yet.'));
     redraw(notes, [f.brief, f.scores, f.fixes, f.sources, f.folder], () => [f.logline && h('p.logline', f.logline), f.brief && h('section', h('h2', 'You asked for'), h('p', f.brief)),
       Object.keys(f.scores).length > 0 && h('section', h('h2', 'The director’s own score'), h('dl', Object.entries(f.scores).map(([k, v]) => h('div', h('dt', k[0].toUpperCase() + k.slice(1)), h('dd', `${v} of 10`))))),
       f.fixes.length > 0 && h('section', h('h2', 'What it fixed after watching'), h('ul', f.fixes.map(x => h('li', x)))),

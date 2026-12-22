@@ -1,8 +1,10 @@
 // The first screen: a box to type an idea into, with Pip standing on it.
-import { h, $, store, icon, fold, field, popover, segments, tap, redraw, poster, picture, clock, act, sentence, time } from './base.js';
+import { h, $, store, icon, fold, field, popover, segments, tap, redraw, poster, picture, clock, act, ask, sentence, time, toast, bar } from './base.js';
 import { Pip } from './pip.js';
 import { IDEAS } from './ideas.js';
 import { picker, brain } from './picker.js';
+import { headline } from './making.js';
+import { openAt } from './film.js';
 
 const kind = () => store.choices.formats.find(f => f.id === store.state.options.format);
 const seconds = () => store.state.options.seconds || kind().seconds;
@@ -25,8 +27,8 @@ export default function home(main) {
   const pip = new Pip('idle'), note = h('div.notice', { hidden: true, role: 'alert' }); let rest;
   const go = async () => {
     const brief = box.value.trim(); if (!brief) { say('Write an idea first, or tap one of these.'); box.focus(); return; }
-    button.disabled = true;
-    try { await act('make', { brief }); setDraft(''); location.hash = '#/making'; } catch (e) { say(sentence(e.message)); } finally { button.disabled = false; }
+    button.disabled = true; const busy = !!store.live;
+    try { await act('make', { brief }); setDraft(''); if (busy) { box.value = ''; box.fit(); toast('Added to the queue. Write the next one if you like.'); } else location.hash = '#/making'; } catch (e) { say(sentence(e.message)); } finally { button.disabled = false; }
   };
   const say = (text, link) => { note.hidden = false; note.replaceChildren(h('span', text), link || ''); };
   const box = field({ id: 'idea', placeholder: 'An idea, a feeling, or your own script', value: draft, 'aria-label': 'What is the next film about?', maxLength: 6000 }, go);
@@ -34,25 +36,27 @@ export default function home(main) {
   const button = h('button.main', { onclick: go }, 'Make film');
   const chip = name => h('button.chip', { 'data-chip': name }, h('span'), icon('down', 16));
   const what = chip('what'), shape = chip('shape'), style = chip('style'), model = chip('model');
-  const row = h('div.controls', what, shape, style, h('span.grow'), model, button);
+  const pitch = h('button.pill', { title: 'Think up five stories first, and choose one', onclick: () => act('pitch', { brief: box.value.trim() }).then(() => { note.hidden = true; pip.play('write'); }, e => say(sentence(e.message))) }, icon('bulb', 18), 'Pitch me stories');
+  const row = h('div.controls', what, shape, style, model, h('span.grow'), pitch, button);
   popover(what, ({ close }) => segments('Kind of film', store.choices.formats.map(f => ({ id: f.id, label: f.label, about: f.about })), store.state.options.format, id => { set({ format: id }); fresh(); }, { column: true }), { label: 'Kind of film', size: 'double' });
   popover(shape, () => [segments('Shape', store.choices.aspects.map(a => ({ ...a, icon: { '9:16': 'tall', '16:9': 'wide', '1:1': 'square' }[a.id] })), store.state.options.aspect, id => { set({ aspect: id }); chips(); }), lengthField(chips)], { label: 'Shape and length' });
   popover(style, () => [segments('Look', store.choices.looks.map(l => ({ ...l, picture: `/app/looks/${l.id}.webp` })), store.state.options.look, id => { set({ look: id }); chips(); }, { column: true }), segments('Care taken', store.choices.paces, store.state.options.pace, id => { set({ pace: id }); chips(); }, { column: true })], { label: 'Look and care' });
   popover(model, tools => picker(tools), { label: 'Model and effort', size: 'wide' });
 
-  const ideas = h('div.ideas'), films = h('section.films');
+  const ideas = h('div.ideas'), films = h('section.films'), pitches = h('section.pitches', { 'aria-live': 'polite' }), latest = h('article.latest'), queue = h('section.queue'), cast = h('section.cast'); let newest = null, asked = '', seen = [], crowd = false;
+  const use = t => { box.value = t; box.fit(); setDraft(t); note.hidden = true; main.scrollTo({ top: 0, behavior: 'smooth' }); box.focus({ preventScroll: true }); };
   function chips() {
     $('span', what).textContent = kind().label; $('span', shape).textContent = `${label('aspects', store.state.options.aspect)}, ${time(seconds())}`;
     $('span', style).textContent = `${label('looks', store.state.options.look)}, ${label('paces', store.state.options.pace).toLowerCase()}`; $('span', model).textContent = brain();
   }
   function fresh() {
     chips(); const all = IDEAS[store.state.options.format] || IDEAS.world;
-    redraw(ideas, [store.state.options.format, deal], () => {
-      const [one, two, three] = [0, 1, 2].map(i => all[(deal + i) % all.length]).map(t => h('button.idea', { onclick: () => { box.value = t; box.fit(); setDraft(t); note.hidden = true; box.focus(); } }, t));
+    ideas.hidden = !!store.state.pitches || !(store.live || store.state.queue.length); redraw(ideas, [store.state.options.format, deal], () => {
+      const [one, two, three] = [0, 1, 2].map(i => all[(deal + i) % all.length]).map(t => h('button.idea', { onclick: () => use(t) }, t));
       return [one, two, h('span', three, h('button.round', { 'aria-label': 'Other ideas', title: 'Other ideas', onclick: () => { deal += 3; fresh(); } }, icon('shuffle', 18)))];
     });
   }
-  main.replaceChildren(h('div.home', h('h1', 'What is the next film about?'), h('div.stand', pip.el, h('div.composer', box, row)), note, ideas, films));
+  main.replaceChildren(h('div.home', h('h1', 'What is the next film about?'), h('div.stand', pip.el, h('div.composer', box, row)), note, pitches, ideas, h('div.table', latest, queue), cast, films));
   if (trouble) {
     pip.play('sorry');
     say(trouble.message, trouble.fix === 'accounts' ? h('a.pill', { href: '#/settings/accounts' }, 'Open accounts') : trouble.fix === 'model' ? h('a.pill', { href: '#/settings/model' }, 'Choose another model') : h('button.pill', { onclick: go }, 'Try again'));
@@ -60,10 +64,56 @@ export default function home(main) {
   }
   if (matchMedia('(pointer: fine)').matches) box.focus({ preventScroll: true });
 
+  // ---------------------------------------------------------------- stories to choose from
+
+  const thinking = () => store.live?.kind === 'pitch' || store.state.queue.some(j => j.kind === 'pitch');
+  function showPitches() {
+    const p = store.state.pitches, now = thinking(), taken = [store.live?.pitch, ...store.state.queue.map(j => j.pitch)]; pitch.disabled = now;
+    redraw(pitches, [p?.at, now, taken], () => now ? [h('div.row', h('h2', store.live?.kind === 'pitch' ? 'Thinking up five stories' : 'The stories come after the work before them'), h('span.grow'), h('button.quiet', { onclick: () => store.live?.kind === 'pitch' ? tap('stop') : tap('forget', { job: store.state.queue.find(j => j.kind === 'pitch').id }) }, 'Stop')), h('p.hint', 'About a minute. Then you choose, and nothing is written until you do.'), h('div.bar.wait', h('i'))]
+      : p ? [h('div.row', h('h2', 'Which story shall we tell?'), h('span.grow'), h('button.quiet', { onclick: () => tap('pitch', { brief: p.brief }) }, icon('shuffle', 18), 'Five others'), h('button.round', { 'aria-label': 'Put these away', title: 'Put these away', onclick: () => tap('unpitch') }, icon('close', 18))),
+        h('div.stories', p.ideas.map((x, i) => h('article.story', h('h3', x.rule), x.change && h('p', x.change), x.retell && fold('How it goes', h('p', x.retell)), taken.includes(x.rule) ? h('p.taken', icon('check', 16), 'On its way') : h('button.pill', { onclick: () => act('make', { pitch: i }).then(() => toast('This story is being made. You can choose another one too.', { action: { label: 'Watch it being made', go: () => { location.hash = '#/making'; } } }), e => toast(sentence(e.message), { bad: true })) }, 'Tell this one'))))] : []);
+  }
+
+  // ---------------------------------------------------------------- the last film, and what is waiting
+
+  function showLatest() {
+    const f = store.state.films.find(x => x.video); latest.hidden = !f; if (!f) return;
+    if (asked !== `${f.name}${f.video}`) { asked = `${f.name}${f.video}`; ask('film', { name: f.name }).then(x => { newest = x; showLatest(); }, () => {}); ask('cast').then(x => { seen = x.cast; showCast(); }, () => {}); }
+    const all = newest?.name === f.name ? newest : null, link = `#/film/${encodeURIComponent(f.name)}`, to = (tab, at) => () => { openAt({ tab, at }); location.hash = link; };
+    // At most a dozen moments, spread over the film: a strip of forty is a barcode.
+    const step = Math.max(1, Math.ceil((all?.shots.length || 0) / 12)), moments = all ? all.shots.filter((_, i) => i % step === 0) : [];
+    redraw(latest, [f.name, f.video, f.title, f.logline, moments.length], () => [
+      h('a.cover', { href: link, 'aria-label': `Watch ${f.title}`, style: { 'aspect-ratio': f.aspect.replace(':', '/') } }, poster(f), h('span', icon('play', 26))),
+      h('div.about', h('small', ['Your latest film', f.format, f.seconds && clock(Math.round(f.seconds))].filter(Boolean).join(' · ')), h('h2', f.title), h('p', f.logline),
+        h('div.moments', moments.map(s => h('button', { 'aria-label': `Watch from ${clock(s.start)}`, title: `${clock(s.start)}  ${s.action}`, onclick: to('script', s.start) }, h('img', { src: picture(f, s.start + (s.end - s.start) * .45), alt: '', loading: 'lazy' })))),
+        h('div.row', h('a.pill', { href: link }, icon('play', 16), 'Watch'), h('button.pill', { onclick: to('talk') }, icon('pen', 16), 'Change it'), h('button.pill', { onclick: to('post') }, icon('out', 16), 'Post it')))]);
+  }
+
+  function showQueue() {
+    const live = store.live, s = store.state, p = live?.progress, name = j => j.pitch || j.text || s.films.find(f => f.name === j.film)?.title, DOES = { make: 'A new film', talk: 'A change you asked for', line: 'A line, recorded again', render: 'A new video of it', undo: 'Going back one change', pitch: 'Five stories to choose from' };
+    const about = j => DOES[j.kind], all = IDEAS[s.options.format] || IDEAS.world, tries = [0, 1, 2, 3].map(i => all[(deal + i) % all.length]);
+    redraw(queue, [live && [live.id, live.title, live.doing, Math.round(p?.percent || 0), p && time(p.left)], s.queue, !live && !s.queue.length && tries], () => live || s.queue.length ? [
+      h('h2', 'On the table'),
+      live && h('a.job', { href: live.kind === 'make' ? '#/making' : live.film ? `#/film/${live.film}` : '#/' }, h('b', live.title || live.script?.title || name(live)), h('small', p?.steps.filter(x => x.state === 'now').map(headline)[0] || live.doing || about(live)), p ? [bar(p.percent), h('small', `${Math.round(p.percent)}%, about ${time(p.left)} left`)] : h('div.bar.wait', h('i'))),
+      s.queue.length > 0 && h('ol', s.queue.map(j => h('li', h('span', h('b', name(j)), h('small', about(j))), h('button.round', { 'aria-label': `Take out: ${name(j)}`, title: 'Take it out', onclick: () => tap('forget', { job: j.id }) }, icon('close', 16))))),
+      h('p.hint', 'Films are made one after another. Keep adding ideas; you can close this page meanwhile.')] : [
+      h('div.row', h('h2', 'Nothing to write yet?'), h('span.grow'), h('button.round', { 'aria-label': 'Other ideas', title: 'Other ideas', onclick: () => { deal += 4; showQueue(); } }, icon('shuffle', 18))),
+      h('div.tries', tries.map(t => h('button', { onclick: () => use(t) }, t))), h('p.hint', 'Add as many as you like. Flick makes them one after another.')]);
+  }
+
+  function showCast() {
+    cast.hidden = !seen.length;
+    redraw(cast, [seen, crowd], () => [h('div.row', h('h2', 'Bring somebody back'), h('span.grow'), seen.length > 9 && h('button.quiet', { onclick: () => { crowd = !crowd; showCast(); } }, crowd ? 'Show fewer' : `Everybody, ${seen.length}`)), h('p.hint', 'Tap a character to put them in your next film.'), h('div.faces', seen.slice(0, crowd ? 99 : 9).map(c => h('button.face', { title: c.role, onclick: () => {
+      box.value = `${box.value.trim()}${box.value.trim() ? ' ' : ''}With ${c.name} from “${c.title}” (${c.role.replace(/^the teller, /, '').replace(/[.\s]+$/, '').slice(0, 260)}).`; box.dispatchEvent(new Event('input')); main.scrollTo({ top: 0, behavior: 'smooth' }); box.focus({ preventScroll: true }); toast(`${c.name} is in. Now say what happens.`);
+    } }, h('img', { src: picture({ name: c.film, video: c.video }, c.at), alt: '', loading: 'lazy' }), h('b', c.name), h('small', c.title))))]);
+  }
+
   return {
     update() {
       fresh(); const s = store.state;
       if (!s.agent.installed.length) say('Flick needs Claude Code, Codex or OpenCode to write and direct.', h('a.pill', { href: '#/settings/accounts' }, 'Add one'));
+      const busy = store.live || s.queue.length; button.textContent = busy ? 'Add to queue' : 'Make film';
+      showPitches(); showQueue(); showLatest();
       redraw(films, s.films.map(f => [f.name, f.video, f.title, f.pictured]), () => s.films.length ? [h('h2', 'Your films'), h('div.shelf', s.films.map(card))] : []);
     },
   };

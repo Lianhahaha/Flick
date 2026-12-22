@@ -41,7 +41,7 @@ function draw() {
   const s = store.state, live = store.live; if (!s) return;
   const root = document.documentElement; root.dataset.backdrop = s.prefs.backdrop; root.classList.toggle('alone', !s.prefs.pip); document.body.classList.toggle('offline', !store.online);
   const hash = location.hash, title = live?.title || s.films.find(f => f.name === live?.film)?.title || live?.script?.title || live?.text;
-  redraw(now, live && [live.id, title, Math.round(live.progress?.percent || 0), live.progress?.active[0], live.doing, open], () => live && h('a.working', { href: live.kind === 'make' ? '#/making' : `#/film/${live.film}`, 'aria-current': open === 'making/' ? 'page' : null }, h('b', title || 'A new film'), h('small', live.progress?.steps.filter(x => x.state === 'now').map(headline)[0] || live.doing || 'Starting'), live.progress ? bar(live.progress.percent) : h('div.bar.wait', h('i'))));
+  redraw(now, live && [live.id, title, Math.round(live.progress?.percent || 0), live.progress?.active[0], live.doing, open], () => live && h('a.working', { href: live.kind === 'make' ? '#/making' : live.film ? `#/film/${live.film}` : '#/', 'aria-current': open === 'making/' ? 'page' : null }, h('b', title || 'A new film'), h('small', live.progress?.steps.filter(x => x.state === 'now').map(headline)[0] || live.doing || 'Starting'), live.progress ? bar(live.progress.percent) : h('div.bar.wait', h('i'))));
   find.hidden = s.films.length < 8; const want = find.value.trim().toLowerCase();
   redraw(films, [s.films.map(f => [f.name, f.title, f.video, f.seconds, f.pictured]), want, open, hash, live?.kind === 'make' && live.film], () => {
     const rows = s.films.filter(f => !(live?.kind === 'make' && live.film === f.name)).filter(f => `${f.title} ${f.logline}`.toLowerCase().includes(want));
@@ -59,6 +59,7 @@ export function chime() {
   setTimeout(() => ctx.close(), 1500);
 }
 function finish(last) {
+  if (last.kind === 'pitch') { if (last.status === 'failed') toast(sentence(last.message), { bad: true, seconds: 12 }); else if (last.status === 'done' && open !== 'home/') toast('Five stories are waiting for you.', { action: { label: 'Choose', go: () => { location.hash = '#/'; } } }); return; }
   const { prefs, films } = store.state, title = films.find(f => f.name === last.film)?.title, watching = open === `film/${last.film}`;
   if (last.kind === 'make' && !last.film && last.status !== 'done') {
     setDraft(last.text); setTrouble(last.status === 'failed' ? last : null); if (open === 'making/' || open === 'home/') { open = ''; location.hash = '#/'; go(); }
