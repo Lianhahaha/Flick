@@ -146,7 +146,9 @@ def changing(change):
 
 
 DO = {
-    "make": lambda s, g: {"job": s.room.make(word(g, "brief"), g.get("options") or {})},
+    "make": lambda s, g: {"job": s.room.make(g["brief"] if isinstance(g.get("brief"), str) else "", g.get("options") or {}, g.get("pitch"))},
+    "pitch": lambda s, g: {"job": s.room.pitch(g["brief"] if isinstance(g.get("brief"), str) else "")},
+    "unpitch": lambda s, g: s.room.unpitch(),
     "talk": lambda s, g: {"job": s.room.talk(g.get("film"), word(g, "text"))},
     "line": lambda s, g: {"job": s.room.line(g.get("film"), word(g, "line", 80), word(g, "text"), word(g, "emotion", 40))},
     "render": lambda s, g: {"job": s.room.render(g.get("film"), bool(g.get("draft")))},
@@ -173,6 +175,7 @@ GET = {
     "choices": lambda s, q: s.room.choices(),
     "state": lambda s, q: s.room.state(),
     "film": lambda s, q: s.room.film(q.get("name")),
+    "cast": lambda s, q: {"cast": s.room.cast()},
     "models": lambda s, q: {"models": s.room.models(q.get("backend", ""), "fresh" in q)},
     "account": lambda s, q: accounts.status(backend_of(q)),
     "providers": lambda s, q: {"providers": accounts.providers()},
@@ -312,6 +315,13 @@ class Page(BaseHTTPRequestHandler):
             at = float(query["at"]) if re.fullmatch(r"\d+(\.\d+)?", query.get("at", "")) else None
             found = room.picture(name, at)
             return self.file(found, keep=bool(query.get("v"))) if found else self.fail(404, "no picture yet")
+        if what == "captions":
+            body = room.captions(name).encode()
+            self.head(200, "application/x-subrip; charset=utf-8", len(body), Content_Disposition=f'attachment; filename="{name}.srt"')
+            return None if self.command == "HEAD" else self.wfile.write(body)
+        if what == "cover":
+            at = float(query["at"]) if re.fullmatch(r"\d{1,5}(\.\d+)?", query.get("at", "")) else 1.0
+            return self.file(room.cover(name, at), save=f'attachment; filename="{name}-cover.jpg"')
         if what == "frame" and len(parts) == 3 and re.fullmatch(r"\d+(\.\d+)?", parts[2]):
             found = film / "build" / "look" / f"{parts[2]}.jpg"
             if found.is_file():

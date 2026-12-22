@@ -295,3 +295,47 @@ def test_every_look_can_be_seen_and_staged():
     assert "toy world" in director.guide("blocking", "toy3d") and "toy world" not in director.guide("blocking", "blocks3d")
     assert "block world" in director.guide("blocking", "blocks3d") and "block world" not in director.guide("blocking", "storybook3d")
     assert "town" in director.staging.WORDS["sets"] and "shop" in director.staging.WORDS["props"]
+
+
+# ---------------------------------------------------------------- stories to choose from, people to bring back, and what a post needs
+
+IDEAS = {"best": 1, "ideas": [{"rule": "It rains upwards here.", "cost": "a", "life": ["b"], "change": "c", "truth": "d", "last": "e"}, {"rule": "Nobody owns a door.", "cost": "a", "life": ["b"], "change": "It locked.", "truth": "the secret", "last": "e"}]}
+
+
+def test_a_story_is_pitched_chosen_and_made(room, films, monkeypatch):
+    made = {}
+    monkeypatch.setattr(rooms.Agent, "ask_json", lambda self, prompt, *a, **k: IDEAS)
+    monkeypatch.setattr(rooms.director, "make", lambda brief, options, *a, opened, **k: (made.update(brief=brief, **options), opened(films), (films / "build" / "tiny.mp4", Talk()))[-1])
+    with pytest.raises(rooms.Refused):
+        room.make("", {}, pitch=0)                          # nothing has been pitched yet
+    room.pitch("doors")
+    wait(lambda: room.last)
+    told = room.state()["pitches"]
+    assert [x["rule"] for x in told["ideas"]] == ["Nobody owns a door.", "It rains upwards here."]
+    assert "the secret" not in json.dumps(told)             # the page must not give the ending away
+    with pytest.raises(rooms.Refused):
+        room.make("", {}, pitch=2)
+    room.last = None
+    room.make("", {"format": "explainer"}, pitch=0)
+    wait(lambda: room.last)
+    assert made["brief"] == "doors" and made["idea"]["rule"] == "Nobody owns a door." and made["format"] == "world"
+    room.unpitch()
+    assert room.state()["pitches"] is None
+
+
+def test_people_with_a_close_up_can_come_back(web, films):
+    assert json.loads(call(web, "GET", "/api/cast")[1]) == {"cast": []}   # no staging, nobody to show
+    (films / "staging.json").write_text(json.dumps({"shots": {"one": {"camera": [{"on": "dot", "size": "close"}]}}}))
+    found = json.loads(call(web, "GET", "/api/cast")[1])["cast"]
+    assert [(c["name"], c["film"], c["at"]) for c in found] == [("Dot", "tiny", 1.6)]
+    (films / "staging.json").write_text("[1]")
+    assert json.loads(call(web, "GET", "/api/cast")[1]) == {"cast": []}
+
+
+def test_captions_come_as_a_file(web, films):
+    clock = {**CLOCK, "lines": [{"id": "l1", "text": "One two", "start": 61.5, "end": 63.0, "words": [{"w": w, "start": i * .5, "end": i * .5 + .5} for i, w in enumerate("a b c d e f g h".split())]}]}
+    (films / "build" / "timeline.json").write_text(json.dumps(clock))
+    status, body, head = call(web, "GET", "/film/tiny/captions")
+    assert status == 200 and "tiny.srt" in head["Content-Disposition"]
+    assert body.decode() == "1\n00:01:01,500 --> 00:01:05,000\na b c d e f g\n\n2\n00:01:05,000 --> 00:01:05,500\nh\n\n"
+    assert call(web, "GET", "/film/tiny/cover?at=1")[0] == 400  # these bytes are no video: said in words, not a crash

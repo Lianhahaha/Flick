@@ -50,6 +50,12 @@ def choose(found) -> dict | None:
     return min(enumerate(ideas), key=lambda x: (sum(not x[1].get(k) for k in ("rule", "cost", "life", "change", "truth", "last")) + (len(str(x[1].get("rule") or "").split()) > 16), x[0] != best))[1]
 
 
+def pitches(found) -> list[dict]:
+    """Every idea that could be told, the writer's favourite first."""
+    first = choose(found)
+    return [first, *(x for x in found["ideas"] if isinstance(x, dict) and x is not first and x.get("rule"))][:5] if first and first.get("rule") else []
+
+
 def draft_task(idea, brief: str, words: int) -> str:
     return f"""# Now write it
 {json.dumps(idea, ensure_ascii=False)}
@@ -261,8 +267,11 @@ def write(s, answer, guide_text: str, rules: str, brief: str, options: dict, log
         return ["it is not the JSON asked for: title, characters, places, lines"] if not play else [str(n) for n in check(play) if n.level == "error"]
 
     def first():
-        found = answer(s, f"{guide_text}\n\n{rules}\n\n{pitch_task(brief)}")
-        idea = choose(found)
+        idea = options.get("idea")  # somebody has already heard the pitches and chosen
+        if idea:
+            s.send(f"{guide_text}\n\n{rules}\n\nRead this and keep it in mind. Reply with: ready.")
+        else:
+            idea = choose(answer(s, f"{guide_text}\n\n{rules}\n\n{pitch_task(brief)}"))
         if idea:
             log(f"  the idea: {idea.get('rule')} ({idea.get('retell')})")
         play = built(answer(s, draft_task(idea, brief, aim)))

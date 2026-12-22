@@ -14,7 +14,7 @@ import threading
 import time
 from pathlib import Path
 
-from flick import director, formats, llm, produce, screenplay, settings
+from flick import director, formats, llm, produce, screenplay, settings, tale
 from flick.llm import ROOT, Agent, AgentError, Event, Interrupted
 from flick.progress import Heartbeat, Progress, Step
 
@@ -23,6 +23,7 @@ LOOKS = {"toy3d": ("Toy world", "toy figures, big cartoon faces"), "storybook3d"
 PACES = {"fast": ("Quick", "one look, then done"), "balanced": ("Careful", "an editor reads it, two looks"), "best": ("Best", "four looks and every take; much slower")}
 ASPECTS = {"9:16": "Phone", "16:9": "Screen", "1:1": "Square"}
 PREFS = {"backdrop": "moss", "pip": True, "motion": True, "sound": True, "notify": False, "after_change": "draft"}
+CLOSE = ("close", "face", "medium")  # how well a face can be recognised, best first
 BACKDROPS = ("moss", "blueberry", "plum", "midnight", "daylight")
 WHAT = {"screenplay.json": "the script", "staging.json": "the staging", "scene.js": "the set"}
 
@@ -93,6 +94,7 @@ class Room:
         self.catalogue: dict[str, list[llm.Model]] = {}
         self.queue: list[dict] = []
         self.live: dict | None = None
+        self.pitched: dict | None = None     # the stories waiting for a choice
         self.last: dict | None = None        # how the previous piece of work ended
         self.count = int(time.time() * 1000)
         self.agent: Agent | None = None      # the one at work
@@ -149,6 +151,58 @@ class Room:
 
     def films(self) -> list[dict]:
         return sorted((c for c in map(self.card, self.names()) if c), key=lambda c: -c["touched"])
+
+    def cast(self) -> list[dict]:
+        """Everybody who has had a close-up in a finished film, newest film first: they can come back in another one."""
+        out, seen = [], set()
+        for card in self.films():
+            if not card["video"]:
+                continue
+            film = FILMS / card["name"]
+            try:
+                play, plan, clock = (json.loads((film / p).read_text(encoding="utf-8")) for p in ("screenplay.json", "staging.json", "build/timeline.json"))
+                at = {s["id"]: s for s in clock["shots"]}
+                shots = plan["shots"].items() if isinstance(plan["shots"], dict) else zip([s["id"] for s in play["shots"]], plan["shots"])
+                close: dict[str, tuple] = {}
+                for id_, shot in shots:
+                    camera = shot.get("camera") if isinstance(shot, dict) else None
+                    camera = camera[0] if isinstance(camera, list) and camera else camera
+                    if id_ in at and isinstance(camera, dict) and isinstance(camera.get("on"), str) and camera.get("size") in CLOSE and not camera.get("behind") and abs(camera.get("angle") or 0) <= 50:
+                        found = (CLOSE.index(camera["size"]) + abs(camera.get("angle") or 0) / 40, at[id_]["start"] + 0.4 * (at[id_]["end"] - at[id_]["start"]))
+                        close[camera["on"]] = min(found, close.get(camera["on"], found))
+                for id_, c in play["characters"].items():
+                    name = c.get("name") or id_
+                    if id_ in close and name.lower() not in seen:
+                        seen.add(name.lower())
+                        out.append({"name": name, "role": " ".join(str(c.get("role") or "").split()), "film": card["name"], "title": card["title"], "video": card["video"], "at": round(close[id_][1], 2), "teller": bool(c.get("narrator"))})
+            except (OSError, ValueError, KeyError, TypeError, AttributeError):
+                continue
+        return out[:24]
+
+    def captions(self, name: str) -> str:
+        """The words as an .srt file, a few at a time, for the places that take one."""
+        def stamp(t: float) -> str:
+            ms = round(t * 1000)
+            return f"{ms // 3600000:02d}:{ms // 60000 % 60:02d}:{ms // 1000 % 60:02d},{ms % 1000:03d}"
+        rows = []
+        for line in produce.timeline_of(self.folder(name))["lines"]:
+            words = line.get("words") or [{"w": line.get("text", ""), "start": 0, "end": line["end"] - line["start"]}]
+            for i in range(0, len(words), 7):
+                part = words[i:i + 7]
+                rows.append((line["start"] + part[0]["start"], line["start"] + part[-1]["end"], " ".join(w["w"] for w in part)))
+        return "".join(f"{n}\n{stamp(a)} --> {stamp(max(b, a + .2))}\n{text}\n\n" for n, (a, b, text) in enumerate(rows, 1))
+
+    def cover(self, name: str, at: float) -> Path:
+        """One frame at full size, to put on the front."""
+        video = self.video(self.folder(name))
+        if not video:
+            raise Refused("there is no video to take a cover from yet")
+        out = settings.HOME / "thumbs" / name / f"{video.stem}-{self.stamp(video)}-cover.jpg"
+        out.parent.mkdir(parents=True, exist_ok=True)
+        subprocess.run(["ffmpeg", "-v", "error", "-y", "-ss", f"{at:.2f}", "-i", str(video), "-frames:v", "1", "-q:v", "2", str(out)], capture_output=True, timeout=30, check=False)
+        if not out.exists():
+            raise Refused("there is no picture at that moment")
+        return out
 
     def film(self, name: str) -> dict:
         film = self.folder(name)
@@ -251,7 +305,8 @@ class Room:
                     "agent": {"backend": backend, "label": llm.BACKENDS.get(backend, ""), "model": kept.get("model"), "model_name": self.called(found) if found else kept.get("model") or "Default model", "effort": kept.get("effort"), "installed": llm.installed()},
                     "limits": [{"name": label, "used": round(100 * w["utilization"]), "resets": w.get("resetsAt")} for key, label in (("five_hour", "5-hour limit"), ("seven_day", "Weekly limit"))
                                if backend == "claude" and (w := self.limits.get(key)) and w.get("utilization") is not None and (w.get("resetsAt") or 0) > now],
-                    "queue": [{k: j.get(k) for k in ("id", "kind", "film", "text")} for j in self.queue], "last": self.last,
+                    "queue": [{**{k: j.get(k) for k in ("id", "kind", "film", "text")}, "pitch": ((j.get("options") or {}).get("idea") or {}).get("rule")} for j in self.queue], "last": self.last,
+                    "pitches": self.pitched and {"brief": self.pitched["brief"], "at": self.pitched["at"], "ideas": [{k: str(x.get(k) or "") for k in ("rule", "change", "retell", "thing")} | {"teller": x["teller"] if isinstance(x.get("teller"), str) else ""} for x in self.pitched["ideas"]]},
                     "clock": {"runs": len(past), "percent": round(sum(x["percent_error"] for x in past) / len(past)), "time": round(sum(x["time_error"] for x in past) / len(past))} if past else None}
 
     @staticmethod
@@ -344,13 +399,33 @@ class Room:
         self.tell("state")
         return self.count
 
-    def make(self, brief: str, options: dict) -> int:
+    def make(self, brief: str, options: dict, pitch=None) -> int:
+        if pitch is not None:  # the page says which one; what it says is ours
+            told = self.pitched or {}
+            if isinstance(pitch, bool) or not isinstance(pitch, int) or not 0 <= pitch < len(told.get("ideas", [])):
+                raise Refused("that story is gone; ask for new ones")
+            return self.add("make", None, told["brief"], options={**self.options, **self.clean_options(options), "format": tale.NAME, "idea": told["ideas"][pitch]})
         brief = brief.strip()
         if not 3 <= len(brief) <= 6000:
             raise Refused("say in a sentence what the film is about")
         if not llm.installed():
             raise Refused("no agent is installed yet; see Accounts in the settings")
         return self.add("make", None, brief, options={**self.options, **self.clean_options(options)})
+
+    def pitch(self, brief: str) -> int:
+        brief = brief.strip() or "Anything. Surprise me."
+        if len(brief) > 6000:
+            raise Refused("that is too long to pitch from")
+        if not llm.installed():
+            raise Refused("no agent is installed yet; see Accounts in the settings")
+        with self.lock:
+            if any(j["kind"] == "pitch" for j in [self.live or {"kind": ""}, *self.queue]):
+                raise Refused("the last pitches are still being thought up")
+        return self.add("pitch", None, brief)
+
+    def unpitch(self) -> None:
+        self.pitched = None
+        self.tell("state")
 
     def talk(self, film: str, text: str) -> int:
         self.folder(film)
@@ -432,7 +507,7 @@ class Room:
                 if self.over:
                     return
                 job = self.queue.pop(0)
-                self.live = {"id": job["id"], "kind": job["kind"], "film": job["film"], "title": "", "text": job["text"], "draft": job.get("draft", False), "began": time.time(), "progress": None, "doing": "", "feed": [], "script": None,
+                self.live = {"id": job["id"], "kind": job["kind"], "film": job["film"], "pitch": ((job.get("options") or {}).get("idea") or {}).get("rule"), "title": "", "text": job["text"], "draft": job.get("draft", False), "began": time.time(), "progress": None, "doing": "", "feed": [], "script": None,
                              "reply": "", "frames": [], "stopping": False}
                 self.heard = ""
             self.tell("state")
@@ -442,7 +517,7 @@ class Room:
                 if self.renew or (self.session and self.session_film != job["film"]):
                     self.drop_session()
                     self.renew = False
-                if job["kind"] in ("make", "talk"):
+                if job["kind"] in ("make", "talk", "pitch"):
                     self.agent = self.session.agent if job["kind"] == "talk" and self.session else Agent(connectors=self.connectors, on_event=self.hear)
                     self.agent.stopped = False
                 else:
@@ -499,6 +574,15 @@ class Room:
         message = f"Your film is ready. It took {took // 60} min {took % 60} s." if took >= 60 else "Your film is ready."
         self.said(self.session_film, "flick", message, film=True)
         return message
+
+    def do_pitch(self, job: dict) -> str:
+        """Five stories to choose from, before anything is written."""
+        self.agent.effort = self.agent.effort or ("low" if self.agent.backend != "opencode" else None)
+        ideas = tale.pitches(self.agent.ask_json(f"{(director.GUIDES / 'tale.md').read_text(encoding='utf-8')}\n\n{tale.pitch_task(job['text'])}"))
+        if not ideas:
+            raise AgentError("the model did not send any stories; try again")
+        self.pitched = {"brief": job["text"], "ideas": ideas, "at": time.time()}
+        return ""
 
     def do_talk(self, job: dict) -> str:
         film, first = self.folder(job["film"]), not self.session
