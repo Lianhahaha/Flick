@@ -540,6 +540,8 @@ def make(brief: str, options: dict, agent: Agent | None = None, log=print, show=
     script = None if options.get("film") else options.get("script") or writers.own_script(brief)
     if script:
         options |= {"script": script, "seconds": max(8, round(script.words / 2.4))}  # as long as their words take
+    if options["format"] == tale.NAME and options["pace"] != "best":
+        agent.effort = agent.effort or ("low" if agent.backend != "opencode" else None)  # five ideas at medium took Sonnet over six minutes, at low about one
     agent.effort = agent.effort or (pace.effort if agent.backend != "opencode" else None)
     film = Path(options["film"]).resolve() if options.get("film") else None
     have = set()
