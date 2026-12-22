@@ -186,8 +186,9 @@ they come out knowing something. Keep each field under 25 words. For each pitch:
 
 - "situation": somebody wants something small and ordinary, badly, in a place where they can't have it. It has to go wrong by itself: each thing they do to fix it makes it worse.
   The smaller the thing and the more seriously they take it, the funnier. If you could swap in another topic and the situation still works, it is the wrong situation.
-- "people": two, or three at most. Each wants something the other's plan ruins. Each has one habit of talking that is theirs alone (one exaggerates and one corrects; one is
+- "people": three to six humans (unless the brief asks for animals or objects), different ages and jobs. Each wants something another one's plan ruins. Each has one habit of talking that is theirs alone (one exaggerates and one corrects; one is
   polite when furious; one answers a question nobody asked) and words from their own trade. Cover the names, and you still know who is speaking.
+- "places": three or more real places the story moves through, at least one outside; what is in each one that the scene can use.
 - "true": which of the true things the story cannot happen without. It comes out because somebody uses it as a weapon, an excuse or a confession, never as a lesson.
 - "game": what the viewer does. Something their body does now, a bet with sides to pick, or a secret they know before the characters do. Where it starts, where it is
   mentioned again, and how it pays out. It is the same thing the film is about, not a quiz stuck onto it.
@@ -196,7 +197,7 @@ they come out knowing something. Keep each field under 25 words. For each pitch:
 - "first": the first thing said, 14 words or fewer, in the middle of trouble. "last": the last thing said or seen.
 - "retell": how somebody tells it to a friend, 20 words or fewer. If that sentence is dull, so is the film.
 
-Return JSON: {{"true": [{{"fact": "...", "source": "<url, or 'known'>"}}], "pitches": [{{"title": "...", "situation": "...", "people": [{{"name": "...", "is": "...", "wants": "...", "talks": "..."}}],
+Return JSON: {{"true": [{{"fact": "...", "source": "<url, or 'known'>"}}], "pitches": [{{"title": "...", "situation": "...", "people": [{{"name": "...", "is": "...", "wants": "...", "talks": "..."}}], "places": ["..."],
 "true": "...", "game": {{"does": "...", "starts": "...", "again": "...", "pays": "..."}}, "plants": [{{"plant": "...", "payoff": "..."}}], "turn": "...", "first": "...", "last": "...", "retell": "..."}}],
 "best": <0, 1 or 2>, "why": "why a tired stranger finishes this one"}}"""
 

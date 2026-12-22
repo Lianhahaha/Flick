@@ -69,14 +69,26 @@ Every line has an `emotion`, and neighbouring lines should differ: comedy right 
 amused, fear, menace, anger, grief, resigned, longing, hope, awe. You may put a sound inside a line: [sigh] [laugh] [chuckle] [gasp] [sniff] [cough] [groan]. One or two
 in a whole film. Write silence on purpose. The biggest moment, or the look after the best joke, gets a `hold` with nobody talking.
 
+## Scenes, played out in full
+
+Unless the brief asks otherwise, this is a real short film, not a summary of one.
+
+- **People.** Three to six named human characters: different ages, jobs and ways of talking, each wanting something the others are in the way of. Animals, monsters,
+  robots and talking objects (a brain, a germ, a coin) only when the brief asks for them. Give every character a `kind`: "human" unless the brief said otherwise.
+- **Places.** The story travels: three or more places, and at least one outside: a street at night, a bus stop in the rain, a park, a market, a rooftop, a beach, a
+  kitchen in a small flat, a school corridor, an office, a car park. Each shot says its `place` and whether it is `outside`. A new place is a new scene.
+- **Scenes, not reports.** Every important moment happens in front of us, between people, line for line. Nobody narrates what we could watch. If a line says what
+  happened ("so we went to the shop and it was closed"), write the scene at the shop instead. Each scene is four to ten exchanges that turn something.
+- **Detailed.** Each line belongs to that person in that place: what they are holding, what they just saw, the name of the street, the price on the sign. Actions say
+  what each person is doing with their hands and where they are standing.
+
 ## Pictures
 
-`action` is what the camera sees, in the present tense, concrete enough to draw. Some of the jokes are only in the picture. Prefer ideas that code can stage
-beautifully: few characters, strong silhouettes, big eyes, hands, one location that changes, light that means something. Avoid crowds, complicated props, real people
-and famous characters.
-The studio has ready: people of any age, animals that walk upright (cat dog bear panda rabbit fox mouse pig lion frog bird), big soft monsters, robots, and objects with
-faces (brain, heart, coin, germ, cell, phone, cup, book, drop, star, box, cloud, disc); rooms, streets, nature, space, sea, rooftops, theatre stages and plain studios;
-furniture, food, vehicles and everyday props; and on-screen numbers, charts, lists and labels. Stories that use these are finished in minutes. At most three characters.
+`action` is what the camera sees, in the present tense, concrete enough to draw. Some of the jokes are only in the picture. Strong silhouettes, faces, hands, and light
+that means something.
+The studio has ready: people of any age, build, hair and clothes; streets, a town square with shops, homes and flats, rooftops over a city, parks and countryside,
+the sea and a beach, a theatre stage, space and plain studios; furniture, food, vehicles and everyday props; and on-screen numbers, charts, lists and labels. On request
+only: animals that walk upright, soft monsters, robots, and objects with faces.
 
 ## Format
 
@@ -89,15 +101,16 @@ Return one JSON object. Shots hold beats in playing order. Never write times exc
   "learn": [ { "line": "<line id>", "knows": "what they can repeat tomorrow" } ],
   "plain": "<id of the line that says the answer straight, in films that explain something>", "asked_for": {},
   "format": "<format>", "aspect": "9:16", "fps": 24, "look": "<look>", "key": "D",
-  "characters": { "id": { "name": "...", "role": "who they are, what they want, how they talk",
+  "characters": { "id": { "name": "...", "kind": "human", "role": "who they are, how old, what they want, how they talk",
       "voice": { "ref": "<installed voice>", "pitch": 0, "speed": 1.0 } } },
-  "shots": [ { "id": "snake_case", "mood": "silence|dread|mischief|action|tender|wonder|longing|grief|hope|triumph",
+  "shots": [ { "id": "snake_case", "place": "the laundrette on Mill Road", "outside": false, "mood": "silence|dread|mischief|action|tender|wonder|longing|grief|hope|triumph",
       "intensity": 0.0-1.0, "intent": "why this shot exists", "action": "what we see",
       "beats": [ { "mark": "door_opens" }, { "hold": 0.6 },
                  { "line": { "id": "l01", "speaker": "id", "text": "...", "emotion": "...", "after": 0.3 } } ] } ],
   "sfx": [ { "at": "<mark, line or shot id>", "sound": "<effect>", "gain": -8, "pan": 0.0 } ]
 }
 
-`asked_for` stays empty unless the brief rules out a default. Then: { "viewer" | "funny" | "learn": "<the exact words of the brief that rule it out>" }.
+`asked_for` stays empty unless the brief rules out a default. Then: { "viewer" | "funny" | "learn" | "cast" | "human" | "places" | "detail": "<the exact words of the brief
+that rule it out>" }: "cast" for one or two people, "human" for animals, objects or creatures, "places" for one place, "detail" for a narrated film.
 `pitch` is in semitones: monsters -2 to -4, small children +3 to +5. One shot for every 4 to 7 seconds. A `mark` names every moment something visible happens, because
 the director and the sound both hang off marks.

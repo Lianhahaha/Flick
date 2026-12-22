@@ -99,7 +99,7 @@ Use aspect {options['aspect']!r}, look {options['look']!r} and format {kind.name
 The true things you found:
 {json.dumps(found.get("true") if isinstance(found, dict) else None, ensure_ascii=False)}
 
-Hear the two of them say it out loud before you write it down. Every line is somebody trying to get something from somebody. Nobody agrees, nobody lectures, and the surprising word
+Hear all of them say it out loud before you write it down. Play every scene out in full, line for line, in its place; never summarize what we could watch. Every line is somebody trying to get something from somebody. Nobody agrees, nobody lectures, and the surprising word
 comes last. Plant what you promised to plant, keep the viewer's game alive in the middle, and do not say the turn aloud. {kind.name.capitalize()} rules and length as above.
 The brief again, which wins over everything: {brief!r}
 Write the full screenplay. Return only the JSON.""")
