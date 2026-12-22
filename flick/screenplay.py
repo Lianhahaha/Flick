@@ -122,6 +122,11 @@ def validate(play: dict) -> list[Note]:
     for cue in play.get("sfx", []):
         if cue.get("at") not in marks | ids:
             err("sfx", f"cue '{cue.get('sound')}' is at unknown mark '{cue.get('at')}'")
+    from flick.cast import VOICES
+    for who, c in play["characters"].items():
+        ref = ((c or {}).get("voice") or {}).get("ref") if isinstance(c, dict) else None
+        if ref and ref not in VOICES:
+            err(f"characters.{who}", f"no voice '{ref}'; cast one of {', '.join(VOICES)}")
     return out
 
 
@@ -325,4 +330,56 @@ def lint(play: dict) -> list[Note]:
             warn(shot["id"], "no 'intent'; if you cannot say why the shot exists, cut it")
     if not factual and not play.get("turn"):
         warn("story", "no 'turn'; name the moment that changes what the audience believed")
-    return out + lint_talk(play)
+    return out + lint_talk(play) + lint_world(play)
+
+
+HUMAN = {"human", "person", "people", "man", "woman", "child", "kid", "teen", "elder"}
+
+
+def lint_world(play: dict) -> list[Note]:
+    """The defaults: a cast of people, many places, scenes played out and not told. The brief can rule each one out in 'asked_for'."""
+    out: list[Note] = []
+    waived = play.get("asked_for") or {}
+
+    def warn(where, msg):
+        out.append(Note("warn", where, msg))
+
+    said = list(lines(play))
+    words: dict[str, int] = {}
+    for _, ln in said:
+        words[ln["speaker"]] = words.get(ln["speaker"], 0) + len(spoken(ln["text"]).split())
+    total = sum(words.values()) or 1
+    chars = play["characters"]
+    if "cast" not in waived:
+        if len(words) < 3:
+            warn("cast", f"{len(words)} people speak; a scene needs three or more, each wanting something different")
+        top, most = max(words.items(), key=lambda kv: kv[1], default=("", 0))
+        if len(words) >= 2 and most > .45 * total:
+            warn(top, f"has {most * 100 // total}% of the words; the others answer back, interrupt, and win some")
+        for who, c in chars.items():
+            role = str((c or {}).get("role", "")).lower() if isinstance(c, dict) else ""
+            if ("narrat" in role or who.lower().startswith("narrat")) and words.get(who, 0) > .2 * total:
+                warn(who, "the narrator tells what the scenes should show; give those words to the people in it")
+    if "human" not in waived:
+        for who, c in chars.items():
+            kind = str((c or {}).get("kind", "human")).lower() if isinstance(c, dict) else "human"
+            if kind not in HUMAN:
+                warn(f"characters.{who}", f"is a {kind}; the cast is people unless the brief asks for {kind}s")
+    if "places" not in waived and len(play["shots"]) >= 5:
+        places = {str(s.get("place", "")).strip().lower() for s in play["shots"]} - {""}
+        if len(places) < 3:
+            warn("places", f"{len(places)} places; the story moves through three or more, give every shot a 'place'")
+        elif not any(s.get("outside") for s in play["shots"]):
+            warn("places", "every place is indoors; take at least one scene outside: a street, a park, a roof, a shore")
+    if "detail" not in waived and len(said) >= 4:
+        turns = sum(a[1]["speaker"] != b[1]["speaker"] for a, b in zip(said, said[1:]))
+        if turns < .6 * (len(said) - 1):
+            warn("dialogue", "too few exchanges; people talk to each other, line for line, instead of taking turns at speeches")
+    voices: dict[tuple, str] = {}
+    for who in words:
+        v = (chars.get(who) or {}).get("voice") or {}
+        key = (v.get("ref"), round(float(v.get("pitch", 0)) / 2))
+        if key[0] and key in voices:
+            warn(f"characters.{who}", f"sounds the same as {voices[key]}; cast another voice")
+        voices.setdefault(key, who)
+    return out

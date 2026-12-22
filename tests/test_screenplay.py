@@ -19,9 +19,25 @@ def messages(notes):
 
 
 def test_the_showcase_film_has_no_faults_of_story(play):
-    """It was written before lint_talk, and its monster speaks in short breaths on purpose."""
-    from flick.screenplay import lint_talk
-    assert [n for n in lint(play) if n not in lint_talk(play)] == []
+    """It was written before lint_talk and lint_world, and its monster speaks in short breaths on purpose."""
+    from flick.screenplay import lint_talk, lint_world
+    assert [n for n in lint(play) if n not in lint_talk(play) + lint_world(play)] == []
+
+
+def test_the_defaults_are_people_places_and_scenes(play):
+    from flick.screenplay import lint_world
+    solo = {**play, "characters": {k: {**v, "kind": "brain"} for k, v in play["characters"].items()}}
+    said = messages(lint_world(solo))
+    assert "is a brain" in said and "places" in said
+    waived = {**solo, "asked_for": {"human": "a brain", "places": "one room", "cast": "alone", "detail": "x"}}
+    assert "is a brain" not in messages(lint_world(waived)) and "places" not in messages(lint_world(waived))
+
+
+def test_an_unknown_voice_is_an_error(play):
+    from flick.screenplay import validate
+    who = next(iter(play["characters"]))
+    bad = {**play, "characters": {**play["characters"], who: {**play["characters"][who], "voice": {"ref": "xx_nobody"}}}}
+    assert any("no voice 'xx_nobody'" in str(n) for n in validate(bad))
 
 
 def test_tags_are_performed_but_never_captioned():
