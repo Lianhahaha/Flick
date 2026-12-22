@@ -448,6 +448,25 @@ def align(text: str, heard: list[dict], length: float) -> list[dict]:
 
 # ---------------------------------------------------------------- the booth
 
+def hurry(audio: np.ndarray, text: str, pace: float) -> np.ndarray:
+    """Somebody telling a story at speed: no pauses to think, and up to a third faster, at the same pitch."""
+    window = SR // 100
+    frames = len(audio) // window
+    if frames < 12:
+        return audio
+    loud = np.sqrt((audio[:frames * window].reshape(frames, window) ** 2).mean(1))
+    quiet, keep, run = loud < loud.max() * 0.03, np.ones(frames, bool), 0
+    for i in range(frames):  # a silence inside a line keeps its first 0.13 s
+        run = run + 1 if quiet[i] else 0
+        keep[i] = run <= 13
+    audio = np.concatenate([audio[:frames * window].reshape(frames, window)[keep].ravel(), audio[frames * window:]])
+    factor = min(1.32, pace / max(0.5, len(normal(spoken(text))) / (len(audio) / SR)))
+    if factor < 1.04:
+        return audio
+    out = subprocess.run(["ffmpeg", "-v", "error", "-f", "f32le", "-ar", str(SR), "-ac", "1", "-i", "-", "-af", f"atempo={factor:.4f}", "-f", "f32le", "-"], input=audio.astype(np.float32).tobytes(), capture_output=True, check=True)
+    return np.frombuffer(out.stdout, np.float32).copy()
+
+
 class Booth:
     def __init__(self, play: dict, folder: Path, takes: int = 3, log=print, patient: bool = False):
         self.play, self.folder, self.takes, self.log = play, folder, takes, log
@@ -494,7 +513,7 @@ class Booth:
         text = line.get("say", line["text"])
         engine = self.actor.name if self.actor else self.kokoro.name
         key, kept = (hashlib.sha1(json.dumps([text, emotion, cast, how, engine, self.takes, bool(self.ear),
-                                              line.get("seed", 0), v], sort_keys=True).encode()).hexdigest()[:12] for v in (VERSION, KEPT))
+                                              line.get("seed", 0), v, *([line["pace"]] if line.get("pace") else [])], sort_keys=True).encode()).hexdigest()[:12] for v in (VERSION, KEPT))
         final, meta = self.folder / f"{line['id']}.wav", self.folder / f"{line['id']}.json"
         if meta.exists() and final.exists():
             saved = json.loads(meta.read_text(encoding="utf-8"))
@@ -519,6 +538,8 @@ class Booth:
                 audio = self.kokoro.say(spoken(text), cast.get("ref", "af_heart"), how["speed"] * cast.get("speed", 1))
                 audio = shift_pitch(audio, cast.get("pitch", 0) + how["pitch"])
             audio = level(breathe(trim(audio), how.get("breath", 0)), -20 + how["gain"])
+            if line.get("pace"):
+                audio = hurry(audio, text, line["pace"])
             wav = self.folder / "takes" / f"{line['id']}-{n}.wav"
             write_wav(wav, audio)
             heard = self.ear.words(wav) if self.ear else []
@@ -529,7 +550,7 @@ class Booth:
             away = off_tone({**now, "pitch": now["pitch"] and now["pitch"] / 2 ** (cast.get("pitch", 0) / 12)}, still, emotion)
             rate = len(normal(spoken(text))) / max(length, 0.1)
             # Words first, then expression; a read faster than speech is a glitch.
-            score = -8 * errors + min(tune, 5) * 0.12 * how["range"] - 1.6 * away - max(0, rate - 3.6) * 1.5 - max(0, 0.9 - rate) * 2 \
+            score = -8 * errors + min(tune, 5) * 0.12 * how["range"] - 1.6 * away - max(0, rate - (line.get("pace") or 2.8) - 0.8) * 1.5 - max(0, 0.9 - rate) * 2 \
                 - (0 if how.get("breath") else max(0, 0.55 - voiced) * 5)
             take = dict(key=key, engine=engine if acted else self.kokoro.name, take=n, wav=str(final.name), duration=round(length, 4),
                         errors=round(errors, 3), melody=round(tune, 2), voiced=round(voiced, 2), rate=round(rate, 2), tone=away, score=round(score, 3),
