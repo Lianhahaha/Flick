@@ -299,6 +299,16 @@ export const GESTURES = {
   hold: () => ({ both: [-.12, -.42, .74], curl: .45 }), hold_up: () => ({ both: [-.08, .06, .80], curl: .45 }), reach: () => ({ R: [0, .10, 1], curl: .1, back: .14 }), reach_down: () => ({ R: [0, -.82, .55], curl: .2, back: .42 }), pray: () => ({ both: [-.30, -.18, .62], curl: 0 }), type: u => ({ both: [-.06, -.52 + .03 * Math.sin(u * 31), .74], curl: .4 }),
   clap: u => ({ both: [-.32 + .22 * Math.abs(Math.sin(u * 13)), -.14, .68], curl: 0 }), salute: () => ({ R: 'temple', curl: 0, back: -.05 }), punch: u => ({ R: [.0, .04, .45 + .55 * Math.sin(Math.min(1, u * 5) * Math.PI / 2)], curl: 1, back: .1 }), hug: () => ({ both: [-.05, -.06, .86], curl: .3, back: .08 }),
   nod: u => ({ head: [.22 * Math.sin(u * 13) ** 2, 0, 0] }), shake: u => ({ head: [0, .34 * Math.sin(u * 12), 0] }), jump: u => ({ hop: Math.max(0, Math.sin(Math.min(1, u / .62) * Math.PI)), both: [.45, .45, .1], curl: .6 }), bounce: u => ({ hop: Math.abs(Math.sin(u * 7.5)) * .32 }), flinch: () => ({ back: -.24, both: [.1, .12, .62], curl: .3, shrug: .9 }), bow: () => ({ back: .72, head: [.2, 0, 0] }), lean_in: () => ({ back: .22 }), slump: () => ({ back: .34, head: [.30, 0, 0], shrug: -.6 }), spin: u => ({ turn: TAU * Math.min(1, u / .8) }),
+  // A fight, readable and bloodless: guard up, strike, take it, get out of the way.
+  guard: u => ({ both: [-.18, .34 + .03 * Math.sin(u * 9), .62], curl: 1, back: .12, head: [.08, 0, 0], hop: Math.abs(Math.sin(u * 6)) * .05 }),
+  jab: u => { const e = Math.sin(Math.min(1, u * 6) * Math.PI / 2), r = Math.max(0, Math.min(1, (u - .35) * 4)); return { L: [-.05, .1, .5 + .5 * e * (1 - r)], R: [-.18, .34, .6], curl: 1, back: .14 + .06 * e }; },
+  hook: u => { const e = Math.sin(Math.min(1, u * 4) * Math.PI / 2); return { R: [.75 - 1.0 * e, .22, .35 + .55 * Math.sin(e * Math.PI)], L: [-.18, .34, .6], curl: 1, back: .1, turn: -.5 * Math.sin(Math.min(1, u * 4) * Math.PI) }; },
+  shove: u => { const e = Math.sin(Math.min(1, u * 5) * Math.PI / 2); return { both: [-.02, .12, .35 + .65 * e], curl: .05, back: .1 + .2 * e }; },
+  swing: u => { const e = Math.min(1, u * 3), k = e * e * (3 - 2 * e); return { R: [.25, .95 - 1.3 * k, .25 + .7 * Math.sin(k * Math.PI)], curl: .9, back: -.1 + .45 * k }; },
+  hit: u => { const k = Math.exp(-u * 5); return { back: -.42 * k, head: [-.35 * k, .25 * k, .2 * k], both: [.55, .25, .3], curl: .4, shrug: .7 * k }; },
+  dodge: u => { const k = Math.sin(Math.min(1, u * 3.5) * Math.PI); return { back: .55 * k, head: [.3 * k, 0, .25 * k], both: [-.2, .3, .55], curl: 1, hop: -.0 }; },
+  block: () => ({ both: [-.12, .62, .5], curl: .9, back: -.05, head: [.15, 0, 0] }),
+  stagger: u => ({ back: -.25 * Math.exp(-u * 3), head: [-.2 * Math.exp(-u * 3), 0, .25 * Math.sin(u * 7) * Math.exp(-u * 2)], both: [.7, .1, .2], curl: .2, turn: .4 * Math.sin(u * 5) * Math.exp(-u * 2) }),
 };
 export const POSES = ['stand', 'sit', 'crouch', 'lie', 'slump', 'float'];
 

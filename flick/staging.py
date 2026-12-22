@@ -132,6 +132,15 @@ def validate(plan: dict, play: dict) -> list[Note]:
             on = c.get("on")
             for x in [on] if on is None or isinstance(on, str) or (isinstance(on, list) and on and isinstance(on[0], (int, float))) else on:
                 target(where, x)
+        for c in items(shot.get("powers")):
+            where = f"{sid}.powers"
+            check_time(where, c.get("at"))
+            check_time(where, c.get("until"))
+            word(where, "powers", c.get("kind"))
+            if c.get("from") not in (shot.get("actors") or {}):
+                err(where, f"a power comes from an actor in the shot, not '{c.get('from')}'")
+            if isinstance(c.get("to"), str) and c["to"] not in (shot.get("actors") or {}):
+                err(where, f"'{c['to']}' is not in the shot; aim at an actor in it, or at [x, y, z]")
         for g in items(shot.get("graphics")):
             where = f"{sid}.graphics"
             check_time(where, g.get("at"))

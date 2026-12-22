@@ -5,6 +5,7 @@ import { actor, feel, FEEL, GESTURES, POSES } from './actor.js';
 import { beatsOf, reachW, EARLY, LATE } from './arms.js';
 import { world, LIGHT, SETS, PROP_NAMES } from './world.js';
 import { drawGraphics, onScreen, GRAPHICS } from './graphics.js';
+import { powers, POWERS } from './powers.js';
 
 const RAD = Math.PI / 180, list = x => x === undefined || x === null ? [] : Array.isArray(x) ? x : [x], near = (a, b) => Math.atan2(Math.sin(b - a), Math.cos(b - a));
 export const SIZES = ['insert', 'face', 'close', 'medium', 'full', 'wide', 'vast'], HEIGHTS = { worm: -16, low: -7, eye: 3, high: 20, top: 58 }, MOVES = ['static', 'push', 'pull', 'orbit', 'drift', 'rise', 'crash', 'whip'];
@@ -16,6 +17,7 @@ export function direct(extra = {}) {
     const actors = {}, sets = {}, marks = {}, stage = { ...ctx, plan, actors, sets, props: {}, feel };
     for (const [id, o] of Object.entries(plan.cast || {})) { const a = typeof o.build === 'function' ? o.build(stage) : actor(o); a.name = id; a.visible = false; a.traverse(m => { m.owner = id; }); scene.add(a); actors[id] = a; }
     for (const [id, o] of Object.entries(plan.sets || {})) { sets[id] = world(scene, o); sets[id].show(false); for (const [k, p] of Object.entries(sets[id].props)) p.traverse(m => { m.owner = 'prop:' + k; }); }
+    const fx = powers(scene); stage.powers = fx;
     await extra.build?.(stage);
 
     // ---------------------------------------------------------- words into seconds
@@ -49,7 +51,7 @@ export function direct(extra = {}) {
     for (const s of T.shots) {
       const p = plan.shots?.[s.id] || {}, name = p.set || lastSet, set = sets[name]; if (!set) throw new Error(`staging, shot "${s.id}": no set called "${name}"`); lastSet = name;
       const lights = timed(Array.isArray(p.light) ? p.light : [{ light: p.light || plan.sets[name].light || lastLight || 'day' }], s); lastLight = lights.at(-1).light;
-      const S = shots[s.id] = { ...s, p, set, setName: name, hidden: new Set((plan.sets[name].props || []).filter(q => q.show === false).map(q => q.id)), lights, actors: {}, props: {}, graphics: timed(p.graphics, s).map(g => ({ ...g, from: g.t, to: g.until !== undefined ? when(g.until, s) : s.end })) };
+      const S = shots[s.id] = { ...s, p, set, setName: name, hidden: new Set((plan.sets[name].props || []).filter(q => q.show === false).map(q => q.id)), lights, actors: {}, props: {}, graphics: timed(p.graphics, s).map(g => ({ ...g, from: g.t, to: g.until !== undefined ? when(g.until, s) : s.end })), powers: timed(p.powers, s).map(c => ({ ...c, until: c.until !== undefined ? when(c.until, s) : undefined })) };
       // A source is read once; after that it is only in the way.
       S.graphics = S.graphics.filter(g => g.kind !== 'source' || (cited.has(g.text) ? false : cited.add(g.text))).map(g => g.kind === 'source' ? { ...g, to: Math.min(g.to, g.from + 3.4) } : g);
       const said = T.lines.filter(l => l.shot === s.id);
@@ -207,6 +209,7 @@ export function direct(extra = {}) {
       const first = T.shots[0].id === S.id, final = T.shots.at(-1).id === S.id; if (S.p.in === 'fade') grade.black = 1 - ramp(t, S.start, .45); if (S.p.in === 'flash') grade.flash = .85 * (1 - ramp(t, S.start, .3, ease.out)); if (S.p.out === 'fade') grade.black = Math.max(grade.black, ramp(t, S.end - .5, .48));
       if (tallFrame) { const f = cam.all.map(b => onScreenY(b)).filter(y => y !== null); grade.captionY = S.p.captionY ?? (f.some(y => y > .62 && y < .80) ? .84 : .74); } else if (S.p.captionY) grade.captionY = S.p.captionY;
       if (S.graphics.length) grade.overlay = (pen, W, H) => drawGraphics(pen, W, H, t, S.graphics, g => { if (Array.isArray(g)) return onScreen(camera, g); const [b, part] = String(g).split('.'); if (!actors[b]) return onScreen(camera, spot(g, S, t)); const palm = { left: 'L', right: 'R' }[part]; if (palm && actors[b].hands?.[palm]) return onScreen(camera, actors[b].hands[palm].localToWorld(new THREE.Vector3()).toArray()); const face = onScreen(camera, actors[b].point('head').toArray()), top = onScreen(camera, actors[b].point('top').toArray()); return face && top ? { ...face, top: Math.min(top.y, face.y), r: Math.abs(face.y - top.y) } : face; }, plan.accent);
+      fx.draw(t, S.powers, id => { const a = actors[id]; if (!a || !a.visible) return null; const chest = a.bone.chest.getWorldPosition(new THREE.Vector3()), hand = a.hands?.R ? a.hands.R.getWorldPosition(new THREE.Vector3()) : chest.clone(); return { chest, hand, tall: a.tall, facing: a.rotation.y }; }, grade);
       extra.shots?.[S.id]?.(t, stage); extra.after?.(t, stage);
     }
     /** A chart at the top of a tall frame pushes the picture down until the faces are under it. */
@@ -276,4 +279,4 @@ export function direct(extra = {}) {
   };
 }
 /** What a plan may say, so that it can be checked before anything is rendered. */
-export const WORDS = { sets: SETS, lights: Object.keys(LIGHT), props: PROP_NAMES, gestures: Object.keys(GESTURES), poses: POSES, moods: Object.keys(FEEL), sizes: SIZES, heights: Object.keys(HEIGHTS), moves: MOVES, graphics: GRAPHICS };
+export const WORDS = { sets: SETS, lights: Object.keys(LIGHT), props: PROP_NAMES, gestures: Object.keys(GESTURES), poses: POSES, moods: Object.keys(FEEL), powers: POWERS, sizes: SIZES, heights: Object.keys(HEIGHTS), moves: MOVES, graphics: GRAPHICS };
