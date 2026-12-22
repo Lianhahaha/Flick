@@ -6,6 +6,8 @@ People watch to the end because each sentence is easy, each one is stranger than
 ## The idea
 - **One impossible rule for a whole place**, that a child can repeat after hearing it once. "In my town you are not allowed to finish a song."
 - The rule has a **cost** (what happens if you break it) and it touches everything: school, shops, weddings, sleep, old people, dogs.
+- The cost is **large and physical**, and it can happen to everybody at once: the town falls, the sea comes in, people are gone by breakfast. Nobody watches to the end to
+  find out whether the soup went cold. The jokes work because the danger is real.
 - It can be **seen**: there is one huge or odd thing in the middle of it that nobody has filmed before.
 - It is about something true underneath: being left out, a lie everybody agrees on, a parent working too hard, being afraid to ask. Never say what.
 - It is not a dream, a game, a simulation, a test or a metaphor, and nobody wakes up.
@@ -17,6 +19,7 @@ People watch to the end because each sentence is easy, each one is stranger than
 3. **Me** (4 or 5 lines): "My name is ..." with an age and a job, and the one person or thing I would miss. This is where they start to care.
 4. **Then last night** (one line that starts something): a noise, a crack, a letter, a thing that moved. From here every line is "so" or "but", never "also".
 5. **I go and look** (6 to 8 lines): what I do, step by step, and what I find. Somebody says a few words out loud. The best picture of the film is here.
+   **Then it goes wrong, large**: the whole town in it, running, falling, holding on. Two or three lines of real trouble, caused by what I did.
 6. **What it really is**: the rule was right, but for the wrong reason. It has to be guessable from two things we already saw, and it makes an early joke matter.
 7. **What I do about it** (4 to 6 lines): a decision that costs me something, and what happens, large.
 8. **After**: what is different now, in two or three lines. **The last line brings back an early joke or the first line, and turns it round.**
@@ -27,6 +30,8 @@ People watch to the end because each sentence is easy, each one is stranger than
   The teller never knows they are being funny. The joke is in the fact, not in the wording; no puns, no "literally", no winks.
 - **Exact things**: 47 refrigerators, eleven years, a left shoe, the blue bucket. Never "many", "strange", "some kind of", "everything changed".
 - Names for people: ordinary ones, from anywhere, all different. Jobs for people: ferry clerk, wig maker, the man who paints the lines.
+- **Join the steps.** Every line follows from the one before: because, so, but, until, which is why. A listener hears it once, at speed, and cannot go back. Say who "he" is,
+  say why it matters, say what the thing does. Two clear lines beat one clever one. An aside that needs a second to work out is a hole.
 - Say the thing itself. If a stranger would ask "wait, what?" and not get the answer in the next line, rewrite it.
 - Vary how lines begin. A long one, then a very short one. A three-word line is the strongest thing you have; use three of them.
 - Other people speak out loud three to six times, in eight words or fewer, only when it is the best line in the scene. The rest is told.

@@ -28,17 +28,18 @@ Do not write the story yet. Think of five places with one impossible rule each. 
 the example. Skip the first two that come to mind; everybody had those (no memories being sold, no stolen time, no colours or emotions that are forbidden, no clones,
 no masks). A good one makes you ask "but then how do they..." and you want to know. For each one, under 25 words a field:
 - "rule": the first line of the film, said by somebody who lives there. Under 14 words, main clause first, every word a child knows.
-- "cost": what happens if you break it, as a picture.
+- "cost": what happens if you break it, as a picture: large, physical, dangerous, and it can reach everybody.
 - "life": five practical, absurd things that follow from it, each about a different part of life (school, shops, sleep, love, the law, animals, old people).
 - "thing": the huge or odd thing we see in the middle of it, how big it is and what it does.
 - "teller": name, age, small job, how they talk, and the one person or thing they stand to lose.
 - "change": what happens last night that has never happened before.
+- "disaster": the moment it goes wrong for the whole place, because of what the teller did, as a picture with a hundred people in it.
 - "truth": what the rule is really for. A stranger could have guessed it from two of the things in "life". Name the two.
 - "choice": what the teller does about it, and what it costs them.
 - "last": the last line, an early joke or the first line turned round.
 - "under": the true thing about real people it is about, in five words. It is never said in the film.
 - "retell": how a twelve-year-old tells it to a friend, under 20 words.
-Then choose with a cold eye: the one with the clearest rule, the best pictures and a truth that hurts a little. Return JSON: {{"ideas": [...], "best": <0 to 4>, "why": "..."}}"""
+Then choose with a cold eye: the one with the clearest rule, the most to lose, the biggest pictures and a truth that hurts a little. If a bored teenager would not say "wait, WHAT?" at the rule, it is not that one. Return JSON: {{"ideas": [...], "best": <0 to 4>, "why": "..."}}"""
 
 
 def choose(found) -> dict | None:
@@ -181,6 +182,9 @@ def lint(play: dict) -> list[Note]:
     last, early = texts[said[-1]["id"]], " ".join(texts[x["id"]] for x in said[:max(4, len(said) * 2 // 5)])
     if not content(last) & content(early):
         warn(said[-1]["id"], "the last line brings nothing back; end on the first line or an early joke, meaning something else now")
+    joined = sum(bool(re.search(r"\b(?:because|so|but|until|when|if|then|which|after|before|while|except)\b", t, re.I)) for t in texts.values())
+    if joined < len(said) * .3:
+        warn("clarity", f"only {joined} of {len(said)} lines are joined to another by because, so, but, until, when or if; a listener hears a list, not a story")
     if len({x["emotion"] for x in said}) < 7:
         warn("performance", f"only {len({x['emotion'] for x in said})} emotions in {len(said)} lines; the voice should change with every thought, eight or more")
     for a, b, c, d in zip(said, said[1:], said[2:], said[3:]):
