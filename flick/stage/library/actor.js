@@ -2,6 +2,7 @@
 // One rig, one way to act. A body is measured in fractions of its height, then scaled to metres.
 import { THREE, sculpt, paint, put, eye, tube, slab, lerp, clamp, noise, blink, reach, TAU, look } from '../kit.js';
 import { blockActor } from './blocks.js';
+import { toyActor } from './toy.js';
 import { arms, pulse } from './arms.js';
 
 const tint = (c, k) => new THREE.Color(c).multiplyScalar(k).getHex();
@@ -72,6 +73,7 @@ export function feel(a, b = a, u = 1) {
  */
 export function actor(o = {}) {
   const kind = o.kind || 'person';
+  if (look.toy) { const rig = kind === 'person' ? toyActor(o) : blockActor({ ...o, kind }); finish(rig, o); return rig; }
   if (look.blocks) { const rig = blockActor({ ...o, kind }); finish(rig, o); return rig; }
   return kind === 'thing' ? thing(o) : body(o, kind);
 }

@@ -47,7 +47,7 @@ export function blink(t, seed = 0, every = 3.4) {
 }
 
 // ---------------------------------------------------------------- materials
-export const look = { cel: false, blocks: false };
+export const look = { cel: false, blocks: false, toy: false };
 let steps;
 function celRamp() {
   if (!steps) { steps = new THREE.DataTexture(new Uint8Array([70, 150, 255]), 3, 1, THREE.RedFormat); steps.minFilter = steps.magFilter = THREE.NearestFilter; steps.needsUpdate = true; }

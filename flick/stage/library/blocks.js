@@ -20,7 +20,7 @@ const PLANS = {
 // ---------------------------------------------------------------- building
 
 /** Bones without a skin: every part is a box that hangs on one joint, the way a toy is built. */
-function skeleton(bones) {
+export function skeleton(bones) {
   const root = new THREE.Group(), bone = {};
   for (const [n, [parent, x, y, z]] of Object.entries(bones)) {
     const b = bone[n] = new THREE.Group(), o = parent ? bones[parent].slice(1) : [0, 0, 0];
