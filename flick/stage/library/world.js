@@ -1,6 +1,9 @@
 // Ready-made props, sets and light. Props stand on y = 0, centred, facing +z, in metres.
 import { THREE, paint, put, slab, sculpt, texture, dust, shaft, random, noise, lerp, clamp, TAU, look } from '../kit.js';
 import { tint } from './actor.js';
+import { land, hall } from './land.js';
+import { crowd } from './crowd.js';
+import { model } from './model.js';
 import { voxels, facet, post, spike } from './blocks.js';
 
 // In the block world the same props come out square: posts for cylinders, cubes for balls, and eight sides for what has to roll.
@@ -94,13 +97,15 @@ const PROPS = {
   bars: [1.6, 0x4f9fd8, (g, c, d, o) => { const v = o.values ?? [.3, .5, .75, 1]; g.bars = v.map((h, i) => { const m = put(g, slab(.24, 1, .24, .02), paint(i === v.length - 1 ? d ?? 0xf2703a : c, { rough: .45 }), [(i - (v.length - 1) / 2) * .34, .5, 0]); m.full = h / Math.max(...v) * 1.5; return m; }); g.grow = u => g.bars.forEach((m, i) => { const q = clamp(u * v.length * .7 - i * .55 + .0), e = q >= 1 ? 1 : 1 - Math.exp(-6 * q) * Math.cos(9 * q); m.scale.y = Math.max(.004, m.full * e); m.position.y = m.scale.y / 2; }); g.grow(1); }],
   arrow: [.7, 0xf2703a, (g, c) => put(g, outlineShape([[-.09, .7], [.09, .7], [.09, .3], [.22, .3], [0, 0], [-.22, .3], [-.09, .3]], .08, .02), paint(c, { rough: .35, emissive: c, glow: .25 }))],
 };
+// Built from what the plan says about them, at the size it says.
+PROPS.crowd = [1.7, 0, (g, c, d, o) => crowd(g, o)]; PROPS.model = [null, 0, (g, c, d, o) => model(g, o.parts || [])];
 export const PROP_NAMES = Object.keys(PROPS);
 
 /** prop({ kind, height?, color?, color2?, text?, seed? }) */
 export function prop(o) {
   const made = PROPS[o.kind]; if (!made) throw new Error(`unknown prop "${o.kind}"; there are: ${PROP_NAMES.join(', ')}`);
   if (look.blocks && o.kind === 'sun') o = { height: 1, ...o }; // a square sun at full size reads as a wall
-  const g = new THREE.Group(), body = new THREE.Group(); g.add(body); made[2](body, o.color ?? made[1], o.color2, o); body.scale.setScalar(Math.min((o.height ?? made[0]) / made[0], made[0] < .1 ? 6 : 99)); g.body = body; g.tall = o.height ?? made[0];
+  const g = new THREE.Group(), body = new THREE.Group(); g.add(body); made[2](body, o.color ?? made[1], o.color2, o); if (o.kind === 'crowd') delete o.height; const natural = made[0] ?? Math.max(.01, new THREE.Box3().setFromObject(body).getSize(new THREE.Vector3()).y); body.scale.setScalar(Math.min((o.height ?? natural) / natural, natural < .1 ? 6 : 999)); g.body = body; g.tall = o.height ?? natural;
   if (body.light && o.lit !== false) { const [x, y, z, c, k] = body.light, l = new THREE.PointLight(c, k * (g.tall / made[0]), 9, 1.8); l.position.set(x, y, z); body.add(l); g.lamp = l; l.full = l.intensity; }
   g.box = new THREE.Box3().setFromObject(g); return g;
 }
@@ -175,26 +180,29 @@ export function world(scene, o) {
     stage: () => { put(g, new THREE.PlaneGeometry(14, 9), paint(0xffffff, { rough: .35, map: planks(c.floor ?? 0x8a5a3c, 0x6a4028) }), [0, 0, 1], [-Math.PI / 2, 0, 0]).castShadow = false; const k = new THREE.PlaneGeometry(14, 6, 260, 1), p = k.attributes.position; for (let i = 0; i < p.count; i++) p.setZ(i, Math.sin(p.getX(i) * 9) * .14); k.computeVertexNormals(); put(g, k, paint(c.wall ?? 0xa82a36, { rough: .95 }), [0, 3, -2.6]); W.beam = shaft([0, 6, 1.2], [0, 0, 0], .18, 1.25, 0xfff0d0, .12); g.add(W.beam); const spot = new THREE.SpotLight(0xfff0d8, 60, 12, .26, .5, 1.4); spot.position.set(0, 6, 2.4); spot.castShadow = true; spot.shadow.mapSize.set(1024, 1024); spot.shadow.radius = 5; g.add(spot, spot.target); },
     sea: () => { const s = new THREE.PlaneGeometry(90, 60, 150, 110), m = put(g, s, paint(c.ground ?? 0x2f86ac, { rough: .22, metal: .05 }), [0, -.1, -20], [-Math.PI / 2, 0, 0]); m.castShadow = false; W.wave = (x, z, t) => Math.sin(x * .8 + t * 1.2) * .05 + Math.sin(z * 1.1 - t * .9 + x * .3) * .06; W.sea = t => { const p = s.attributes.position; for (let i = 0; i < p.count; i++) p.setZ(i, W.wave(p.getX(i), -20 - p.getY(i), t)); p.needsUpdate = true; s.computeVertexNormals(); }; if (o.island !== false) { const i = put(g, ball(1, 56), paint(0xffffff, { rough: 1, map: speckle(c.sand ?? 0xefd9a4, .04, 5000, 512, [3, 3]) }), [0, -.82, 0]); i.scale.set(3.4, .84, 2.2); } },
     rooftop: () => { put(g, slab(9, .4, 5, .04), paint(0xffffff, { rough: .95, map: speckle(c.floor ?? 0x8a8690, .05, 5000, 512, [3, 2]) }), [0, -.2, 0]); for (const [x, z, a, b] of [[0, -2.4, 9, .2], [-4.4, 0, .2, 5], [4.4, 0, .2, 5]]) put(g, slab(a, .5, b, .03), paint(c.wall ?? 0xa87a6a, { rough: .95 }), [x, .25, z]); const tones = [0x3d4a70, 0x4a4470, 0x35507a]; for (let i = 0; i < 16; i++) { const p = prop({ kind: 'building', color: tones[i % 3], seed: i + 20 }); p.position.set((i - 7.5) * 2.3 + r(), -7 + r() * 4, -9 - r() * 8); g.add(p); } },
+    land: () => land(g, o, W), hall: () => hall(g, o, W),
     void: () => { dome.visible = false; const m = ground(c.ground ?? 0x12131f, 30, .5); },
   }[o.kind] || (() => { throw new Error(`unknown set "${o.kind}"`); }))();
 
+  if (W.vast) { W.dome = dome; dome.scale.setScalar(o.kind === 'hall' ? 4 : 17); dome.material.fog = false; if (o.kind === 'land') W.fog = new THREE.Fog(0xffffff, 60, 520); }
   const key = new THREE.DirectionalLight(0xffffff, 1); key.castShadow = true; key.shadow.mapSize.set(2048, 2048); const reachOut = o.kind === 'room' ? 4 : 6; Object.assign(key.shadow.camera, { left: -reachOut, right: reachOut, top: reachOut, bottom: -reachOut, near: .5, far: 30 }); key.shadow.bias = -.0006; key.shadow.normalBias = .025; key.shadow.radius = look.blocks ? 2 : 5;
   const rim = new THREE.DirectionalLight(0xffffff, 1); rim.position.set(3.5, 4.5, -5); const fill = new THREE.HemisphereLight(0xffffff, 0x888888, 1); g.add(key, key.target, rim, fill);
   const motes = o.kind === 'room' || o.kind === 'stage' || o.dust ? dust(120, [0, 1.4, .4, 4, 2.6, 3], { size: .012, color: 0xffe9c8 }) : null; if (motes) g.add(motes);
   const mix3 = (a, b, u) => new THREE.Color(a).lerp(new THREE.Color(b), u);
   /** Light the set. u blends from one time of day to another. Returns the grade. */
-  W.light = (name, from = name, u = 1, aim = [0, 0, 0]) => {
+  W.light = (name, from = name, u = 1, aim = [0, 0, 0], reach = 0) => {
     const b = LIGHT[name], a = LIGHT[from]; if (!b || !a) throw new Error(`unknown light "${b ? from : name}"; there are: ${Object.keys(LIGHT).join(', ')}`);
-    key.color.copy(mix3(a.key[0], b.key[0], u)); key.intensity = lerp(a.key[1], b.key[1], u); key.target.position.set(...aim); key.position.set(...a.key[2].map((x, i) => lerp(x, b.key[2][i], u) * 1.5 + aim[i]));
-    fill.color.copy(mix3(a.sky[0], b.sky[0], u)); fill.groundColor.copy(mix3(a.sky[1], b.sky[1], u)); fill.intensity = lerp(a.sky[2], b.sky[2], u) * (look.toy ? 1.45 : look.blocks ? 1.3 : 1); if (look.blocks || look.toy) for (const l of [key, fill]) l.color.lerp(WHITE, .45); rim.color.copy(mix3(a.rim[0], b.rim[0], u)); rim.intensity = lerp(a.rim[1], b.rim[1], u);
-    const air = x => x.air ?? (W.tone ? ['#' + new THREE.Color(W.tone).getHexString(), '#' + new THREE.Color(W.tone).getHexString()] : ['#dfeaf2', '#f6f1ea']); U.top.value.copy(mix3(air(a)[0], air(b)[0], u)); U.low.value.copy(mix3(air(a)[1], air(b)[1], u)); if (o.kind === 'space') { U.top.value.set(0x03040c); U.low.value.set(0x0c1030); }
+    key.color.copy(mix3(a.key[0], b.key[0], u)); key.intensity = lerp(a.key[1], b.key[1], u); key.target.position.set(...aim); const cam = key.shadow.camera, far = Math.max(reachOut, reach), away = Math.max(1.5, far / 5); if (cam.right !== far) { Object.assign(cam, { left: -far, right: far, top: far, bottom: -far, far: 30 + far * 5 }); cam.updateProjectionMatrix(); key.shadow.normalBias = .025 * Math.max(1, far / 9); } key.position.set(...a.key[2].map((x, i) => lerp(x, b.key[2][i], u) * away + aim[i]));
+    fill.color.copy(mix3(a.sky[0], b.sky[0], u)); fill.groundColor.copy(mix3(a.sky[1], b.sky[1], u)); fill.intensity = lerp(a.sky[2], b.sky[2], u) * (look.toy ? 1.45 : look.blocks ? 1.3 : 1); if (look.blocks || look.toy) for (const l of [key, fill]) l.color.lerp(WHITE, look.toy && ['night', 'neon', 'spooky'].includes(name) ? .10 : .45); rim.color.copy(mix3(a.rim[0], b.rim[0], u)); rim.intensity = lerp(a.rim[1], b.rim[1], u);
+    const air = x => x.air ?? (W.tone ? ['#' + new THREE.Color(W.tone).getHexString(), '#' + new THREE.Color(W.tone).getHexString()] : ['#dfeaf2', '#f6f1ea']); if (look.toy) for (const l of [a, b]) if (l === LIGHT.day) l.air = ['#3d9df0', '#c4e9ff']; U.top.value.copy(mix3(air(a)[0], air(b)[0], u)); U.low.value.copy(mix3(air(a)[1], air(b)[1], u)); if (o.kind === 'space') { U.top.value.set(0x03040c); U.low.value.set(0x0c1030); }
     const dark = n => ['night', 'spooky', 'neon', 'cozy'].includes(n) ? 1 : n === 'dusk' ? .35 : 0; U.stars.value = W.stars ? 1 : lerp(dark(from), dark(name), u);
-    for (const id in W.props) if (W.props[id].lamp) W.props[id].lamp.intensity = W.props[id].lamp.full * lerp(.15, 1, Math.max(lerp(dark(from), dark(name), u), 0)); g.traverse(m => { if (m.isPointLight && !Object.values(W.props).some(p => p.lamp === m)) m.intensity = 9 * lerp(dark(from), dark(name), u); });
-    const out = { contrast: 1.06, bloom: .5, sat: 1.05, vignette: .35, lift: [0, 0, 0], exposure: 1 }; for (const k in out) { const p = a.grade[k] ?? out[k], q = b.grade[k] ?? out[k]; out[k] = Array.isArray(p) ? p.map((x, i) => lerp(x, q[i], u)) : lerp(p, q, u); } if (look.blocks) out.exposure *= 1.14; if (look.toy) { out.exposure *= 1.22; out.vignette *= .45; out.sat *= 1.06; } return out;
+    for (const id in W.props) if (W.props[id].lamp) W.props[id].lamp.intensity = W.props[id].lamp.full * lerp(.15, 1, Math.max(lerp(dark(from), dark(name), u), 0)); g.traverse(m => { if (m.isPointLight && !Object.values(W.props).some(p => p.lamp === m)) if (!m.always) m.intensity = 9 * lerp(dark(from), dark(name), u); });
+    const night = lerp(dark(from), dark(name), u); if (W.lit && !W.inside) { W.lit.emissiveIntensity = .02 + 1.9 * night; W.lit.color.set(night > .5 ? 0xffd48a : 0x9fd0ee); } if (W.moon) W.moon.visible = night > .5; if (W.cloudy) { W.cloudy.color.copy(mix3(0xffffff, U.top.value, night * .72)); W.cloudy.emissiveIntensity = lerp(.22, .05, night); } if (W.fog) W.fog.color.copy(U.low.value);
+    const out = { contrast: 1.06, bloom: .5, sat: 1.05, vignette: .35, lift: [0, 0, 0], exposure: 1 }; for (const k in out) { const p = a.grade[k] ?? out[k], q = b.grade[k] ?? out[k]; out[k] = Array.isArray(p) ? p.map((x, i) => lerp(x, q[i], u)) : lerp(p, q, u); } if (look.blocks) out.exposure *= 1.14; if (look.toy) { out.exposure *= W.inside ? 1.0 : 1.22; out.vignette *= .45; out.sat *= 1.06; } return out;
   };
-  W.tick = t => { motes?.drift(t); W.sea?.(t); if (W.globe) W.globe.rotation.y = t * .05; W.clouds?.forEach((p, i) => { p.position.x = p.home + t * .06 * (1 + i * .3); }); for (const id in W.props) { const p = W.props[id].body; p?.tick?.(t); if (p?.flame && W.props[id].lamp) { p.flame.scale.x = 1 + .12 * noise(t * 9, 3); p.flame.scale.y = 1.8 + .3 * noise(t * 7, 4); } } };
-  W.show = v => { g.visible = v; };
-  for (const p of o.props || []) { const m = p.build ? p.build(p) : prop(p); W.props[p.id ?? `${p.kind}-${Object.keys(W.props).length}`] = m; const at = p.at || [0, 0]; m.position.set(at[0], at.length > 2 ? at[1] : p.y ?? 0, at.at(-1)); m.rotation.y = (p.turn ?? 0) * Math.PI / 180; m.home = { pos: m.position.clone(), turn: m.rotation.y, size: 1 }; m.updateMatrixWorld(true); m.box = new THREE.Box3().setFromObject(m); m.flat = ['rug', 'crumb', 'letter'].includes(p.kind); m.kind = p.kind; g.add(m); }
+  W.tick = t => { motes?.drift(t); W.sea?.(t); W.flow?.(t); W.puffs?.forEach((p, i) => { p.position.x = p.home + t * (.7 + (i % 3) * .3); }); if (W.globe) W.globe.rotation.y = t * .05; W.clouds?.forEach((p, i) => { p.position.x = p.home + t * .06 * (1 + i * .3); }); for (const id in W.props) { const p = W.props[id].body; p?.tick?.(t); if (p?.flame && W.props[id].lamp) { p.flame.scale.x = 1 + .12 * noise(t * 9, 3); p.flame.scale.y = 1.8 + .3 * noise(t * 7, 4); } } };
+  W.show = v => { g.visible = v; if (v) scene.fog = W.fog || null; };
+  for (const p of o.props || []) { const m = p.build ? p.build(p) : prop(p); W.props[p.id ?? `${p.kind}-${Object.keys(W.props).length}`] = m; const at = p.at || [0, 0]; m.position.set(at[0], at.length > 2 ? at[1] : p.y ?? 0, at.at(-1)); m.rotation.y = (p.turn ?? 0) * Math.PI / 180; m.home = { pos: m.position.clone(), turn: m.rotation.y, size: 1 }; m.updateMatrixWorld(true); m.box = new THREE.Box3().setFromObject(m); if (p.kind === 'crowd') m.box.set(new THREE.Vector3(m.position.x - m.body.space[0], 0, m.position.z - m.body.space[1]), new THREE.Vector3(m.position.x + m.body.space[0], 1.7, m.position.z + m.body.space[1])); m.flat = p.flat ?? ['rug', 'crumb', 'letter', 'crowd'].includes(p.kind); m.kind = p.kind; g.add(m); }
   return W;
 }
-export const SETS = ['room', 'street', 'town', 'nature', 'space', 'studio', 'stage', 'sea', 'rooftop', 'void'];
+export const SETS = ['room', 'street', 'town', 'nature', 'space', 'studio', 'stage', 'sea', 'rooftop', 'void', 'land', 'hall'];

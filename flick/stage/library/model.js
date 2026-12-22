@@ -1,0 +1,56 @@
+// Anything a story needs and no library has: a giant lever, a clock tower, a machine that eats houses.
+// The plan lists its parts; the parts that have names can be moved, turned and hidden by the cues of a shot.
+import { THREE, paint, texture, slab, TAU, lerp } from '../kit.js';
+import { surface, unitOf, metres } from './land.js';
+
+const RAD = Math.PI / 180, three = (x, d = 0) => Array.isArray(x) ? x : x === undefined ? [d, d, d] : [x, x, x];
+const outline = (pts, depth, holes = []) => { const s = new THREE.Shape(pts.map(p => new THREE.Vector2(...p))); s.holes.push(...holes); return new THREE.ExtrudeGeometry(s, { depth, bevelEnabled: false, curveSegments: 24 }).translate(0, 0, -depth / 2); };
+/** Every shape fills the box of its size, standing on its own middle. */
+const SHAPE = {
+  box: ([w, h, d]) => slab(w, h, d, Math.min(w, h, d) * .06, 2), cylinder: ([w, h, d]) => new THREE.CylinderGeometry(.5, .5, 1, 40).scale(w, h, d), cone: ([w, h, d]) => new THREE.ConeGeometry(.5, 1, 40).scale(w, h, d), pyramid: ([w, h, d]) => new THREE.ConeGeometry(Math.SQRT1_2, 1, 4, 1).rotateY(Math.PI / 4).toNonIndexed().scale(w, h, d), ball: ([w, h, d]) => new THREE.SphereGeometry(.5, 40, 26).scale(w, h, d), dome: ([w, h, d]) => new THREE.SphereGeometry(.5, 40, 16, 0, TAU, 0, Math.PI / 2).translate(0, -.25, 0).scale(w, h * 2, d),
+  ring: ([w, h, d]) => new THREE.TorusGeometry(.5 - d / w / 2, d / w / 2, 14, 56).scale(w, h, w), arch: ([w, h, d]) => { const hole = new THREE.Path(); hole.moveTo(-w * .32, -h / 2); hole.lineTo(-w * .32, h * .06); hole.absarc(0, h * .06, w * .32, Math.PI, 0, true); hole.lineTo(w * .32, -h / 2); return outline([[-w / 2, -h / 2], [w / 2, -h / 2], [w / 2, h / 2], [-w / 2, h / 2]], d, [hole]); },
+  wedge: ([w, h, d]) => outline([[-d / 2, -h / 2], [d / 2, -h / 2], [-d / 2, h / 2]], w).rotateY(-Math.PI / 2), roof: ([w, h, d]) => outline([[-w / 2, -h / 2], [w / 2, -h / 2], [0, h / 2]], d), stairs: ([w, h, d]) => { const n = Math.max(3, Math.round(h / .3)), p = [[d / 2, -h / 2]]; for (let i = 0; i < n; i++) p.push([d / 2 - i * d / n, -h / 2 + (i + 1) * h / n], [d / 2 - (i + 1) * d / n, -h / 2 + (i + 1) * h / n]); p.push([-d / 2, -h / 2]); return outline(p, w).rotateY(-Math.PI / 2); },
+  gear: ([w, h, d]) => { const n = Math.max(8, Math.min(24, Math.round(w * 6))), p = []; for (let i = 0; i < n; i++) for (const [a, q] of [[-.30, .41], [-.18, .5], [.18, .5], [.30, .41]]) p.push([Math.cos((i + a) / n * TAU) * q, Math.sin((i + a) / n * TAU) * q]); const hole = new THREE.Path(); hole.absarc(0, 0, .12, 0, TAU, true); return outline(p, 1, [hole]).scale(w, h, d); },
+  star: ([w, h, d]) => outline(Array.from({ length: 10 }, (_, i) => { const a = i / 10 * TAU + Math.PI / 2, q = i % 2 ? .22 : .52; return [Math.cos(a) * q, Math.sin(a) * q]; }), 1).scale(w, h, d), panel: ([w, h]) => new THREE.PlaneGeometry(w, h),
+  hollow: ([w, h, d]) => new THREE.CylinderGeometry(.5, .5, 1, 44, 1, true).scale(w, h, d),
+};
+const MADE = { plain: { rough: .7 }, shiny: { rough: .22 }, metal: { rough: .34, metal: .75 }, gold: { rough: .25, metal: .85, color: 0xffc93c }, glass: { rough: .08, opacity: .38 }, glow: { glow: 1.6 }, cloth: { rough: 1 } }, LAID = ['wood', 'brick', 'stone', 'tiles', 'cobble', 'shingle', 'soft', 'panel', 'plaster'];
+export const SHAPES = [...Object.keys(SHAPE), 'ladder', 'lattice', 'group'], MATERIALS = [...Object.keys(MADE), ...LAID];
+
+function dress(p) {
+  const kind = p.material ?? 'plain', color = p.color ?? MADE[kind]?.color ?? 0xc9ccd4; if (!MATERIALS.includes(kind)) throw new Error(`unknown material "${kind}"; there are: ${MATERIALS.join(', ')}`);
+  const m = LAID.includes(kind) ? paint(color, { rough: .9, map: surface(kind) }) : paint(color, { ...MADE[kind], ...(kind === 'glow' ? { emissive: color } : {}) }); if (['panel', 'hollow'].includes(p.shape)) m.side = THREE.DoubleSide; return m;
+}
+/** Words painted on the front of a part, as large as they fit. */
+function writing(p, [w, h, d]) {
+  const W = 1024, H = Math.max(64, Math.min(1024, Math.round(W * h / w))), map = texture(W, H, x => { const rows = String(p.text).split('|'); let s = H / rows.length * .72; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillStyle = '#' + new THREE.Color(p.ink ?? 0x2a211c).getHexString(); do x.font = `800 ${s}px "Baloo 2", sans-serif`; while (rows.some(q => x.measureText(q).width > W * .9) && --s > 12); rows.forEach((q, i) => x.fillText(q, W / 2, H * (i + .5) / rows.length + s * .06)); });
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(w * .98, h * .98), paint(0xffffff, { map, rough: .8, ...(p.material === 'glow' ? { emissive: 0xffffff, glow: .0 } : {}) })); m.material.transparent = true; m.material.depthWrite = false; m.position.z = d / 2 + .006 + Math.max(w, h) * .001; return m;
+}
+function piece(p) {
+  const size = three(p.size, 1), g = new THREE.Group(), add = (geo, m, at = [0, 0, 0]) => { const q = new THREE.Mesh(LAID.includes(p.material) ? metres(geo, unitOf(p.material)) : geo, m); q.position.set(...at); q.castShadow = p.material !== 'glow' && p.material !== 'glass'; q.receiveShadow = true; g.add(q); return q; };
+  if (p.shape === 'group') return g; const m = dress(p), [w, h, d] = size;
+  if (p.shape === 'ladder') { for (const s of [-1, 1]) add(slab(w * .12, h, d, .01, 2), m, [s * w * .44, 0, 0]); for (let y = .15; y < h; y += .34) add(slab(w * .8, .06, d * .7, .01, 2), m, [0, y - h / 2, 0]); }
+  else if (p.shape === 'lattice') { const q = Math.min(w, d) * .10; for (const x of [-1, 1]) for (const z of [-1, 1]) add(slab(q, h, q, .01, 2), m, [x * (w - q) / 2, 0, z * (d - q) / 2]); const n = Math.max(1, Math.round(h / w)); for (let i = 0; i < n; i++) for (const z of [-1, 1]) for (const s of [-1, 1]) { const b = add(slab(q * .7, Math.hypot(w, h / n), q * .7, .01, 2), m, [0, (i + .5) * h / n - h / 2, z * (d - q) / 2]); b.rotation.z = s * Math.atan2(w, h / n); } }
+  else { const make = SHAPE[p.shape ?? 'box']; if (!make) throw new Error(`unknown shape "${p.shape}"; there are: ${SHAPES.join(', ')}`); add(make(size), m); }
+  if (p.text) g.add(writing(p, size)); return g;
+}
+
+/** model(group, [{ shape, size, at, turn, color, material, text, name, on, repeat, circle, spin, swing }]) */
+export function model(g, parts) {
+  const named = g.parts = {}, moving = [];
+  for (const p of parts) {
+    const holder = new THREE.Group(), home = three(p.at), turn = Array.isArray(p.turn) ? p.turn : [0, p.turn ?? 0, 0], n = p.circle?.count ?? p.repeat?.count ?? 1;
+    if (p.on && !named[p.on]) throw new Error(`a part is on "${p.on}", which has to come before it and have that name`);
+    // `pivot`: where it turns, seen from its own middle; a lever turns at its foot.
+    const pivot = three(p.pivot); holder.position.set(...home.map((x, i) => x + pivot[i])); holder.rotation.set(...turn.map(x => x * RAD));
+    for (let i = 0; i < Math.min(n, 200); i++) { const q = piece(p); q.position.set(...pivot.map(x => -x)); if (p.circle) { const a = i / n * TAU, R = p.circle.radius; q.position.set(Math.sin(a) * R, 0, Math.cos(a) * R); if (p.circle.up) q.position.set(Math.sin(a) * R, Math.cos(a) * R, 0); q.rotation[p.circle.up ? 'z' : 'y'] = p.circle.up ? -a : a; } else if (p.repeat) { const s = three(p.repeat.step); q.position.x += s[0] * i; q.position.y += s[1] * i; q.position.z += s[2] * i; q.rotation.y += (p.repeat.turn ?? 0) * RAD * i; } holder.add(q); }
+    (p.on ? named[p.on] : g).add(holder); holder.rest = { at: holder.position.clone(), turn: holder.rotation.clone() }; if (p.name) named[p.name] = holder; if (p.spin || p.swing) moving.push([holder, three(p.spin), p.swing]);
+  }
+  /** cues: [{ u: 0..1 how far, part: { name: { move, turn, size, show } } }], told in order; each starts where the last one got to. */
+  g.pose = (t, cues) => {
+    const now = {}; for (const c of cues) for (const [name, to] of Object.entries(c.parts || {})) { if (!named[name]) throw new Error(`no part called "${name}"; there are: ${Object.keys(named).join(', ')}`); const s = now[name] ||= { move: [0, 0, 0], turn: [0, 0, 0], size: 1, show: true }; for (const k of ['move', 'turn']) if (to[k]) s[k] = s[k].map((x, i) => lerp(x, (k === 'turn' && !Array.isArray(to[k]) ? [0, to[k], 0] : three(to[k]))[i], c.u)); if (to.size !== undefined) s.size = lerp(s.size, to.size, c.u); if (to.show !== undefined) s.show = to.show; }
+    for (const [name, h] of Object.entries(named)) { const s = now[name]; h.position.copy(h.rest.at); h.rotation.copy(h.rest.turn); h.scale.setScalar(s ? Math.max(.001, s.size) : 1); h.visible = s ? s.show : true; if (s) { h.position.x += s.move[0]; h.position.y += s.move[1]; h.position.z += s.move[2]; h.rotation.x += s.turn[0] * RAD; h.rotation.y += s.turn[1] * RAD; h.rotation.z += s.turn[2] * RAD; } }
+    for (const [h, spin, swing] of moving) { if (!Object.values(named).includes(h)) h.rotation.copy(h.rest.turn); h.rotation.x += spin[0] * RAD * t; h.rotation.y += spin[1] * RAD * t; h.rotation.z += spin[2] * RAD * t; if (swing) h.rotation[swing.axis ?? 'z'] += Math.sin(t * TAU / (swing.every ?? 2)) * (swing.by ?? 20) * RAD; }
+  };
+  g.pose(0, []); return g;
+}

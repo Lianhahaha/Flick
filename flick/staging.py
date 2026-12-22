@@ -51,6 +51,34 @@ def validate(plan: dict, play: dict) -> list[Note]:
         if value is not None and value not in WORDS[kind]:
             err(where, f"'{value}' is not one of the {kind}: {', '.join(WORDS[kind])}")
 
+    def check_model(where, parts):
+        if not items(parts):
+            err(where, "a model needs 'parts'")
+        named = set()
+        for n, part in enumerate(items(parts)):
+            if not isinstance(part, dict):
+                err(where, f"part {n + 1} must be an object")
+                continue
+            word(f"{where} part {n + 1}", "shapes", part.get("shape"))
+            word(f"{where} part {n + 1}", "materials", part.get("material"))
+            if part.get("on") and part["on"] not in named:
+                err(where, f"part {n + 1} is on '{part['on']}', which must be the name of a part before it")
+            if part.get("name"):
+                named.add(part["name"])
+
+    def check_land(where, s):
+        town, trees = s.get("town"), s.get("trees")
+        word(where, "grounds", s.get("ground"))
+        if isinstance(town, dict):
+            word(where, "grounds", town.get("path"))
+            for style in items(town.get("style")):
+                if style != "mixed":
+                    word(where, "houses", style)
+        word(where, "trees", trees.get("kind") if isinstance(trees, dict) else trees or None)
+        for key, ok in (("base", ("endless", "island", "floating")), ("hills", ("hills", "mountains", "dunes", "skyline", "none")), ("water", ("none", "lake", "river", "sea"))):
+            if s.get(key) is not None and s[key] not in ok:
+                err(where, f"{key} '{s[key]}' is not one of: {', '.join(ok)}")
+
     for sid in ids:
         if sid not in plan["shots"]:
             err(sid, "this shot of the screenplay has no staging")
@@ -60,6 +88,11 @@ def validate(plan: dict, play: dict) -> list[Note]:
     for name, s in plan["sets"].items():
         word(f"sets.{name}", "sets", s.get("kind"))
         word(f"sets.{name}", "lights", s.get("light"))
+        if s.get("kind") == "land":
+            check_land(f"sets.{name}", s)
+        if s.get("kind") == "hall":
+            for key in ("wall", "floor"):
+                word(f"sets.{name}", "surfaces", s.get(key))
         seen = set()
         for p in items(s.get("props")):
             if not p.get("build"):
@@ -67,6 +100,12 @@ def validate(plan: dict, play: dict) -> list[Note]:
             if not p.get("id") or p["id"] in seen:
                 err(f"sets.{name}", f"every prop needs its own id ({p.get('id') or p.get('kind')})")
             seen.add(p.get("id"))
+            where = f"sets.{name}.{p.get('id')}"
+            word(where, "doing", p.get("doing"))
+            if p.get("kind") == "crowd":
+                word(where, "moods", p.get("mood"))
+            if p.get("kind") == "model":
+                check_model(where, p.get("parts"))
             if len(items(p.get("at"))) not in (2, 3):
                 err(f"sets.{name}.{p.get('id')}", "'at' is [x, z] or [x, y, z]")
     current = next(iter(plan["sets"]))
@@ -80,6 +119,7 @@ def validate(plan: dict, play: dict) -> list[Note]:
             continue
         props = {p.get("id") for p in items(plan["sets"][current].get("props"))}
         cast = shot.get("actors") or {}
+        made = {p.get("id"): p for p in items(plan["sets"][current].get("props"))}
 
         def target(where, value):
             if value is None or isinstance(value, (list, int, float)) or value in GAZE:
@@ -122,6 +162,14 @@ def validate(plan: dict, play: dict) -> list[Note]:
                 held = c.get("held")
                 if held and str(held).split(".")[0] not in cast:
                     err(where, f"held by '{held}', who is not in this shot")
+                what = made.get(who) or {}
+                if what.get("kind") == "crowd":
+                    word(where, "doing", c.get("doing"))
+                    word(where, "moods", c.get("mood"))
+                    target(where, c.get("face"))
+                for part in c.get("parts") or {}:
+                    if part not in {q.get("name") for q in items(what.get("parts"))}:
+                        err(where, f"'{who}' has no part named '{part}'")
         for c in items(shot.get("camera")):
             where = f"{sid}.camera"
             check_time(where, c.get("at"))

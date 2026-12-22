@@ -53,6 +53,8 @@ SAYS = ("viewer", "running", "learn", "plain", "turn")  # what a script says abo
 def guide(name: str, look: str | None = None) -> str:
     """A guide, with what is different about this film's look added to it."""
     text = (GUIDES / f"{name}.md").read_text(encoding="utf-8")
+    if name == "blocking":
+        text += "\n" + (GUIDES / "worlds.md").read_text(encoding="utf-8")
     if look in ("blocks3d", "toy3d"):
         text += "\n" + (GUIDES / f"{look[:-2]}.md").read_text(encoding="utf-8")
     for key, words in staging.WORDS.items():

@@ -156,3 +156,21 @@ def test_a_narrated_line_is_heard_but_not_mouthed(play):
     told = {**play, "shots": [{**first, "beats": [{"line": {"id": "v0", "speaker": who, "text": "I live above the bakery.", "over": True}}] + first["beats"]}] + play["shots"][1:]}
     line = next(x for x in compile_timeline(told)["lines"] if x["id"] == "v0")
     assert line["over"] and line["speaker"] != who and line["voice"] == who
+
+
+def test_a_big_world_is_checked_before_it_is_built():
+    from flick import staging
+    play = {"characters": {"kai": {"name": "Kai", "role": "a boy"}}, "shots": [{"id": "a", "beats": [{"mark": "pulls", "hold": 1}]}]}
+    world = {"kind": "land", "ground": "grass", "town": {"style": "brick"}, "trees": {"kind": "pine"}, "props": [
+        {"id": "folk", "kind": "crowd", "at": [0, -6], "doing": "stand"},
+        {"id": "lever", "kind": "model", "at": [0, -60], "parts": [{"name": "arm", "shape": "cylinder", "size": [1, 9, 1]}, {"on": "arm", "shape": "ball", "size": 2, "at": [0, 5, 0]}]}]}
+    shot = {"set": "town", "actors": {"kai": {"pos": [0, 0]}}, "props": {"folk": {"doing": "cheer", "mood": "joy", "face": "kai"}, "lever": {"at": "pulls", "parts": {"arm": {"turn": [0, 0, 40]}}}}, "camera": {"on": [0, 5, -20], "size": "aerial"}}
+    plan = {"cast": {"kai": {"kind": "person"}}, "sets": {"town": world}, "shots": {"a": shot}}
+    assert staging.validate(plan, play) == []
+    shot["props"]["folk"]["doing"] = "moonwalk"
+    shot["props"]["lever"]["parts"] = {"leg": {"turn": 40}}
+    world["town"]["style"] = "cheese"
+    world["props"][1]["parts"][1]["on"] = "leg"
+    said = " ".join(n.message for n in staging.validate(plan, play))
+    for word in ("moonwalk", "no part named 'leg'", "cheese", "is on 'leg'"):
+        assert word in said

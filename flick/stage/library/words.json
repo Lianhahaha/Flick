@@ -9,7 +9,9 @@
   "stage",
   "sea",
   "rooftop",
-  "void"
+  "void",
+  "land",
+  "hall"
  ],
  "lights": [
   "day",
@@ -82,7 +84,9 @@
   "moon",
   "cloud",
   "bars",
-  "arrow"
+  "arrow",
+  "crowd",
+  "model"
  ],
  "gestures": [
   "wave",
@@ -194,13 +198,15 @@
   "medium",
   "full",
   "wide",
-  "vast"
+  "vast",
+  "aerial"
  ],
  "heights": [
   "worm",
   "low",
   "eye",
   "high",
+  "bird",
   "top"
  ],
  "moves": [
@@ -226,5 +232,98 @@
   "stamp",
   "source",
   "icon"
+ ],
+ "doing": [
+  "stand",
+  "walk",
+  "run",
+  "panic",
+  "cheer",
+  "dance",
+  "wave",
+  "point",
+  "dig",
+  "look_up",
+  "sleep",
+  "sit",
+  "bow"
+ ],
+ "shapes": [
+  "box",
+  "cylinder",
+  "cone",
+  "pyramid",
+  "ball",
+  "dome",
+  "ring",
+  "arch",
+  "wedge",
+  "roof",
+  "stairs",
+  "gear",
+  "star",
+  "panel",
+  "hollow",
+  "ladder",
+  "lattice",
+  "group"
+ ],
+ "materials": [
+  "plain",
+  "shiny",
+  "metal",
+  "gold",
+  "glass",
+  "glow",
+  "cloth",
+  "wood",
+  "brick",
+  "stone",
+  "tiles",
+  "cobble",
+  "shingle",
+  "soft",
+  "panel",
+  "plaster"
+ ],
+ "houses": [
+  "cottage",
+  "brick",
+  "wood",
+  "stone",
+  "adobe",
+  "modern",
+  "tower"
+ ],
+ "trees": [
+  "tree",
+  "pine",
+  "palm",
+  "cactus",
+  "dead",
+  "mushroom"
+ ],
+ "grounds": [
+  "grass",
+  "sand",
+  "snow",
+  "dirt",
+  "ash",
+  "stone",
+  "cobble",
+  "tiles",
+  "metal",
+  "wood"
+ ],
+ "surfaces": [
+  "plaster",
+  "brick",
+  "stone",
+  "cobble",
+  "tiles",
+  "wood",
+  "shingle",
+  "soft",
+  "panel"
  ]
 }
