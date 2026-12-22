@@ -8,6 +8,10 @@ All notable changes to Flick are documented here. The format follows
 
 ### Added
 
+- 28 voices with casting notes (age, timbre, who they suit); no two speakers may sound alike, and an older install stands in a voice of the same accent and sex
+- By default a film is played in whole scenes by a cast of three to six people, in three or more places with one outside; the linter counts cast, places,
+  exchanges and narration, and the brief can rule any of these out
+- Rooms show a city (or trees) through the window; the director gets a warning when one set stands for two places, or an outdoor scene is shot indoors
 - `python -m flick`: an agent that writes, performs, scores, stages, reviews and renders an original short
 - Screenplay format and story linter; the recorded performance sets every time in the film
 - Emotional voice acting (Chatterbox Turbo and Kokoro, local), several takes per line, checked by transcription and pitch
