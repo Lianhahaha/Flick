@@ -46,7 +46,7 @@ export default function home(main) {
     $('span', style).textContent = `${label('looks', store.state.options.look)}, ${label('paces', store.state.options.pace).toLowerCase()}`; $('span', model).textContent = brain();
   }
   function fresh() {
-    chips(); const all = IDEAS[store.state.options.format] || IDEAS.story;
+    chips(); const all = IDEAS[store.state.options.format] || IDEAS.world;
     redraw(ideas, [store.state.options.format, deal], () => {
       const [one, two, three] = [0, 1, 2].map(i => all[(deal + i) % all.length]).map(t => h('button.idea', { onclick: () => { box.value = t; box.fit(); setDraft(t); note.hidden = true; box.focus(); } }, t));
       return [one, two, h('span', three, h('button.round', { 'aria-label': 'Other ideas', title: 'Other ideas', onclick: () => { deal += 3; fresh(); } }, icon('shuffle', 18)))];

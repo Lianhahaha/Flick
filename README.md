@@ -65,6 +65,11 @@ Measured on a laptop (Ryzen 7 4800H, RTX 3050) with Claude Opus, one run each: a
 **4m 05s**, and a 33-second researched explainer at `balanced` took **8m 20s**. The percentage was off by 3 to 4 points on
 average, and the time left by 12 to 15% of the run, with little or no history to learn from.
 
+- **World stories, by default.** Somebody who lives there tells us, fast and plainly, about a place with one impossible rule: how people live with it, what
+  happened last night, and what the rule is really for. One line, one picture, a cut about every two seconds, captions one word at a time.
+  [How they are told](flick/guides/tale.md). The other nine formats are a `--format` away.
+- **A toy world as big as the story.** Block figures with printed cartoon faces that go from nothing to panic in a frame, whole towns that light up at
+  night, islands, deserts and halls, crowds of a hundred, and landmarks built from parts for one film only. [What the stage can build](flick/guides/worlds.md).
 - **A writers' room, not one draft.** Before a line is written, three ideas are pitched, each with a situation that goes wrong by itself, people who want
   opposite things, true details worth repeating, a game for the viewer, and jokes that are planted to come back. Code checks that nothing is missing.
   Then the script is written, and read aloud to three strangers: an expert, a bored teenager and a comedy writer. [The writing guide](flick/guides/writing.md).
@@ -72,13 +77,13 @@ average, and the time left by 12 to 15% of the run, with little or no history to
   characters who only agree, studies quoted out loud, nothing that comes back. Those lines are written again, whichever model wrote them.
 - **Fun by default, yours if you say so.** Films are playful, knowledgeable and let the viewer join in, unless the brief asks for something else.
   Bring your own script and every word is kept: code puts your lines back exactly, in your order. [How](docs/web.md#your-own-script).
-- **Acted, not read.** Fifteen emotions, each with its own reference performance in the character's voice. Every line is
+- **Acted, not read.** Thirty-five emotions, each with its own reference performance in the character's voice. Every line is
   transcribed and scored for wrong words, flat pitch and croaking, and read again until a take is good. All voices are synthetic.
 - **The performance is the clock.** Picture, lip-sync, captions, music and effects are cut to the recorded voices, so
   nothing drifts when a line changes.
 - **Music that knows the story.** Scored to each shot's mood from one recurring theme. Synthesised, so nothing to license.
 - **Real characters.** Clay-like bodies that deform, fur, wet eyes that act, hands that hold. Depth of field, bloom,
-  motion blur. `--look blocks3d` builds everything from square blocks, with drawn faces; `--look cel2d` gives flat colour and ink lines.
+  motion blur in `--look storybook3d`. `--look blocks3d` builds everything from square blocks, with drawn faces; `--look cel2d` gives flat colour and ink lines.
 - **A stage that is ready.** Actors, sets, props, lights, cameras and motion graphics exist already. The director gives orders to
   them in a short plan that is checked before a frame is drawn. [The blocking guide](flick/guides/blocking.md).
 - **It looks at its own work.** The director sees contact sheets of its film and corrects them. A fresh viewer who has never read the script

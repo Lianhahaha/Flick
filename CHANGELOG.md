@@ -8,6 +8,13 @@ All notable changes to Flick are documented here. The format follows
 
 ### Added
 
+- World stories (`--format world`, now the default): a teller, one impossible rule, one line for each picture, about three words a second without a gap
+- The toy world (`--look toy3d`, now the default): block figures with printed faces, 10 outfits, 6 prints, 12 haircuts and 20 things to wear
+- Big worlds: the sets `land` (towns, islands, floating islands, deserts, snow, rivers, skylines) and `hall`, windows that light up at night, `crowd`s that cheer
+  and panic, and `model`s: landmarks and machines built from parts that move
+- Aerial shots, `across` for how many metres a picture takes in, a camera that never ends up inside a house
+- Captions one word at a time, with a pop, in the toy world
+- The director is told when a picture repeats, nothing moves, nobody has a mood, or no shot shows how large the place is
 - 28 voices with casting notes (age, timbre, who they suit); no two speakers may sound alike, and an older install stands in a voice of the same accent and sex
 - By default a film is played in whole scenes by a cast of three to six people, in three or more places with one outside; the linter counts cast, places,
   exchanges and narration, and the brief can rule any of these out

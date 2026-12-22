@@ -1,5 +1,6 @@
 // Something to start from, one set for each kind of film.
 export const IDEAS = {
+  world: ['A town where the tide comes in through the front door every night', 'A school at the top of a staircase nobody has seen the bottom of', 'A village that has to keep one enormous dog asleep', 'A city where every building walks one step a day', 'An island that sinks whenever somebody tells a lie', 'A town that shares one single shadow'],
   story: ['A lighthouse keeper who is secretly afraid of the dark', 'The last umbrella in the lost property office wants to see rain', 'A snowman writes to the sun, and the sun writes back', 'A goldfish remembers one thing for the first time', 'An old lift in love with the top floor', 'A night guard finds out the statues play cards'],
   explainer: ['Why you can’t tickle yourself', 'Why a paper cut hurts more than a big one', 'What your brain does in the second before you sneeze', 'Why songs get stuck in your head, and how to get them out', 'Why the afternoon feels slower than the evening', 'How a cat always knows it is breakfast time'],
   facts: ['Three animals that cheat death', 'Four things in your kitchen that came from space science', 'Five rules from history that were completely serious', 'Three sounds nobody has ever explained', 'Four plants that are smarter than they look'],
