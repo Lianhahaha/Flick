@@ -129,3 +129,9 @@ def test_dead_dialogue_is_named(said, complaint):
 def test_what_the_brief_ruled_out_is_not_missed():
     from flick.screenplay import lint_talk
     assert lint_talk(spoken_film(*ALIVE, asked_for={"funny": "no jokes", "viewer": "nobody talks to us", "learn": "pure nonsense"})) == []
+
+
+def test_a_thin_scene_is_flagged(play):
+    from flick.screenplay import lint_world
+    shots = [{**s, "place": f"place {i}"} for i, s in enumerate(play["shots"])]
+    assert "play it out" in messages(lint_world({**play, "shots": shots}))

@@ -371,6 +371,20 @@ def lint_world(play: dict) -> list[Note]:
             warn("places", f"{len(places)} places; the story moves through three or more, give every shot a 'place'")
         elif not any(s.get("outside") for s in play["shots"]):
             warn("places", "every place is indoors; take at least one scene outside: a street, a park, a roof, a shore")
+    if "detail" not in waived:
+        scenes: list[list] = []
+        for shot in play["shots"]:
+            place = str(shot.get("place", "")).strip().lower()
+            talk_ = [b["line"] for b in shot["beats"] if "line" in b]
+            if scenes and (not place or place == scenes[-1][0]):
+                scenes[-1][1].extend(talk_)
+            else:
+                scenes.append([place, list(talk_)])
+        for place, talk_ in scenes:
+            if place and 0 < len(talk_) < 4:
+                warn("scene", f"the scene at {place} has {len(talk_)} lines; play it out (four to ten exchanges that turn something) or merge it into another")
+            elif place and len({ln["speaker"] for ln in talk_}) == 1 and len(talk_) > 1:
+                warn("scene", f"at {place} one person talks alone; somebody answers back")
     if "detail" not in waived and len(said) >= 4:
         turns = sum(a[1]["speaker"] != b[1]["speaker"] for a, b in zip(said, said[1:]))
         if turns < .6 * (len(said) - 1):
