@@ -62,3 +62,14 @@ def test_pictures_that_do_not_move_or_repeat_are_noticed():
     told = director.script_for_director(play)
     assert "SEE: Ida stands" in told and "tom says out loud" in told and "a town" in told
     assert "one shot is one line" in director.staging_guide(play)
+
+
+def test_a_plan_of_the_wrong_shape_is_sent_back_and_not_fatal():
+    from flick import staging
+    play = tale.compile_play(a_tale(), {})
+    ropes = {"id": "ropes", "kind": "model", "at": [0, 0], "parts": [{"shape": "rope", "to": [0, 9, 0]}]}
+    plan = {"cast": {"ida": {"kind": "person"}}, "sets": {"town": {"kind": "land", "props": [ropes]}}, "shots": {s["id"]: {"set": "town", "props": {"ropes": {"parts": [{"name": "a"}]}}} for s in play["shots"]}}
+    said = " ".join(map(str, staging.validate(plan, play)))
+    assert "a rope needs" in said and "is an object" in said
+    plan["sets"]["town"]["props"] = [["what"]]
+    assert "wrong shape" in str(staging.validate(plan, play)[0])

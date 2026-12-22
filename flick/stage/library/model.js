@@ -15,7 +15,7 @@ const SHAPE = {
   hollow: ([w, h, d]) => new THREE.CylinderGeometry(.5, .5, 1, 44, 1, true).scale(w, h, d),
 };
 const MADE = { plain: { rough: .7 }, shiny: { rough: .22 }, metal: { rough: .34, metal: .75 }, gold: { rough: .25, metal: .85, color: 0xffc93c }, glass: { rough: .08, opacity: .38 }, glow: { glow: 1.6 }, cloth: { rough: 1 } }, LAID = ['wood', 'brick', 'stone', 'tiles', 'cobble', 'shingle', 'soft', 'panel', 'plaster'];
-export const SHAPES = [...Object.keys(SHAPE), 'ladder', 'lattice', 'group'], MATERIALS = [...Object.keys(MADE), ...LAID];
+export const SHAPES = [...Object.keys(SHAPE), 'ladder', 'lattice', 'rope', 'group'], MATERIALS = [...Object.keys(MADE), ...LAID];
 
 function dress(p) {
   const kind = p.material ?? 'plain', color = p.color ?? MADE[kind]?.color ?? 0xc9ccd4; if (!MATERIALS.includes(kind)) throw new Error(`unknown material "${kind}"; there are: ${MATERIALS.join(', ')}`);
@@ -29,6 +29,12 @@ function writing(p, [w, h, d]) {
 function piece(p) {
   const size = three(p.size, 1), g = new THREE.Group(), add = (geo, m, at = [0, 0, 0]) => { const q = new THREE.Mesh(LAID.includes(p.material) ? metres(geo, unitOf(p.material)) : geo, m); q.position.set(...at); q.castShadow = p.material !== 'glow' && p.material !== 'glass'; q.receiveShadow = true; g.add(q); return q; };
   if (p.shape === 'group') return g; const m = dress(p), [w, h, d] = size;
+  if (p.shape === 'rope') { // from a point to a point, or from a ring of points on the ground to one: `fan`
+    const r = (typeof p.size === 'number' ? p.size : .08) / 2, to = new THREE.Vector3(...three(p.to)), n = Math.min(400, p.fan?.count ?? 1), start = new THREE.Vector3(...three(p.from)), up = new THREE.Vector3(0, 1, 0), all = new THREE.InstancedMesh(new THREE.CylinderGeometry(r, r, 1, 6), m, n * 8), M = new THREE.Matrix4(); all.castShadow = true; all.raycast = () => {}; all.frustumCulled = false;
+    for (let i = 0; i < n; i++) { const a = i / n * TAU, R = (p.fan?.radius ?? 0) * (.6 + .4 * ((i * 7919 % 13) / 12)), A = start.clone().add(new THREE.Vector3(Math.sin(a) * R, 0, Math.cos(a) * R)), away = new THREE.Vector3().subVectors(A, to).setY(0).normalize().multiplyScalar(p.fan?.top ?? 0), Z = to.clone().add(away), at = u => A.clone().lerp(Z, u).setY(lerp(A.y, Z.y, u) - (p.sag ?? 0) * 4 * u * (1 - u));
+      for (let k = 0; k < 8; k++) { const q = at(k / 8), e = at((k + 1) / 8), way = e.clone().sub(q), len = way.length(); M.compose(q.add(e).multiplyScalar(.5), new THREE.Quaternion().setFromUnitVectors(up, way.normalize()), new THREE.Vector3(1, len, 1)); all.setMatrixAt(i * 8 + k, M); } }
+    g.add(all); return g;
+  }
   if (p.shape === 'ladder') { for (const s of [-1, 1]) add(slab(w * .12, h, d, .01, 2), m, [s * w * .44, 0, 0]); for (let y = .15; y < h; y += .34) add(slab(w * .8, .06, d * .7, .01, 2), m, [0, y - h / 2, 0]); }
   else if (p.shape === 'lattice') { const q = Math.min(w, d) * .10; for (const x of [-1, 1]) for (const z of [-1, 1]) add(slab(q, h, q, .01, 2), m, [x * (w - q) / 2, 0, z * (d - q) / 2]); const n = Math.max(1, Math.round(h / w)); for (let i = 0; i < n; i++) for (const z of [-1, 1]) for (const s of [-1, 1]) { const b = add(slab(q * .7, Math.hypot(w, h / n), q * .7, .01, 2), m, [0, (i + .5) * h / n - h / 2, z * (d - q) / 2]); b.rotation.z = s * Math.atan2(w, h / n); } }
   else { const make = SHAPE[p.shape ?? 'box']; if (!make) throw new Error(`unknown shape "${p.shape}"; there are: ${SHAPES.join(', ')}`); add(make(size), m); }

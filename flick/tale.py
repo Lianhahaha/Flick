@@ -159,6 +159,9 @@ def lint(play: dict) -> list[Note]:
         if starts[i] == starts[i + 1] == starts[i + 2]:
             warn(said[i + 2]["id"], f"three lines in a row start with '{starts[i]}'")
             break
+    often = max(set(starts) - {"i", "the", "my"}, key=starts.count, default=None)
+    if often and starts.count(often) > max(4, len(starts) // 10):
+        warn("rhythm", f"{starts.count(often)} lines start with '{often}'; begin some of them with the person or the thing")
     chars = play["characters"]
     teller = next((k for k, c in chars.items() if c.get("narrator")), None)
     name = str(chars.get(teller, {}).get("name") or teller).split()[0].lower()

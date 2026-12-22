@@ -22,6 +22,15 @@ def items(x) -> list:
 
 
 def validate(plan: dict, play: dict) -> list[Note]:
+    try:
+        return check(plan, play)
+    except (TypeError, AttributeError, KeyError, ValueError, IndexError) as e:  # a list where an object belongs, and so on
+        import traceback
+        at = traceback.extract_tb(e.__traceback__)[-1].line
+        return [Note("error", "staging", f"something in the plan has the wrong shape ({e}, while reading {at}); compare every entry with the guide")]
+
+
+def check(plan: dict, play: dict) -> list[Note]:
     """Everything that would stop the film from rendering, in words the director can act on."""
     out: list[Note] = []
 
@@ -61,6 +70,8 @@ def validate(plan: dict, play: dict) -> list[Note]:
                 continue
             word(f"{where} part {n + 1}", "shapes", part.get("shape"))
             word(f"{where} part {n + 1}", "materials", part.get("material"))
+            if part.get("shape") == "rope" and not (isinstance(part.get("to"), list) and (isinstance(part.get("from"), list) or part.get("fan"))):
+                err(where, f"part {n + 1}: a rope needs 'from' and 'to', two points [x, y, z]")
             if part.get("on") and part["on"] not in named:
                 err(where, f"part {n + 1} is on '{part['on']}', which must be the name of a part before it")
             if part.get("name"):
@@ -167,6 +178,9 @@ def validate(plan: dict, play: dict) -> list[Note]:
                     word(where, "doing", c.get("doing"))
                     word(where, "moods", c.get("mood"))
                     target(where, c.get("face"))
+                if c.get("parts") is not None and not isinstance(c["parts"], dict):
+                    err(where, "'parts' in a cue is an object, {\"<part name>\": {\"turn\": [x, y, z], \"move\": [x, y, z]}}")
+                    continue
                 for part in c.get("parts") or {}:
                     if part not in {q.get("name") for q in items(what.get("parts"))}:
                         err(where, f"'{who}' has no part named '{part}'")
