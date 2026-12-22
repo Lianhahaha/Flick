@@ -16,6 +16,7 @@ from __future__ import annotations
 
 import json
 import re
+import shutil
 import threading
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
@@ -328,8 +329,83 @@ def script_for_director(play: dict) -> str:
     return "\n".join(out)
 
 
+def recce_of(plan: dict, play: dict) -> tuple[dict, dict]:
+    """A tiny film that only looks round: the cast in a row, every set from above and from the street, everything that was built, all with their names on."""
+    cast, sets, shots = plan.get("cast") or {}, dict(plan.get("sets") or {}), {}
+    people = list(cast)
+    for i in range(0, len(people), 4):
+        row = people[i:i + 4]
+        shots[f"cast{i // 4 + 1}"] = {"set": "recce studio", "camera": {"on": row, "size": "full", "move": "static"}, "actors": {who: {"pos": [(n - (len(row) - 1) / 2) * 1.25, 0], "face": "front", "mood": "joy"} for n, who in enumerate(row)},
+                                      "graphics": [{"kind": "label", "text": who, "on": who} for who in row]}
+    for n, (name, s) in enumerate(list(sets.items())[:8]):
+        things = [p for p in staging.items(s.get("props")) if isinstance(p, dict) and p.get("id")]
+        names = [{"kind": "label", "text": p["id"], "on": p["id"]} for p in things if p.get("show") is not False][:9]
+        big = s.get("kind") in ("land", "hall")
+        shots[f"set{n + 1}"] = {"set": name, "camera": {"on": "place", "size": "aerial" if big else "wide", "move": "static"}, "actors": {}, "graphics": [{"kind": "title", "text": name, "y": 0.06}, *names]}
+        if big and people:
+            shots[f"set{n + 1}street"] = {"set": name, "camera": {"on": people[0], "size": "wide", "move": "static"}, "actors": {people[0]: {"pos": [0, 0], "mood": "neutral"}}, "graphics": names}
+        for k, p in enumerate([p for p in things if p.get("kind") == "model" and p.get("show") is not False][:4]):
+            shots[f"set{n + 1}model{k + 1}"] = {"set": name, "camera": {"on": p["id"], "size": "medium", "move": "static"}, "actors": {}, "graphics": [{"kind": "label", "text": p["id"], "on": p["id"]}]}
+    if len([x for x in shots if x.startswith("cast")]):
+        sets["recce studio"] = {"kind": "studio", "light": "studio", "colors": {"wall": "#8fd0ff"}}
+    small = {"title": "recce", "logline": "a look round", "look": play.get("look"), "aspect": "9:16", "characters": play["characters"], "shots": [{"id": k, "beats": [{"hold": 1.0}]} for k in shots]}
+    return small, {"cast": cast, "sets": sets, "shots": shots}
+
+
+def build_world(s: Session, film: Path, log=print) -> None:
+    """Characters and places first, looked at before anything is filmed: nobody can frame what they have never seen."""
+    play, folder = play_of(film), film / "build" / "recce"
+    task = f"""{staging_guide(play)}
+
+# The screenplay
+{script_for_director(play)}
+
+# Task one: the cast and the places
+Do not stage the shots yet. Go through the lines and list for yourself every person, place and thing that is said or seen; each of them has to exist. Then build them: everybody who is named or
+seen close, every place as its own set, the huge or odd thing with its moving parts, the props people use, the crowds. Return only the JSON with "cast", "sets" and, if you like, "accent"."""
+    change = answer(s, task)
+    folder.mkdir(parents=True, exist_ok=True)
+    plan: dict = {}
+    for _ in range(4):
+        plan = staging.merge(plan, {k: v for k, v in change.items() if k in ("cast", "sets", "accent")} if isinstance(change, dict) else {})
+        small, look_ = recce_of(plan, play)
+        wrong = "\n".join(str(n) for n in staging.validate(look_, small) if n.level == "error") if plan.get("cast") and plan.get("sets") else "there has to be a cast and at least one set"
+        if not wrong:
+            for name, data in (("screenplay.json", small), ("staging.json", look_)):
+                (folder / name).write_text(json.dumps(data), encoding="utf-8")
+            (folder / "scene.js").write_text(staging.SCENE, encoding="utf-8")
+            try:
+                times = [round(x["start"] + 0.5, 2) for x in timeline.compile_timeline(small)["shots"]]
+                shutil.rmtree(folder / "build", ignore_errors=True)
+                produce.stills(folder, times, "look")
+                break
+            except produce.RenderError as e:
+                wrong = str(e)[-1500:]
+        log("  something in the sets does not stand yet; sending it back")
+        change = answer(s, f"This cannot be built:\n{wrong}\n\nReturn JSON with only the corrected entries of \"cast\" and \"sets\", each one complete.")
+    else:
+        raise RuntimeError(f"the director could not build the sets:\n{wrong}")
+    frames = sorted((folder / "build" / "look").glob("*.jpg"))
+    pages = [produce.sheet(folder, folder / f"page-{i // 12 + 1}.jpg", 4, 360, frames[i:i + 12]) for i in range(0, len(frames), 12)]
+    save_plan(film, plan)
+    log(f"  built {len(plan['cast'])} characters and {len(plan['sets'])} places; the director walks round them")
+    change = answer(s, f"""This is what you built, with the names on: the cast in rows, then every set from above, from the street, and each thing you made. In order: {', '.join(small_ids(small))}.
+
+# Task two: the shots
+Look hard first. What is too small, too far, floating, in the way, pale, or not recognisable to a stranger in one second? Correct those entries under "cast" and "sets" (each one complete). Then stage every
+shot of the screenplay, now that you know where everything stands. Read each SEE, and film that. Return only the JSON: "shots" with an entry for every shot, plus the corrections.""", pages)
+    save_plan(film, change)
+
+
+def small_ids(play: dict) -> list[str]:
+    return [x["id"] for x in play["shots"]]
+
+
 def block(s: Session, film: Path, log=print) -> None:
-    """The first plan for the whole film, in one answer."""
+    """The first plan for the whole film."""
+    if play_of(film).get("format") == tale.NAME:
+        build_world(s, film, log)
+        return settle(s, film, log)
     change = answer(s, f"""{staging_guide(play_of(film))}
 
 # The screenplay

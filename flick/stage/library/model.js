@@ -17,9 +17,11 @@ const SHAPE = {
 const MADE = { plain: { rough: .7 }, shiny: { rough: .22 }, metal: { rough: .34, metal: .75 }, gold: { rough: .25, metal: .85, color: 0xffc93c }, glass: { rough: .08, opacity: .38 }, glow: { glow: 1.6 }, cloth: { rough: 1 } }, LAID = ['wood', 'brick', 'stone', 'tiles', 'cobble', 'shingle', 'soft', 'panel', 'plaster'];
 export const SHAPES = [...Object.keys(SHAPE), 'ladder', 'lattice', 'rope', 'group'], MATERIALS = [...Object.keys(MADE), ...LAID];
 
+/** A small lamp glows; a wall that glows as much would only be white. */
 function dress(p) {
   const kind = p.material ?? 'plain', color = p.color ?? MADE[kind]?.color ?? 0xc9ccd4; if (!MATERIALS.includes(kind)) throw new Error(`unknown material "${kind}"; there are: ${MATERIALS.join(', ')}`);
-  const m = LAID.includes(kind) ? paint(color, { rough: .9, map: surface(kind) }) : paint(color, { ...MADE[kind], ...(kind === 'glow' ? { emissive: color } : {}) }); if (['panel', 'hollow'].includes(p.shape)) m.side = THREE.DoubleSide; return m;
+  const m = LAID.includes(kind) ? paint(color, { rough: .9, map: surface(kind) }) : paint(color, { ...MADE[kind], ...(kind === 'glow' ? { emissive: color, glow: Math.max(...three(p.size, 1)) > 5 ? .42 : 1.6 } : {}) });
+  if (['panel', 'hollow'].includes(p.shape)) m.side = THREE.DoubleSide; return m;
 }
 /** Words painted on the front of a part, as large as they fit. */
 function writing(p, [w, h, d]) {

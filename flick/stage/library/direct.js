@@ -113,10 +113,15 @@ export function direct(extra = {}) {
       const held = (S.props[id] || []).filter(c => c.t <= t && c.held !== undefined).at(-1)?.held; if (!held) return null; const at = palms.get(id); if (at && at.t === t) return at.at;
       const who = String(held).split('.')[0], b = bodyOf(who), p = b && S.actors[who] && place(S.actors[who], t).at; return p ? [p[0], p[1] + b.tall * .5, p[2] + .15] : null;
     }
+    const _part = new THREE.Box3();
     /** The space a subject takes up: centre x, z, feet, top, and where its face is. */
-    function bounds(id, S, t) {
+    function bounds(id, S, t, size = 'full') {
+      if (id === 'place') { const k = S.set.kind, z = k === 'land' ? (plan.sets[S.setName].town === false ? -4 : -14) : k === 'hall' ? -5 : 0; return { x: 0, z, low: 0, top: k === 'land' ? 8 : 3, face: k === 'land' ? 4 : 1.4, R: 2, wide: k === 'land' ? 24 : k === 'hall' ? 5 : 2.8 }; }
       if (Array.isArray(id)) return { x: id[0], z: id.at(-1), low: id.length > 2 ? id[1] - .25 : 0, top: id.length > 2 ? id[1] + .25 : .5, face: id.length > 2 ? id[1] : .3, R: .15, wide: .5 };
       const base = String(id).split('.')[0]; if (actors[base]) { const b = bodyOf(base), p = S.actors[base] ? place(S.actors[base], t) : { at: [0, 0, 0] }, track = S.actors[base], q = track ? track.pose[last(track.pose, t)] : { v: 'stand' }, drop = { sit: b.thing ? b.hip - .05 * actors[base].scale.x - (q.seat ?? b.hip) : b.hip - (q.seat ?? b.hip * .56) - b.torso * .55, crouch: .2 * b.tall, lie: .75 * b.tall }[q.v] || 0; return { x: p.at[0], z: p.at[2], low: p.at[1] + Math.max(0, -drop), top: p.at[1] + b.tall - drop, face: p.at[1] + b.headY - drop, R: b.R, wide: b.wide, actor: base, thing: b.thing }; }
+      const crowd = S.set.props[base]?.body?.front, part = S.set.props[base]?.body?.parts?.[String(id).split('.')[1]];
+      if (crowd && ['face', 'close', 'medium'].includes(size)) { const g = S.set.props[base], q = crowd(), a = g.rotation.y, x = g.position.x + q.x * Math.cos(a) + q.z * Math.sin(a), z = g.position.z - q.x * Math.sin(a) + q.z * Math.cos(a), h = q.tall; return { x, z, low: g.position.y, top: g.position.y + h, face: g.position.y + h * .84, R: .15 * h, wide: .56 * h, actor: 'one of ' + base, person: true }; }
+      if (part) { const b = _part.setFromObject(part), c = new THREE.Vector3(), n = new THREE.Vector3(); b.getCenter(c); b.getSize(n); return { x: c.x, z: c.z, low: b.min.y, top: b.max.y, face: c.y, R: Math.max(n.y, n.x) * .4, wide: n.x, prop: base }; }
       const prop = S.set.props[base], hand = prop && inHand(S, base, t), tall = prop?.tall ?? .2; if (hand) return { x: hand[0], z: hand[2], low: hand[1] - Math.max(.17, tall * .6), top: hand[1] + Math.max(.17, tall * .6), face: hand[1], R: tall * .4, wide: Math.max(tall, .2), prop: base };
       if (!prop) throw new Error(`staging, shot "${S.id}": the camera or an actor looks at "${id}", which is not in this shot or set`);
       const c = new THREE.Vector3(), n = new THREE.Vector3(); prop.box.getCenter(c); prop.box.getSize(n); const move = prop.position.clone().sub(prop.home.pos); return { x: c.x + move.x, z: c.z + move.z, low: prop.box.min.y + move.y, top: prop.box.max.y + move.y, face: c.y + move.y, R: Math.max(n.y, n.x) * .4, wide: n.x, prop: base };
@@ -126,7 +131,7 @@ export function direct(extra = {}) {
     // ---------------------------------------------------------- camera
     const VERT = tallFrame ? { insert: 1.9, face: 2.7, close: 4.0, medium: 1.12, full: 1.75, wide: 2.9, vast: 5.5, aerial: 1 } : { insert: 1.4, face: 1.6, close: 2.5, medium: .74, full: 1.28, wide: 2.1, vast: 4.2, aerial: 1 };
     function shootFrom(c, S, t, bend = c.bend || 0) {
-      const who = list(Array.isArray(c.on) && typeof c.on[0] === 'number' ? [c.on] : c.on ?? Object.keys(S.actors)[0] ?? [[0, .8, 0]]), all = who.map(id => bounds(id, S, t)), one = all.length === 1 ? all[0] : null, size = c.size || (one ? 'medium' : 'full');
+      const who = list(Array.isArray(c.on) && typeof c.on[0] === 'number' ? [c.on] : c.on ?? Object.keys(S.actors)[0] ?? [[0, .8, 0]]), one0 = who.length === 1, size = c.size || (one0 ? 'medium' : 'full'), all = who.map(id => bounds(id, S, t, size)), one = one0 ? all[0] : null;
       if (!(size in VERT)) throw new Error(`staging, shot "${S.id}": camera size "${size}"; there are: ${SIZES.join(', ')}`);
       const x0 = Math.min(...all.map(b => b.x - b.wide / 2)), x1 = Math.max(...all.map(b => b.x + b.wide / 2)), low = Math.min(...all.map(b => b.low)), top = Math.max(...all.map(b => b.top)), H = top - low, z = all.reduce((s, b) => s + b.z, 0) / all.length, tight = ['insert', 'face', 'close'].includes(size), thing = one && (one.thing || one.prop || !one.actor);
       let V = size === 'insert' || thing ? H * ({ insert: VERT.insert, face: 1.5, close: 1.75, medium: 2.3, full: 2.7, wide: 4.2, vast: 8, aerial: 1 }[size]) * (tallFrame ? 1 : .72) : tight ? 2 * (one || all[0]).R * VERT[size] : H * VERT[size];
@@ -134,10 +139,14 @@ export function direct(extra = {}) {
       if (tight && !thing) cy = (one || all[0]).face - V * (tallFrame ? .075 : .02); else if (size === 'medium' && !thing) cy = top - V * (tallFrame ? .30 : .41); else cy = low + H * .5 - V * (tallFrame ? .045 : -.0);
       if (tallFrame && low < .1 && top < .55) cy = low + H * .5 + V * .07;   // something on the floor sits low in a tall frame, with the room above it
       const fov = c.fov ?? (tallFrame ? 40 : 27); let D = V / 2 / Math.tan(fov * RAD / 2), angle = (c.angle ?? (one?.actor && !thing ? 12 : 0)) + bend, up = typeof c.height === 'number' ? c.height : HEIGHTS[c.height ?? (size === 'aerial' ? 'bird' : 'eye')], cx = (x0 + x1) / 2, roll = (c.roll ?? 0) * RAD; if (up === undefined) throw new Error(`staging, shot "${S.id}": camera height "${c.height}"; there are: ${Object.keys(HEIGHTS).join(', ')}`);
+      let lens = fov;
+      if (c.behind) { // somebody small with something huge at their back: low, wide, from the far side
+        const b = bounds(c.behind, S, t), a = one || all[0]; lens = c.fov ?? 58; V = Math.max(V, (a.top - a.low) * 2.5); D = V / 2 / Math.tan(lens * RAD / 2); angle = Math.atan2(a.x - b.x, a.z - b.z) / RAD + (c.angle ?? 0) * .5 + bend; up = typeof c.height === 'number' ? c.height : HEIGHTS[c.height ?? 'low']; cy = a.low + V * .30 + Math.min(V * .10, b.top * .02);
+      }
       const u = clamp((t - c.t) / Math.max(.2, c.end - c.t)), p = ease.soft(u), k = c.amount ?? 1; if (c.move && !MOVES.includes(c.move)) throw new Error(`staging, shot "${S.id}": camera move "${c.move}"; there are: ${MOVES.join(', ')}`);
       if (c.move === 'push') D *= 1 - .20 * k * p; if (c.move === 'pull') D *= .78 + .30 * k * p; if (c.move === 'orbit') angle += (p - .5) * 26 * k; if (c.move === 'drift') cx += (u - .5) * V * .12 * k; if (c.move === 'rise') up += 16 * k * p; if (c.move === 'crash') D *= lerp(1 + .9 * k, 1, ease.snap(clamp((t - c.t) / .45))); if (c.move === 'whip') angle += (1 - ease.snap(clamp((t - c.t) / .35))) * 70 * k;
       const a = angle * RAD, e = up * RAD, at = [cx + (c.offset?.[0] ?? 0), cy + (c.offset?.[1] ?? 0), z], from = [at[0] + Math.sin(a) * Math.cos(e) * D, Math.max(.07, at[1] + Math.sin(e) * D), at[2] + Math.cos(a) * Math.cos(e) * D];
-      return { at, from, fov, roll, D, focus: [one ? one.x : cx, one ? one.face : cy, (one || all[0]).z + (one && one.actor ? one.R * .7 : 0)], aperture: c.blur ?? (across && across > 9 ? 0 : null) ?? ({ insert: 12, face: 15, close: 12, medium: 8, full: 5, wide: 2.5, vast: 0, aerial: 0 }[size]) * (tallFrame ? 1 : .8), all, size, V };
+      return { at, from, fov: lens, roll, D, focus: [one ? one.x : cx, one ? one.face : cy, (one || all[0]).z + (one && one.actor ? one.R * .7 : 0)], aperture: c.blur ?? (across && across > 9 ? 0 : null) ?? ({ insert: 12, face: 15, close: 12, medium: 8, full: 5, wide: 2.5, vast: 0, aerial: 0 }[size]) * (tallFrame ? 1 : .8), all, size, V };
     }
     function camAt(S, t) {
       const i = last(S.camera, t), c = S.camera[i], now = shootFrom(c, S, t); if (!i || !c.glide) return { now, c };
@@ -197,7 +206,7 @@ export function direct(extra = {}) {
       }
       const { now: cam, c } = camAt(S, t); if (S.set.solids?.length && cam.D < 26) { const k = room(S.set.solids, cam.at, cam.from); if (k < 1) cam.from = cam.from.map((x, i) => lerp(cam.at[i], x, k)); } for (const id of c.aside || []) S.set.props[id].visible = false;
       const h = handheld(t, (c.move === 'static' ? .3 : 1) * .0045 * cam.D), shake = c.shake ? c.shake * .02 * cam.D * Math.exp(-Math.max(0, t - c.t) * 1.4) : 0;
-      camera.up.set(Math.sin(cam.roll), Math.cos(cam.roll), 0); camera.position.set(cam.from[0] + h[0] + noise(t * 17, 1) * shake, cam.from[1] + h[1] + noise(t * 19, 2) * shake, cam.from[2] + h[2]); camera.lookAt(...cam.at); camera.fov = cam.fov; camera.near = Math.max(.02, cam.D * .04); camera.far = S.set.vast ? 1100 : 60; camera.updateProjectionMatrix(); S.set.dome?.position.copy(camera.position); makeRoom(S, cam, t);
+      camera.up.set(Math.sin(cam.roll), Math.cos(cam.roll), 0); camera.position.set(cam.from[0] + h[0] + noise(t * 17, 1) * shake, cam.from[1] + h[1] + noise(t * 19, 2) * shake, cam.from[2] + h[2]); camera.lookAt(...cam.at); camera.fov = cam.fov; camera.near = Math.max(.02, cam.D * .04); camera.far = S.set.vast ? 1100 : 110; camera.updateProjectionMatrix(); S.set.dome?.position.copy(camera.position); makeRoom(S, cam, t);
       for (const [id, k] of Object.entries(S.actors)) {
         const a = actors[id], p = place(k, t), sh = k.show.filter(x => x.t <= t).at(-1); if (sh) a.visible = sh.v; if (!a.visible) continue; const me = [p.at[0], p.at[1] + a.plan.headY * a.scale.x, p.at[2]];
         const fi = last(k.face, t), f1 = aim(k.face[fi].v, p.at, cam, S, t), f0 = fi ? aim(k.face[fi - 1].v, p.at, cam, S, t) : f1; let facing = f0 + near(f0, f1) * ease.soft(clamp((t - k.face[fi].t) / .45)); if (p.dir !== null) facing += near(facing, p.dir) * p.turn; if (c.cheat === id) { const to = Math.atan2(cam.from[0] - p.at[0], cam.from[2] - p.at[2]), d = near(to, facing); facing = to + Math.sign(d || 1) * Math.min(Math.abs(d), 35 * RAD); }
@@ -240,15 +249,23 @@ export function direct(extra = {}) {
       for (const [id, g] of Object.entries(current.set.props)) if (g.visible && g.box && !g.flat && !g.held && 'prop:' + id !== owner && box.copy(g.box).translate(dir.copy(g.position).sub(g.home.pos)).containsPoint(camera.position)) return 'prop:' + id;
       if (current.set.solids?.length && through(current.set.solids, camera.position, target)) return 'the town';
       ray.set(camera.position, dir.copy(target).sub(camera.position).normalize()); ray.far = camera.position.distanceTo(target) * .97; ray.camera = camera; const hit = ray.intersectObjects(scene.children, true).find(h => { let shown = true; h.object.traverseAncestors(a => { shown &&= a.visible; }); return shown && h.object.visible && h.object.owner !== owner && !h.object.isPoints && !(h.object.material?.transparent) && h.object.material?.side !== THREE.BackSide; }); return hit ? hit.object.owner || 'the set' : null; }
-    const solved = new Set();
+    const solved = new Set(), view = new THREE.Frustum(), eyeM = new THREE.Matrix4();
+    /** Is anything that was put here in the picture? Houses count when the picture is of the place. */
+    function anything(S, wide) {
+      view.setFromProjectionMatrix(eyeM.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse)); if (Object.keys(S.actors).some(id => actors[id].visible && view.containsPoint(actors[id].point('head')))) return true;
+      const cued = Object.keys(S.props); return Object.entries(S.set.props).some(([id, g]) => g.visible && !(g.flat && g.kind !== 'crowd') && (wide || cued.includes(id)) && view.intersectsBox(box.copy(g.box).translate(dir.copy(g.position).sub(g.home.pos)))) || (wide && !!S.set.solids?.some(b => view.intersectsBox(b)));
+    }
     /** Before rendering: if something stands in front of a face, walk the camera round until it is clear. */
     function clearView() {
       const ways = [0, -18, 18, -36, 36, -54, 54], eyesOf = a => [a.point('head'), ...(a.eyes || []).filter(e => e.isObject3D).map(e => e.getWorldPosition(new THREE.Vector3()))], see = t => { draw(t); scene.updateMatrixWorld(); camera.updateMatrixWorld(); };
       for (const S of Object.values(shots)) for (const c of S.camera) {
         if (solved.has(c) || c.fixed || extra.shots?.[S.id]) continue; solved.add(c); const t = Math.min(c.end - .02, lerp(c.t, c.end, .5)), who = list(c.on).find(x => actors[x] && x in S.actors); c.bend = 0; c.aside = new Set(); delete c.cheat;
+        if (Array.isArray(c.on) && typeof c.on[0] === 'number') { // aimed at a spot: is there anything?
+          const wide = ['aerial', 'vast', 'wide'].includes(c.size) || c.across > 12; if (![.2, .55, .9].some(u => { see(lerp(c.t, c.end, u)); return anything(S, wide); })) { const cued = Object.keys(S.props).filter(id => S.set.props[id].visible && !S.set.props[id].held), body = Object.keys(S.actors).find(id => actors[id].visible); c.on = wide ? 'place' : body ?? cued[0] ?? 'place'; if (c.on === body) c.size = 'full'; solved.delete(c); continue; }
+        }
         if (Array.isArray(c.on) && typeof c.on[0] === 'number' && S.set.solids?.length) { let best = [0, 0]; for (const b of [...ways, -80, 80, -120, 120, 180]) { const q = shootFrom(c, S, t, b); if (q.D > 26) break; const k = room(S.set.solids, q.at, q.from); if (k > best[1] + .1) best = [b, k]; if (k > .95) break; } c.bend = best[0]; continue; }
         if (!who) { // a thing: walk round it, and if somebody stands right in front of it they are the picture
-          const id = list(c.on).length === 1 && typeof c.on === 'string' ? c.on.split('.')[0] : null; if (!id || (!S.set.props[id] && !actors[id])) continue; let hid = null;
+          if (c.on === 'place') continue; const id = list(c.on).length === 1 && typeof c.on === 'string' ? c.on.split('.')[0] : null; if (!id || (!S.set.props[id] && !actors[id])) continue; let hid = null;
           if (actors[id] || [.15, .5, .85].some(u => { see(lerp(c.t, c.end, u)); return !S.set.props[id].visible; })) { const l = T.lines.find(l => l.shot === S.id && !l.over && l.start < c.end && l.end > c.t), to = l && S.actors[l.speaker] ? l.speaker : Object.keys(S.actors)[0]; if (to) { c.on = to; c.size = 'medium'; solved.delete(c); } continue; }   // nothing to see yet: whoever speaks
           for (const b of [...ways, -80, 80]) { c.bend = b; hid = null; for (const u of [.15, .5, .85]) { const at = lerp(c.t, c.end, u); see(at); hid ||= S.set.props[id].visible ? blocked(new THREE.Vector3(...spot(id, S, at)), 'prop:' + id) : null; } if (!hid) break; } if (hid) { c.bend = 0; const held = String(S.set.props[id].held || '').split('.')[0], to = S.actors[hid] ? hid : S.actors[held] ? held : null; if (to) { c.on = to; c.size = 'medium'; solved.delete(c); } } continue;
         }

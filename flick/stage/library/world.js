@@ -150,7 +150,8 @@ export function world(scene, o) {
   ({
     room: () => {
       const w = o.width ?? 5.2, d = o.depth ?? 3.2, h = 3, wall = paint(0xffffff, { rough: .95, map: c.wall2 ? stripes(c.wall ?? 0xe9d9c0, c.wall2) : speckle(c.wall ?? 0xd9c7b4, .02) }), trim = paint(c.trim ?? 0xf7efe0, { rough: .6 });
-      put(g, new THREE.PlaneGeometry(w + 8, d + 9), paint(0xffffff, { rough: .5, map: planks(c.floor ?? 0xb37a4a, tint(c.floor ?? 0xb37a4a, .78)) }), [0, 0, d / 2 + 1], [-Math.PI / 2, 0, 0]).castShadow = false; W.back = -d / 2;
+      put(g, new THREE.PlaneGeometry(w + 8, d + 24), paint(tint(c.ceiling ?? c.wall ?? 0xd9c7b4, 1.12), { rough: 1 }), [0, h, 12], [Math.PI / 2, 0, 0]).castShadow = false; for (let i = 0; i < 3; i++) { const m = put(g, slab(w, .16, .16, .02), paint(tint(c.floor ?? 0xb37a4a, .8)), [0, h - .08, -.6 + i * 1.7]); m.castShadow = false; }
+      put(g, new THREE.PlaneGeometry(w + 8, d + 26), paint(0xffffff, { rough: .5, map: planks(c.floor ?? 0xb37a4a, tint(c.floor ?? 0xb37a4a, .78)) }), [0, 0, d / 2 + 9.5], [-Math.PI / 2, 0, 0]).castShadow = false; W.back = -d / 2;
       const win = o.window === false ? null : { x: o.window?.x ?? -w * .24, y: 1.62, w: 1.1, h: 1.15 }, s = new THREE.Shape([[-w / 2 - 3, 0], [w / 2 + 3, 0], [w / 2 + 3, h], [-w / 2 - 3, h]].map(p => new THREE.Vector2(...p))); if (win) s.holes.push(new THREE.Path([[-1, -1], [-1, 1], [1, 1], [1, -1]].map(([a, b]) => new THREE.Vector2(win.x + a * win.w / 2, win.y + b * win.h / 2))));
       const back = new THREE.ShapeGeometry(s), uv = back.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) / 2.5, uv.getY(i) / 2.5); put(g, back, wall, [0, 0, -d / 2]).castShadow = false;
       for (const q of [-1, 1]) { const m = put(g, new THREE.PlaneGeometry(d + 7, h), wall, [q * w / 2, h / 2, 3.5], [0, -q * Math.PI / 2, 0]); m.castShadow = false; put(g, slab(.03, .13, d + 7, .01), trim, [q * (w / 2 - .015), .065, 3.5]).castShadow = false; }
@@ -184,7 +185,7 @@ export function world(scene, o) {
     void: () => { dome.visible = false; const m = ground(c.ground ?? 0x12131f, 30, .5); },
   }[o.kind] || (() => { throw new Error(`unknown set "${o.kind}"`); }))();
 
-  if (W.vast) { W.dome = dome; dome.scale.setScalar(o.kind === 'hall' ? 4 : 17); dome.material.fog = false; if (o.kind === 'land') W.fog = new THREE.Fog(0xffffff, 60, 520); }
+  W.dome = dome; if (W.vast) { dome.scale.setScalar(o.kind === 'hall' ? 4 : 17); dome.material.fog = false; if (o.kind === 'land') W.fog = new THREE.Fog(0xffffff, 60, 520); }
   const key = new THREE.DirectionalLight(0xffffff, 1); key.castShadow = true; key.shadow.mapSize.set(2048, 2048); const reachOut = o.kind === 'room' ? 4 : 6; Object.assign(key.shadow.camera, { left: -reachOut, right: reachOut, top: reachOut, bottom: -reachOut, near: .5, far: 30 }); key.shadow.bias = -.0006; key.shadow.normalBias = .025; key.shadow.radius = look.blocks ? 2 : 5;
   const rim = new THREE.DirectionalLight(0xffffff, 1); rim.position.set(3.5, 4.5, -5); const fill = new THREE.HemisphereLight(0xffffff, 0x888888, 1); g.add(key, key.target, rim, fill);
   const motes = o.kind === 'room' || o.kind === 'stage' || o.dust ? dust(120, [0, 1.4, .4, 4, 2.6, 3], { size: .012, color: 0xffe9c8 }) : null; if (motes) g.add(motes);

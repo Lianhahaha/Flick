@@ -73,3 +73,15 @@ def test_a_plan_of_the_wrong_shape_is_sent_back_and_not_fatal():
     assert "a rope needs" in said and "is an object" in said
     plan["sets"]["town"]["props"] = [["what"]]
     assert "wrong shape" in str(staging.validate(plan, play)[0])
+
+
+def test_the_director_walks_round_the_sets_before_filming():
+    from flick import staging
+    play = tale.compile_play(a_tale(), {"look": "toy3d"})
+    lever = {"id": "lever", "kind": "model", "at": [0, -30], "parts": [{"name": "arm", "shape": "box", "size": 3}]}
+    small, plan = director.recce_of({"cast": {"ida": {"kind": "person"}, "tom": {"kind": "person"}}, "sets": {"town": {"kind": "land", "props": [lever]}, "attic": {"kind": "room"}}}, play)
+    assert staging.validate(plan, small) == []
+    assert set(plan["shots"]) == {"cast1", "set1", "set1street", "set1model1", "set2"}
+    plan["shots"]["set1"]["camera"] = {"on": "lever.leg", "behind": "nobody"}
+    said = " ".join(map(str, staging.validate(plan, small)))
+    assert "no part named 'leg'" in said and "'nobody' is not" in said

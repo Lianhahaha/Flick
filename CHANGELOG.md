@@ -15,6 +15,7 @@ All notable changes to Flick are documented here. The format follows
 - Aerial shots, `across` for how many metres a picture takes in, a camera that never ends up inside a house
 - Captions one word at a time, with a pop, in the toy world
 - The director is told when a picture repeats, nothing moves, nobody has a mood, or no shot shows how large the place is
+- The director builds the cast and the places first and walks round them, with names on everything, before staging a shot; cameras aim at things by name
 - 28 voices with casting notes (age, timbre, who they suit); no two speakers may sound alike, and an older install stands in a voice of the same accent and sex
 - By default a film is played in whole scenes by a cast of three to six people, in three or more places with one outside; the linter counts cast, places,
   exchanges and narration, and the brief can rule any of these out

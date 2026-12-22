@@ -1,5 +1,8 @@
 ## Big worlds, crowds and things you build
 
+Sizes are real: a person is 1.7 m, a door 2.2 m, a house 6 m wide, a bus 12 m, a ship 40 m. People act within 3 m of [0, 0]. The camera stands at +z, so what is behind them is at
+-z. A huge thing over a town hangs or stands at z = -30 to -70. Places far from everything (up a ladder, on the moon) are sets of their own: "land" with "base": "floating" and "town": false.
+
 ### The set "land": a whole town, or the wild, with a street that runs away from us
 {"kind": "land", "light": "day", "ground": "grass", "town": {...}, "trees": {...}, "hills": "hills", "water": "none", "props": [...]}
 - The camera at the front looks down a street that runs from z = 13 to about z = -60, 8 m wide, houses on both sides facing it. Round x = 0, z = 0
@@ -9,6 +12,7 @@
   "signs": ["BAKERY", "BANK OF NAPS"] are the shops round the square; they are read, so make them count.
 - trees: {"kind": {trees}, "count": 70, "size": 1} or false. hills: hills | mountains | dunes | skyline | none. water: none | lake | river (crosses
   the street at z = -34) | sea (behind the town). clouds: a number.
+- The set "void" is black, and black is nothing to look at: use a floating land, a hall or a studio colour.
 - "keep": [[x, z, radius]] leaves a place free for a landmark. The end of the street, [0, -60], is where one is seen from everywhere.
 - colors: {ground path water hills cliff trees, buildings [list], roofs [list], awnings [list]}. Give each world its own four or five colours.
 - Every light works. At "night" the windows and street lamps are lit.
@@ -43,5 +47,10 @@ surfaces: {surfaces}. colors {wall floor trim ceiling}. A narrow long one is a t
   high, readable as a silhouette. Small models are fine too: an odd machine on a table, a sandwich, a key as large as a door.
 
 ### Cameras for it
-- size "aerial" takes in 42 m from side to side, from above; "across": metres says how much, in any size. Aim it at a point: "on": [0, 6, -20]. Height 12 to 40.
-- To show how big something is, stand a person in front of it: "on": [0, 5, -4], "across": 9, "height": "worm".
+- **Aim at things by name, never at coordinates.** "on": an actor, a prop, a named part of a model ("lever.arm"), a crowd, a list that has to fit in one picture, or "place" (the
+  whole set). The stage works out where they are and how far to stand back. A point in space is how you film empty air.
+- "on": "place", "size": "aerial" is the opening view of a town: 42 m from side to side, from above; "across": metres says how much, in any size. Height 12 to 40.
+- "on": a crowd: `close` or `medium` is the face of one of them, `wide` is all of them.
+- **To show how huge something is**: {"on": "rosa", "behind": "moon", "size": "full"} puts the small person in front and the huge thing over them, from below. Use it at
+  least twice. Somebody and a thing of their own size: {"on": ["rosa", "chest"], "size": "full"}.
+- Nothing thick stands between the camera and the subject: posts, ropes and poles go beside or behind the place where people act.

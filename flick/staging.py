@@ -135,7 +135,11 @@ def check(plan: dict, play: dict) -> list[Note]:
         def target(where, value):
             if value is None or isinstance(value, (list, int, float)) or value in GAZE:
                 return
-            base = str(value).split(".")[0]
+            base, _, part = str(value).partition(".")
+            if base == "place":
+                return
+            if part and (made.get(base) or {}).get("kind") == "model" and part not in {q.get("name") for q in items(made[base].get("parts"))}:
+                err(where, f"'{base}' has no part named '{part}'")
             if base not in props and base not in cast:
                 err(where, f"'{base}' is not an actor in this shot or a prop in set '{current}' (props: {', '.join(sorted(filter(None, props))) or 'none'})")
 
@@ -191,6 +195,7 @@ def check(plan: dict, play: dict) -> list[Note]:
             word(where, "moves", c.get("move"))
             if isinstance(c.get("height"), str):
                 word(where, "heights", c["height"])
+            target(where, c.get("behind"))
             on = c.get("on")
             for x in [on] if on is None or isinstance(on, str) or (isinstance(on, list) and on and isinstance(on[0], (int, float))) else on:
                 target(where, x)
@@ -296,12 +301,15 @@ def lint_pictures(plan: dict, play: dict) -> list[Note]:
         if long.get(sid, 0) > 4 and len(cams) < 2:
             slow.append(sid)
     n = len(order) or 1
+    air = [sid for sid in order if any(isinstance(c, dict) and isinstance(c.get("on"), list) and c["on"] and isinstance(c["on"][0], (int, float)) for c in items(shots[sid].get("camera")))]
 
     def some(ids):
         return ", ".join(ids[:8]) + (f" and {len(ids) - 8} more" if len(ids) > 8 else "")
 
     def warn(where, message):
         out.append(Note("warn", where, message))
+    if len(air) > n * .12:
+        warn("camera", f"{len(air)} cameras aim at a point in space ({some(air)}); name what the picture is of: an actor, a prop, \"lever.arm\", a crowd, a list of them, or \"place\"")
     if same:
         warn("camera", f"the same picture as the shot before in {some(same)}; change size and angle")
     if n >= 10 and far < n * .15:

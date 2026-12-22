@@ -4,7 +4,7 @@ A teller speaks over the pictures without a pause, and there is a cut at every l
 
 - **Show exactly what the line says, happening.** "see" in the script is the order. If it says 47 refrigerators, build one as a model with "repeat" and we see 47 of
   them. If a thing in the line is not in the picture, the shot is wrong. With the sound off, the pictures alone must tell the story.
-- **Go wide, then close.** Every new place opens on an aerial or a vast. Then people from the knees up, a face, a thing filling the frame, wide again. Never the same size
+- **Go wide, then close.** Every new place opens on an aerial or a vast. Then people from the knees up, a face, a thing filling the frame, wide again. Aim at things by name. Never the same size
   and angle twice in a row. In every ten shots: two or three aerial, vast or wide with "across", three `close` or `face`, one insert of a thing, one from below (worm) or
   from straight above.
 - **Something moves in every shot**, besides the camera: somebody walks in, runs, digs, falls, points; a crowd cheers or panics; a part of a model turns, opens, drops. Start it

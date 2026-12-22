@@ -37,5 +37,7 @@ export function crowd(g, o) {
     });
     for (const k in parts) parts[k].instanceMatrix.needsUpdate = true;
   };
-  g.act({ t: 0 }); const R = o.ring ? o.ring + (o.deep ?? 3) : 0, X = R || w / 2, Z = R || d / 2; g.space = [X, Z]; return g;
+  g.act({ t: 0 }); const R = o.ring ? o.ring + (o.deep ?? 3) : 0, X = R || w / 2, Z = R || d / 2; g.space = [X, Z];
+  /** The one nearest to us, for a close picture of the crowd. */
+  g.front = () => people.reduce((a, b) => b.z - Math.abs(b.x) * .8 > a.z - Math.abs(a.x) * .8 ? b : a); return g;
 }
