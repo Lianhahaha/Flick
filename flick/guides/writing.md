@@ -74,7 +74,7 @@ in a whole film. Write silence on purpose. The biggest moment, or the look after
 Unless the brief asks otherwise, the hero tells the story, in the first person, and is in it. Their voice is the spine of the film: it opens it, carries us between
 scenes, and says what they feel when they cannot say it out loud.
 
-- **Set it up plainly.** The first lines tell a stranger where we are, who is talking and what is wrong, the way somebody tells a friend: "In Harrowgate there is one
+- **Set it up plainly.** In their first two lines the hero says their name. The first lines tell a stranger where we are, who is talking and what is wrong, the way somebody tells a friend: "In Harrowgate there is one
   bakery, and my grandpa and I live above it. Every night at nine, somebody tries to steal our oven." Name each person the first time we see them and say who they are to
   the hero ("my sister Priya, who has never lost an argument"). Then let the scene play.
 - **Narration and scenes take turns.** The hero narrates for two to four lines, then the people in that place talk to each other, line for line. Narration covers what
@@ -83,9 +83,9 @@ scenes, and says what they feel when they cannot say it out loud.
   been told about. If a joke needs an explanation, it goes.
 - **Interesting.** Something is at stake from the first ten seconds, it gets worse, and the hero has to choose. The hero has a voice: honest about themselves, funny about
   their own mistakes.
-- **A fight.** The story builds to at least one fight or showdown, with a reason we understand: rivals, a bully, a thief, a guardian, a duel at a festival. Fighters can
-  have powers and styles (cultivation, qi, elemental techniques, a flying sword, a family fist style) when the story's world allows it; name the technique as they use it
-  and show what it costs them. Each fight beat is a mark with an action the stage can show: a charge, a blast, a block, a dodge, a hit, a fall. No blood or gore.
+- **A fight.** The story builds to at least one fight or showdown, with a reason we understand: rivals, a bully, a thief, a guardian, a duel at a festival. Unless the brief
+  keeps the world ordinary, the fighters have powers and styles: cultivation and qi, elemental techniques, a flying sword, lightning, a shield of light, a family
+  fist style with a name. The world takes them for granted (the baker heats the oven with his palms). Name each technique as it is used, and show what it costs. Each fight beat is a mark with an action the stage can show: a charge, a blast, a block, a dodge, a hit, a fall. No blood or gore.
   Mark fight shots with "fight": true.
 
 The storyteller has "narrator": true in "characters" and is also a character in the scenes. Mark a narrated line with "over": true: it is heard over the picture,
@@ -133,6 +133,6 @@ Return one JSON object. Shots hold beats in playing order. Never write times exc
 }
 
 `asked_for` stays empty unless the brief rules out a default. Then: { "viewer" | "funny" | "learn" | "cast" | "human" | "places" | "detail": "<the exact words of the brief
-that rule it out>" }: "cast" for one or two people, "human" for animals, objects or creatures, "places" for one place, "detail" for a film told only by a narrator, "narrator" for no storyteller, "fight" for no fight.
+that rule it out>" }: "cast" for one or two people, "human" for animals, objects or creatures, "places" for one place, "detail" for a film told only by a narrator, "narrator" for no storyteller, "fight" for no fight, "powers" for a fight without powers.
 `pitch` is in semitones: monsters -2 to -4, small children +3 to +5. One shot for every 4 to 7 seconds. A `mark` names every moment something visible happens, because
 the director and the sound both hang off marks.

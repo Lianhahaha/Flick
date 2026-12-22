@@ -196,7 +196,7 @@ they come out knowing something. Keep each field under 25 words. For each pitch:
 - "turn": what the viewer believed, and what is so instead.
 - "teller": the hero who tells it, in the first person, and the first two sentences they say: where we are, who they are, what is wrong. Plain and gripping,
   like "In Harrowgate there is one bakery, and my grandpa and I live above it. Every night at nine, somebody tries to steal our oven."
-- "fight": who fights whom and why, where, and the moves or powers each one has (a family fist style, qi, a flying sword, lightning), unless the brief rules it out.
+- "fight": who fights whom and why, where, and the named powers or techniques each one has (qi, cultivation, a flying sword, lightning, fire, a shield of light), unless the brief rules it out.
 - "first": the first thing said, 20 words or fewer: the teller's opening. "last": the last thing said or seen.
 - "retell": how somebody tells it to a friend, 20 words or fewer. If that sentence is dull, so is the film.
 

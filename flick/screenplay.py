@@ -335,6 +335,7 @@ def lint(play: dict) -> list[Note]:
     return out + lint_talk(play) + lint_world(play)
 
 
+POWERS = r"\b(aura|qi|chi|blast|beam|shield|sword|lightning|fire|flame|shockwave|wave of|energy|technique|spirit|glow)"
 HUMAN = {"human", "person", "people", "man", "woman", "child", "kid", "teen", "elder"}
 
 
@@ -374,10 +375,17 @@ def lint_world(play: dict) -> list[Note]:
             warn("narrator", f"the storyteller has {share:.0%} of the words; they carry us between scenes and say what the hero feels, about a third")
         elif share > .55:
             warn("narrator", f"the storyteller has {share:.0%} of the words, and is retelling what the scenes should show; give the scenes more")
+        if tellers:
+            name = str(chars[tellers[0]].get("name") or tellers[0]).lower().split()[0]
+            opening = " ".join(spoken(ln["text"]).lower() for _, ln in [x for x in said if x[1].get("over")][:2])
+            if name not in opening and not re.search(r"\b(i'm|i am|my name)\b", opening):
+                warn("narrator", "the storyteller says who they are in their first two lines")
         if tellers and any(ln.get("over") and ln["speaker"] != tellers[0] for _, ln in said):
             warn("narrator", "only the storyteller speaks over the picture")
     if "fight" not in waived and len(play["shots"]) >= 5 and not any(s.get("fight") for s in play["shots"]):
         warn("fight", "no fight; the story builds to a fight or a showdown, marked with \"fight\": true, each beat a mark the stage can show")
+    elif "fight" not in waived and "powers" not in waived and not re.search(POWERS, " ".join(str(s.get("action", "")) for s in play["shots"] if s.get("fight")), re.I):
+        warn("fight", "the fight has no powers; give the fighters named techniques the stage can show: an aura, a qi blast, a beam, a shield, a flying sword, lightning, fire, a shockwave")
     if "human" not in waived:
         for who, c in chars.items():
             kind = str((c or {}).get("kind", "human")).lower() if isinstance(c, dict) else "human"
