@@ -12,7 +12,7 @@ const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, preserveDra
 renderer.setSize(W, H, false);
 renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 renderer.toneMapping = THREE.NoToneMapping; renderer.outputColorSpace = THREE.LinearSRGBColorSpace;
-kit.look.cel = T.look === 'cel2d'; kit.look.blocks = T.look === 'blocks3d';
+kit.look.cel = T.look === 'cel2d'; kit.look.blocks = T.look === 'blocks3d'; kit.look.toy = T.look === 'toy3d';
 
 // ---------------------------------------------------------------- time
 const find = (list, id, kind) => { const x = list.find(i => i.id === id); if (!x) throw new Error(`no ${kind} called "${id}"`); return x; };
@@ -90,31 +90,33 @@ const board = document.createElement('canvas'); board.width = W; board.height = 
 const pen = board.getContext('2d'), words = new THREE.CanvasTexture(board); words.premultiplyAlpha = false; words.colorSpace = THREE.NoColorSpace;
 let lastCaption = '';
 // The block world speaks in capitals, one or two words at a time, white on a heavy black edge.
-const LOUD = kit.look.blocks, MOST = LOUD ? { words: 2, chars: 10 } : { words: 4, chars: 17 };
+// The toy world pops them in one at a time, yellow.
+const TOY = kit.look.toy, LOUD = kit.look.blocks || TOY, POP = .13, MOST = TOY ? { words: 1, chars: 1 } : LOUD ? { words: 2, chars: 10 } : { words: 4, chars: 17 };
 function caption(t) {
   const on = query.get('captions') !== '0', line = on && T.lines.find(l => l.caption !== false && t >= l.start - .02 && t < l.end + .22);
-  let key = '', group = [], active = -1;
+  let key = '', group = [], active = -1, age = 1;
   if (line) {
     // Two to four words at a time, broken at punctuation, never orphaned.
     const groups = []; let g = [];
     line.words.forEach((w, i) => { g.push(i); const chars = g.reduce((s, n) => s + line.words[n].w.length + 1, 0), rest = line.words.length - i - 1; if (LOUD && g.length > 1 && chars > MOST.chars + 4) { g.pop(); groups.push(g); g = [i]; } if ((/[.,!?;:…—]$/.test(w.w) && g.length > 1) || /[.!?…]$/.test(w.w) || ((g.length >= MOST.words || chars > MOST.chars) && (LOUD || rest !== 1))) { groups.push(g); g = []; } });
     if (g.length) groups.push(g);
     const u = t - line.start; group = groups.filter(x => line.words[x[0]].start <= u + .05).at(-1) || groups[0];
-    active = group.filter(i => line.words[i].start <= u + .03).at(-1) ?? group[0]; key = line.id + group[0] + ':' + active + ':' + grade.captionY;
+    active = group.filter(i => line.words[i].start <= u + .03).at(-1) ?? group[0]; key = line.id + group[0] + ':' + active + ':' + grade.captionY; age = TOY ? kit.clamp((u - (active ? line.words[active].start : 0) + .05) / POP, 0, 1) : 1; if (age < 1) key += ':' + age.toFixed(2);
   }
   if (grade.overlay) key += '@' + t;
   if (key === lastCaption) return; lastCaption = key;
   pen.clearRect(0, 0, W, H); if (grade.overlay) { pen.save(); grade.overlay(pen, W, H); pen.restore(); pen.textAlign = 'start'; pen.textBaseline = 'alphabetic'; pen.shadowBlur = 0; }
   if (line) {
-    const tall = H > W; let size = Math.round(tall ? W * .074 : H * .056), text = group.map(i => LOUD ? line.words[i].w.toUpperCase().replace(/[.,;:]+$/, '') : line.words[i].w); if (LOUD) size = Math.round(size * 1.30);
+    const tall = H > W; let size = Math.round(tall ? W * .074 : H * .056), text = group.map(i => LOUD ? line.words[i].w.toUpperCase().replace(/[.,;:]+$/, '') : line.words[i].w); if (LOUD) size = Math.round(size * (TOY ? 1.62 : 1.30));
     const font = s => `${LOUD ? 800 : 700} ${s}px "Baloo 2", "Carlito", "Adwaita Sans", sans-serif`; pen.font = font(size);
     const width = () => text.reduce((s, w) => s + pen.measureText(w).width, 0) + pen.measureText(' ').width * (text.length - 1);
     while (width() > W * .84) pen.font = font(--size);
     let x = (W - width()) / 2; const y = H * (grade.captionY ?? (tall ? .72 : .9)); pen.lineJoin = 'round';
+    pen.save(); if (age < 1) { const s = .72 + .28 * age + .16 * Math.sin(age * Math.PI); pen.translate(W / 2, y - size * .3); pen.scale(s, s); pen.translate(-W / 2, size * .3 - y); }
     text.forEach((w, n) => {
       pen.lineWidth = size * (LOUD ? .34 : .2); pen.strokeStyle = LOUD ? '#08080c' : 'rgba(12,8,24,.86)'; pen.shadowColor = 'rgba(0,0,0,.5)'; pen.shadowBlur = size * .25; pen.strokeText(w, x, y); pen.shadowBlur = 0;
-      const now = group[n] === active; pen.fillStyle = now && !LOUD ? (T.captionColor || '#ffd66b') : '#fffaf0'; pen.fillText(w, x, y); x += pen.measureText(w + ' ').width;
-    });
+      const now = group[n] === active; pen.fillStyle = TOY ? (T.captionColor || '#f3ff3d') : now && !LOUD ? (T.captionColor || '#ffd66b') : '#fffaf0'; pen.fillText(w, x, y); x += pen.measureText(w + ' ').width;
+    }); pen.restore();
   }
   words.needsUpdate = true;
 }
