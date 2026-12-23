@@ -43,7 +43,7 @@ surfaces: {surfaces}. colors {wall floor trim ceiling}. A narrow long one is a t
 - "repeat": {"count": 9, "step": [0, 1, 0], "turn": 10}; "circle": {"count": 12, "radius": 4, "up": true for a wheel}. "spin": [x, y, z] degrees a second;
   "swing": {"axis": "z", "by": 20, "every": 2}.
 - In a shot, move the named parts: "props": {"lever": [{"at": "pulls", "over": 0.6, "parts": {"arm": {"turn": [0, 0, -60]}}}]}. turn and move are measured
-  from rest; size and show work too; "bounce": true lands with a spring.
+  from rest; size (one number: times as big; [w, h, d]: metres) and show work too; "bounce": true lands with a spring.
 - **Every film in a big world gets at least one landmark that no other film has**: the thing its strange rule is about. 8 to 25 parts, 10 to 40 m
   high, readable as a silhouette. Small models are fine too: an odd machine on a table, a sandwich, a key as large as a door.
 

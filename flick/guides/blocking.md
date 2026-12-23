@@ -47,6 +47,8 @@ who lives here.
 
 ### Actors in a shot
 "actors": { "id": cue or [cues] }. Only actors listed are visible. What is not repeated carries over from the last shot they were in.
+A close or medium picture of somebody shows their face: "face": "camera" or somebody beside the camera. "away" is for full, wide and vast. On a stair or a
+slope made of parts, people stand on top of it by themselves; give the height only for somebody in the air.
 Cue keys: at, pos [x, z], walk|run|glide [x, z] (with over: seconds, or until a mark; moving somebody somewhere else stands them up; a place inside furniture becomes the nearest free one, unless the cue says "through": true), face camera|left|right|away|<id>|degrees, look
 camera|up|down|left|right|<actor or prop id>|[x, y, z], pose {poses}, seat (height in metres of what they sit on: chair 0.47, armchair 0.5,
 bed 0.55), mood {moods}, do "<gesture>" or { "name": "...", "target": "<id>", "hold": true, "until": "...", "left": true }, show true|false.

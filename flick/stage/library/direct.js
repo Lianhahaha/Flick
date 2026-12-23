@@ -9,6 +9,7 @@ import { powers, POWERS } from './powers.js';
 import { through, room, HOUSES, TREES, GROUNDS, SURFACES } from './land.js';
 import { DOING } from './crowd.js';
 import { SHAPES, MATERIALS } from './model.js';
+import { inside, footing } from './solid.js';
 
 const RAD = Math.PI / 180, list = x => x === undefined || x === null ? [] : Array.isArray(x) ? x : [x], near = (a, b) => Math.atan2(Math.sin(b - a), Math.cos(b - a));
 export const SIZES = ['insert', 'face', 'close', 'medium', 'full', 'wide', 'vast', 'aerial'], HEIGHTS = { worm: -16, low: -7, eye: 3, high: 20, bird: 34, top: 58 }, MOVES = ['static', 'push', 'pull', 'orbit', 'drift', 'rise', 'crash', 'whip'];
@@ -41,13 +42,13 @@ export function direct(extra = {}) {
     /** The nearest free place to the one that was asked for. `through: true` on a cue leaves it alone. */
     function free(pos, id, S, pose, t, jump, seat) {
       const b = bodyOf(id), sits = pose === 'sit' || pose === 'lie', y = (pos.length > 2 ? pos[1] : 0) + (sits && seat ? seat : 0), r = b.wide * (b.thing ? .46 : sits ? .55 : .26), back = (S.set.back ?? -Infinity) + r; let x = pos[0], z = pos.at(-1);
-      const solid = Object.entries(S.set.props).filter(([k, g]) => { const told = list(S.p.props?.[k]).flat(Infinity), hidden = S.hidden.has(k); return g.box && !g.flat && !OPEN.includes(g.kind) && !(sits && SEATS.includes(g.kind)) && g.box.min.y < .5 && g.box.max.y > y + .12 && !told.some(c => c.held !== undefined || c.pos || c.to) && (!hidden || told.some(c => c.show)); }).map(([, g]) => g.box);
+      const solid = Object.entries(S.set.props).filter(([k, g]) => { const told = list(S.p.props?.[k]).flat(Infinity), hidden = S.hidden.has(k); return g.box && !g.flat && !(g.body?.parts && Math.max(g.box.max.x - g.box.min.x, g.box.max.z - g.box.min.z) > 4) && !OPEN.includes(g.kind) && !(sits && SEATS.includes(g.kind)) && g.box.min.y < .5 && g.box.max.y > y + .12 && !told.some(c => c.held !== undefined || c.pos || c.to) && (!hidden || told.some(c => c.show)); }).map(([, g]) => g.box);
       const hits = (X, Z) => solid.filter(B => X > B.min.x - r + .01 && X < B.max.x + r - .01 && Z > B.min.z - r + .01 && Z < B.max.z + r - .01);
       if (hits(x, z).length) {
         const ways = [[x, z]]; for (const B of solid) for (const X of [B.min.x - r, x, B.max.x + r]) for (const Z of [B.min.z - r, z, B.max.z + r]) ways.push([X, Z]);
         const best = ways.filter(([X, Z]) => Z >= Math.min(back, z) && !hits(X, Z).length).sort((p, q) => Math.hypot(p[0] - x, p[1] - z) - Math.hypot(q[0] - x, q[1] - z))[0]; if (best && Math.hypot(best[0] - x, best[1] - z) < 1.6) [x, z] = best;
       }
-      if (jump && !sits) for (const [other, track] of Object.entries(S.actors)) { if (other === id) continue; const o = place(track, t).at, need = (b.wide + bodyOf(other).wide) * .33, d = Math.hypot(x - o[0], z - o[2]); if (d < need && Math.abs(o[1] - y) < .3) { const side = x - o[0] || 1, X = o[0] + Math.sign(side) * Math.sqrt(Math.max(0, need ** 2 - (z - o[2]) ** 2)); if (!hits(X, z).length) x = X; } }
+      if (jump && !sits) for (const [other, track] of Object.entries(S.actors)) { if (other === id) continue; const o = path(track, t).at, need = (b.wide + bodyOf(other).wide) * .33, d = Math.hypot(x - o[0], z - o[2]); if (d < need && Math.abs(o[1] - y) < .3) { const side = x - o[0] || 1, X = o[0] + Math.sign(side) * Math.sqrt(Math.max(0, need ** 2 - (z - o[2]) ** 2)); if (!hits(X, z).length) x = X; } }
       return pos.length > 2 ? [x, y, z] : [x, z];
     }
     // ---------------------------------------------------------- every shot becomes tracks
@@ -80,7 +81,7 @@ export function direct(extra = {}) {
         for (const l of said) if (l.speaker === id && !track.mood.some(m => Math.abs(m.t - l.start) < .3)) track.mood.push({ t: Math.max(s.start, l.start - .12), v: l.emotion });
         if (!track.look.length) for (const l of said) track.look.push({ t: Math.max(s.start, l.start - .1), v: l.speaker === id || !p.actors[l.speaker] ? null : l.speaker });
         track.mood.sort((a, b) => a.t - b.t); track.look.sort((a, b) => a.t - b.t); track.do.forEach((g, i) => { const next = track.do[i + 1]; g.end ??= g.hold ? (next ? next.t : s.end + 1) : g.t + (g.over ?? 1.35); });
-        S.actors[id] = track; carry[id] = k;
+        S.actors[id] = track; carry[id] = k; track.S = S; track.tall = A.tall;
       }
       for (const [id, raw] of Object.entries(p.props || {})) { if (!set.props[id]) throw new Error(`staging, shot "${s.id}": set "${name}" has no prop "${id}"; it has: ${Object.keys(set.props).join(', ')}`); S.props[id] = timed(raw, s); }
       S.camera = timed(p.camera ?? { on: Object.keys(p.actors || {})[0] ?? Object.keys(set.props)[0] ?? [0, 1, 0] }, s); if (S.camera[0].t > s.start) S.camera[0].t = s.start;
@@ -104,7 +105,17 @@ export function direct(extra = {}) {
     function pickTarget(c) { return c.target !== undefined ? { target: c.target } : {}; }
 
     // ---------------------------------------------------------- where things are at t
+    /** The solid parts of the big made things of a shot: a stair, a slope, a volcano. What is carried or moved about is no ground. */
+    const home = {}; scene.updateMatrixWorld(true);
+    function solidOf(S) {
+      const all = home[S.setName] ||= Object.entries(S.set.props).flatMap(([id, g]) => { const out = []; if (g.body?.parts) g.traverse(m => { if (m.solid) out.push({ id, m, box: new THREE.Box3().setFromObject(m) }); }); return out; });
+      return S.solid ||= all.filter(({ id }) => !S.hidden.has(id) && !(S.props[id] || []).some(c => c.pos || c.move || c.held !== undefined));
+    }
     function place(track, t) {
+      const p = path(track, t), i = last(track.pose, t), S = track.S; if (track.pose[i].v === 'sit' || p.at[1] < -.5 || track.free) return p;
+      const y = footing(solidOf(S), p.at, track.tall * .8); if (y !== null) p.at[1] = y; return p;
+    }
+    function path(track, t) {
       const e = track.pos[last(track.pos, t)], v3 = p => p.length > 2 ? [...p] : [p[0], 0, p[1]]; if (e.jump) return { at: v3(e.to), w: 0, d: 0, dir: null };
       const u = clamp((t - e.t) / e.over), k = e.over > .9 ? lerp(u, ease.soft(u), .6) : ease.soft(u), a = v3(e.from), b = v3(e.to), dir = Math.atan2(b[0] - a[0], b[2] - a[2]), edge = Math.min(.28, e.over * .3);
       return { at: a.map((x, i) => lerp(x, b[i], k)), d: e.d * k, w: e.how === 'glide' ? 0 : between(t, e.t, e.t + e.over, edge, edge) * (u < 1 ? 1 : 0), run: e.how === 'run', dir, turn: between(t, e.t - .05, e.t + e.over + .1, .25, .3), moving: u < 1 };
@@ -136,8 +147,9 @@ export function direct(extra = {}) {
       const who = list(Array.isArray(c.on) && typeof c.on[0] === 'number' ? [c.on] : c.on ?? Object.keys(S.actors)[0] ?? [[0, .8, 0]]), one0 = who.length === 1, size = c.size || (one0 ? 'medium' : 'full'), all = who.map(id => bounds(id, S, t, size)), one = one0 ? all[0] : null;
       if (!(size in VERT)) throw new Error(`staging, shot "${S.id}": camera size "${size}"; there are: ${SIZES.join(', ')}`);
       const x0 = Math.min(...all.map(b => b.x - b.wide / 2)), x1 = Math.max(...all.map(b => b.x + b.wide / 2)), low = Math.min(...all.map(b => b.low)), top = Math.max(...all.map(b => b.top)), H = top - low, z = all.reduce((s, b) => s + b.z, 0) / all.length, tight = ['insert', 'face', 'close'].includes(size), thing = one && (one.thing || one.prop || !one.actor);
-      let V = size === 'insert' || thing ? H * ({ insert: VERT.insert, face: 1.5, close: 1.75, medium: 2.3, full: 2.7, wide: 4.2, vast: 8, aerial: 1 }[size]) * (tallFrame ? 1 : .72) : tight ? 2 * (one || all[0]).R * VERT[size] : H * VERT[size];
-      V = Math.max(V, (x1 - x0) * (one ? (tight && !thing ? .72 : 1.12) : 1.14) / aspect * (size === 'wide' ? 1.15 : 1)); const across = c.across ?? (size === 'aerial' ? 42 : null); if (across) V = across / aspect; let cy;
+      const huge = thing && Math.max(H, x1 - x0) > 9;   // nobody can step back far enough from a mountain: it fills the picture, and may run out of it
+      let V = huge ? Math.max(H, (x1 - x0) * (H < (x1 - x0) * .3 ? 1.5 : .55)) * ({ insert: .5, face: .6, close: .7, medium: .95, full: 1.35, wide: 1.6, vast: 2, aerial: 1 }[size]) : size === 'insert' || thing ? H * ({ insert: VERT.insert, face: 1.5, close: 1.75, medium: 2.3, full: 2.7, wide: 4.2, vast: 8, aerial: 1 }[size]) * (tallFrame ? 1 : .72) : tight ? 2 * (one || all[0]).R * VERT[size] : H * VERT[size];
+      if (!huge) V = Math.max(V, (x1 - x0) * (one ? (tight && !thing ? .72 : 1.12) : 1.14) / aspect * (size === 'wide' ? 1.15 : 1)); const across = c.across ?? (size === 'aerial' ? 42 : null); if (across) V = across / aspect; let cy;
       if (tight && !thing) cy = (one || all[0]).face - V * (tallFrame ? .075 : .02); else if (size === 'medium' && !thing) cy = top - V * (tallFrame ? .30 : .41); else cy = low + H * .5 - V * (tallFrame ? .045 : -.0);
       // Seen from low down, a floor is nothing: people stand in the lower third and the town and the sky have the rest.
       if (tallFrame && !thing && ['wide', 'vast'].includes(size) && low < .4 && ['low', 'worm', 'eye', undefined].includes(c.height)) cy = Math.max(cy, low + V * (c.height === 'low' || c.height === 'worm' ? .27 : .20));
@@ -208,7 +220,8 @@ export function direct(extra = {}) {
         }
         p.position.set(...at); p.rotation.y += turn; if (p.kind === 'clock' && p.body) p.body.minutes = clockAt(S, id, t) ?? undefined;
       }
-      const { now: cam, c } = camAt(S, t); if (S.set.solids?.length && cam.D < 26) { const k = room(S.set.solids, cam.at, cam.from); if (k < 1) cam.from = cam.from.map((x, i) => lerp(cam.at[i], x, k)); } for (const id of c.aside || []) S.set.props[id].visible = false;
+      for (const { m } of S.stripped || []) m.visible = true; const { now: cam, c } = camAt(S, t); S.stripped = c.strip; for (const { m } of c.strip || []) m.visible = false;
+      if (S.set.solids?.length && cam.D >= 26) for (const b of S.set.solids) if (b.containsPoint(_v.set(...cam.from))) cam.from[1] = b.max.y + 1.5; if (S.set.solids?.length && cam.D < 26) { const k = room(S.set.solids, cam.at, cam.from); if (k < 1) cam.from = cam.from.map((x, i) => lerp(cam.at[i], x, k)); } for (const id of c.aside || []) S.set.props[id].visible = false;
       const h = handheld(t, (c.move === 'static' ? .3 : 1) * .0045 * cam.D), shake = c.shake ? c.shake * .02 * cam.D * Math.exp(-Math.max(0, t - c.t) * 1.4) : 0;
       camera.up.set(Math.sin(cam.roll), Math.cos(cam.roll), 0); camera.position.set(cam.from[0] + h[0] + noise(t * 17, 1) * shake, cam.from[1] + h[1] + noise(t * 19, 2) * shake, cam.from[2] + h[2]); camera.lookAt(...cam.at); camera.fov = cam.fov; camera.near = Math.max(.02, Math.min(cam.D * .04, camera.position.y > .02 ? camera.position.y * 1.1 : 1e9)); S.set.faces?.(camera); camera.far = S.set.vast ? 1100 : 110; camera.updateProjectionMatrix(); S.set.dome?.position.copy(camera.position); makeRoom(S, cam, t);
       for (const [id, k] of Object.entries(S.actors)) {
@@ -250,7 +263,8 @@ export function direct(extra = {}) {
     /** Where a face points, head and all. */
     const facingOf = a => a.face?.isObject3D ? (a.face.getWorldDirection(front), Math.atan2(front.x, front.z)) : a.rotation.y;
     function blocked(target, owner) { for (const id in actors) { const a = actors[id], b = bodyOf(id), q = camera.position; if (a.visible && Math.hypot(q.x - a.position.x, q.z - a.position.z) < b.wide * .5 && q.y > a.position.y && q.y < a.position.y + b.tall) return id; }   // from inside a body everything looks clear
-      for (const [id, g] of Object.entries(current.set.props)) if (g.visible && g.box && !g.flat && !g.held && 'prop:' + id !== owner && box.copy(g.box).translate(dir.copy(g.position).sub(g.home.pos)).containsPoint(camera.position)) return 'prop:' + id;
+      for (const [id, g] of Object.entries(current.set.props)) if (g.visible && g.box && !g.flat && !g.held && !g.body?.parts && 'prop:' + id !== owner && box.copy(g.box).translate(dir.copy(g.position).sub(g.home.pos)).containsPoint(camera.position)) return 'prop:' + id;
+      const wall = inside(solidOf(current).filter(s => s.m.visible), camera.position); if (wall) return 'prop:' + wall.id;
       if (current.set.solids?.length && through(current.set.solids, camera.position, target)) return 'the town';
       ray.set(camera.position, dir.copy(target).sub(camera.position).normalize()); ray.far = camera.position.distanceTo(target) * .97; ray.camera = camera; const hit = ray.intersectObjects(scene.children, true).find(h => { let shown = true; h.object.traverseAncestors(a => { shown &&= a.visible; }); return shown && h.object.visible && h.object.owner !== owner && !h.object.isPoints && !(h.object.material?.transparent) && h.object.material?.side !== THREE.BackSide; }); return hit ? hit.object.owner || 'the set' : null; }
     const solved = new Set(), view = new THREE.Frustum(), eyeM = new THREE.Matrix4();
@@ -263,7 +277,7 @@ export function direct(extra = {}) {
     function clearView() {
       const ways = [0, -18, 18, -36, 36, -54, 54], eyesOf = a => [a.point('head'), ...(a.eyes || []).filter(e => e.isObject3D).map(e => e.getWorldPosition(new THREE.Vector3()))], see = t => { draw(t); scene.updateMatrixWorld(); camera.updateMatrixWorld(); };
       for (const S of Object.values(shots)) for (const c of S.camera) {
-        if (solved.has(c) || c.fixed || extra.shots?.[S.id]) continue; solved.add(c); const t = Math.min(c.end - .02, lerp(c.t, c.end, .5)), who = list(c.on).find(x => actors[x] && x in S.actors); c.bend = 0; c.aside = new Set(); delete c.cheat;
+        if (solved.has(c) || c.fixed || extra.shots?.[S.id]) continue; solved.add(c); const t = Math.min(c.end - .02, lerp(c.t, c.end, .5)), who = (x => x.find(id => T.lines.some(l => l.speaker === id && l.start < c.end - .2 && l.end > c.t + .2)) ?? x[0])(list(c.on).filter(x => actors[x] && x in S.actors)); c.bend = 0; c.aside = new Set(); delete c.cheat;
         if (Array.isArray(c.on) && typeof c.on[0] === 'number') { // aimed at a spot: is there anything?
           const wide = ['aerial', 'vast', 'wide'].includes(c.size) || c.across > 12; if (![.2, .55, .9].some(u => { see(lerp(c.t, c.end, u)); return anything(S, wide); })) { const cued = Object.keys(S.props).filter(id => S.set.props[id].visible && !S.set.props[id].held), body = Object.keys(S.actors).find(id => actors[id].visible); c.on = wide ? 'place' : body ?? cued[0] ?? 'place'; if (c.on === body) c.size = 'full'; solved.delete(c); continue; }
         }
@@ -274,14 +288,15 @@ export function direct(extra = {}) {
           for (const b of [...ways, -80, 80]) { c.bend = b; hid = null; for (const u of [.15, .5, .85]) { const at = lerp(c.t, c.end, u); see(at); hid ||= S.set.props[id].visible ? blocked(new THREE.Vector3(...spot(id, S, at)), 'prop:' + id) : null; } if (!hid) break; } if (hid) { c.bend = 0; const held = String(S.set.props[id].held || '').split('.')[0], to = S.actors[hid] ? hid : S.actors[held] ? held : null; if (to) { c.on = to; c.size = 'medium'; solved.delete(c); } } continue;
         }
         // Whoever speaks is seen from the front, unless the plan turned them away on purpose.
-        const track = S.actors[who], talks = T.lines.some(l => l.speaker === who && l.start < c.end - .2 && l.end > c.t + .2), away = ['away', 'back'].includes(track.face[last(track.face, t)].v), a = actors[who];
+        const track = S.actors[who], talks = T.lines.some(l => l.speaker === who && l.start < c.end - .2 && l.end > c.t + .2), tight = ['face', 'close', 'medium', undefined].includes(c.size), away = !tight && ['away', 'back'].includes(track.face[last(track.face, t)].v), a = actors[who];   // from close by, the back of a head says nothing
         const off = () => near(Math.atan2(camera.position.x - a.position.x, camera.position.z - a.position.z), facingOf(a)), hid = () => {   // early and late in the picture: something may move through it. A desk in front of the chest is fine, another body is not.
           for (const u of [.22, .78]) { see(lerp(c.t, c.end, u)); if (!a.visible) continue; const own = x => String(S.set.props[String(x).replace('prop:', '')]?.held || '').split('.')[0] === who, b = eyesOf(a).map(x => blocked(x, who)).find(x => x && !own(x)); if (b) return b; const chest = a.point('head').clone(); chest.y = lerp(a.position.y, chest.y, .62); const m = blocked(chest, who); if (actors[m]) return m; }
           return null; }; see(t);
         const seen = [.15, .35, .6, .85].map(u => { see(lerp(c.t, c.end, u)); return off(); }).sort((x, y) => Math.abs(x) - Math.abs(y)); see(t);   // a glance away is acting, not a back turned
-        const turned = talks && !away && list(c.on).length === 1 && a.visible && Math.abs(seen[0]) > 42 * RAD, round = turned ? (seen[2] - Math.sign(seen[2]) * 30 * RAD) / RAD : 0; let bad = null;
+        const turned = talks && !away && list(c.on).length === 1 && a.visible && Math.abs(seen[tight ? 2 : 1]) > 42 * RAD, round = turned ? (seen[2] - Math.sign(seen[2]) * 30 * RAD) / RAD : 0; let bad = null;
         for (const b of turned ? [0, -14, 14] : ways) { c.bend = round + b; if (!(bad = hid())) break; }
         if (bad && talks && !away && list(c.on).length === 1 && a.visible) { c.cheat = who; for (const b of [...ways, -80, 80, -110, 110]) { c.bend = b; if (!(bad = hid())) break; } }   // no room to walk round: the actor turns to us instead
+        if (tight && talks && list(c.on).length > 1 && a.visible && Math.abs(seen[2]) > 80 * RAD) c.cheat = who;   // two in the picture: the one who talks opens up to us
         if (!bad) continue; c.bend = 0;
         // Still hidden: a small thing in front of the face is put aside for this one picture.
         for (let n = 0; n < 3; n++) { const id = String(hid() || '').replace('prop:', ''), g = S.set.props[id]; if (!g || g.held || g.tall > .6 || list(c.on).includes(id)) break; c.aside.add(id); }
@@ -292,7 +307,13 @@ export function direct(extra = {}) {
       const t = lerp(c.t, c.end, .5), near2 = Object.keys(S.actors).map(id => { const p = spot(id, S, t); return [Math.hypot(p[0] - c.on[0], p[2] - c.on.at(-1)), id, c.on.length > 2 ? Math.abs(p[1] - c.on[1]) : 0]; }).sort((a, b) => a[0] - b[0])[0];
       if (near2 && near2[0] < .4 && near2[2] < .7) c.on = near2[1];
     }
-    clearView(); clearView();   // the second time for pictures that got another subject
+    /** Nobody can film through a mountain they are standing in: a wall round the camera or round the face is taken out for that picture. */
+    function openUp() {
+      for (const S of Object.values(shots)) for (const c of S.camera) { if (extra.shots?.[S.id]) continue; const out = new Set(), all = solidOf(S); if (!all.length) continue;
+        for (const u of [.05, .35, .65, .95]) { draw(lerp(c.t, c.end - .02, u)); scene.updateMatrixWorld(); camera.updateMatrixWorld(); for (const p of [camera.position.clone(), ...list(c.on).filter(x => actors[x]?.visible).map(x => actors[x].point('head'))]) for (const s of all) if (inside([s], p)) out.add(s); }
+        if (out.size) c.strip = [...out]; }
+    }
+    clearView(); clearView(); openUp();   // the second time for pictures that got another subject
     /** Where every arm is at t, in the actor's own space and in body heights, so that a twitch can be measured. */
     draw.limbs = t => {
       draw(t); const out = {}, p = new THREE.Vector3(); for (const id in current.actors) { const a = actors[id]; if (!a.visible || !a.hands) continue; a.updateMatrixWorld(true);
@@ -303,10 +324,10 @@ export function direct(extra = {}) {
       draw(t); scene.updateMatrixWorld(); camera.updateMatrixWorld(); const S = current, notes = [], c = S.camera[last(S.camera, t)], say = m => notes.push(m), on = T.lines.find(l => t >= l.start && t < l.end && l.caption !== false);
       for (const id of list(c.on).filter(x => actors[x])) {
         const a = actors[id]; if (!a.visible) { say(`the camera is on ${id}, who is not visible`); continue; } const p = a.point('head').project(camera), top = a.point('top').project(camera), r = Math.abs(top.y - p.y); if (p.z > 1 || Math.abs(p.x) > .95 || Math.abs(p.y) > .95) { say(`${id}'s face is out of frame`); continue; }
-        if (r < .030) say(`${id} is tiny in frame; use a closer size`); if (top.y > 1.03 && !['face', 'insert'].includes(c.size)) say(`${id}'s head is cut off by the top edge`); if (on?.speaker === id && !['away', 'back'].includes(S.actors[id].face[last(S.actors[id].face, t)].v) && Math.abs(near(Math.atan2(camera.position.x - a.position.x, camera.position.z - a.position.z), facingOf(a))) > 100 * RAD) say(`${id} speaks with their back to the camera`); const b = blocked(a.point('head'), id); if (b) say(`${b.replace('prop:', '')} hides ${id}'s face`);
+        if (r < .030) say(`${id} is tiny in frame; use a closer size`); if (top.y > 1.03 && !['face', 'insert'].includes(c.size)) say(`${id}'s head is cut off by the top edge`); if (on?.speaker === id && !['away', 'back'].includes(S.actors[id].face[last(S.actors[id].face, t)].v) && Math.abs(near(Math.atan2(camera.position.x - a.position.x, camera.position.z - a.position.z), facingOf(a))) > 100 * RAD) say(`${id} speaks with their back to the camera`); else if (['face', 'close', 'medium', undefined].includes(c.size) && Math.abs(near(Math.atan2(camera.position.x - a.position.x, camera.position.z - a.position.z), facingOf(a))) > 115 * RAD && S.actors[id].pose[last(S.actors[id].pose, t)].v !== 'lie') say(`only the back of ${id}'s head is seen; turn them or the camera`); const b = blocked(a.point('head'), id); if (b) say(`${b.replace('prop:', '')} hides ${id}'s face`);
       }
       for (const id of list(c.on)) { const g = typeof id === 'string' && !actors[id.split('.')[0]] && S.set.props[id.split('.')[0]]; if (!g) continue; const name = id.split('.')[0]; if (!g.visible) { say(`the camera is on ${name}, which is not shown`); continue; } const at = spot(name, S, t), hid = blocked(new THREE.Vector3(...at), 'prop:' + name); if (hid && !g.held) say(`${hid.replace('prop:', '')} hides ${name}`); }
-      const ids = Object.keys(S.actors).filter(i => actors[i].visible); ids.forEach((a, i) => { for (const b of ids.slice(i + 1)) { const p = actors[a].position, q = actors[b].position; if (Math.hypot(p.x - q.x, p.z - q.z) < (bodyOf(a).wide + bodyOf(b).wide) * .30 && Math.abs(p.y - q.y) < .3) say(`${a} and ${b} stand inside each other`); } for (const [k, g] of Object.entries(S.set.props)) { if (!g.visible || g.held || g.flat || S.actors[a].pose[last(S.actors[a].pose, t)].v !== 'stand') continue; const p = actors[a].position, m = bodyOf(a).wide * .22, d = g.position.clone().sub(g.home.pos), B = g.box; if (p.x > B.min.x + d.x - m && p.x < B.max.x + d.x + m && p.z > B.min.z + d.z - m && p.z < B.max.z + d.z + m && p.y < B.max.y - .06 && B.min.y < .5) say(`${a} stands inside ${k}`); } });
+      const ids = Object.keys(S.actors).filter(i => actors[i].visible); ids.forEach((a, i) => { for (const b of ids.slice(i + 1)) { const p = actors[a].position, q = actors[b].position; if (Math.hypot(p.x - q.x, p.z - q.z) < (bodyOf(a).wide + bodyOf(b).wide) * .30 && Math.abs(p.y - q.y) < .3) say(`${a} and ${b} stand inside each other`); } for (const [k, g] of Object.entries(S.set.props)) { if (!g.visible || g.held || g.flat || g.body?.parts || S.actors[a].pose[last(S.actors[a].pose, t)].v !== 'stand') continue; const p = actors[a].position, m = bodyOf(a).wide * .22, d = g.position.clone().sub(g.home.pos), B = g.box; if (p.x > B.min.x + d.x - m && p.x < B.max.x + d.x + m && p.z > B.min.z + d.z - m && p.z < B.max.z + d.z + m && p.y < B.max.y - .06 && B.min.y < .5) say(`${a} stands inside ${k}`); } });
       return notes.map(note => ({ t, shot: S.id, note }));
     };
     return draw;
