@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import os
 import re
 import shutil
 import subprocess
@@ -143,7 +144,7 @@ def review_sheets(film: Path, per_sheet: int = 12) -> list[Path]:
 
 def render(film: Path, draft: bool = False, out: Path | None = None, log=print, tick=None) -> Path:
     out = out or film / "build" / ("draft.mp4" if draft else f"{film.name}.mp4")
-    part = out.with_name(f".{out.stem}.part.mp4")  # a render that is stopped must not spoil the film that is there
+    part = out.with_name(f".{out.stem}.{os.getpid()}-{threading.get_ident()}.part.mp4")  # a render that is stopped, or a second one in another window, must not spoil the film that is there
     sound = film / "build" / "audio" / "mix.wav"
     quality = ["--scale", "0.5", "--samples", "1", "--crf", "21"] if draft else ["--scale", "1", "--samples", "6"]
     try:

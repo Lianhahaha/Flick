@@ -35,3 +35,23 @@ def test_words_fill_the_line():
     words = spread_words("She knew. She always knew.", 3.0)
     assert words[0]["start"] == 0 and words[-1]["end"] == pytest.approx(3.0)
     assert all(a["end"] == b["start"] for a, b in zip(words, words[1:]))
+
+
+def test_two_renders_of_one_film_never_share_a_file(tmp_path, monkeypatch):
+    from pathlib import Path
+
+    from flick import produce
+    parts = []
+
+    def node(film, *args, tick=None):
+        part = Path(args[args.index("--out") + 1])
+        part.write_text(str(len(parts)))
+        parts.append(part)
+        if len(parts) == 1:  # somebody presses the button again in another process while the first is still drawing
+            with monkeypatch.context() as m:
+                m.setattr(produce.os, "getpid", lambda: -1)
+                produce.render(film, log=lambda *_: None)
+    monkeypatch.setattr(produce, "node", node)
+    (tmp_path / "build").mkdir()
+    out = produce.render(tmp_path, log=lambda *_: None)
+    assert parts[0] != parts[1] and out.read_text() == "0" and list((tmp_path / "build").iterdir()) == [out]
