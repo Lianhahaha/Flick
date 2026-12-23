@@ -37,6 +37,9 @@ typing the script, singing the voices, building the set, watching it back, paint
 It runs on your computer and only your computer can reach it. The agent behind the chat has no files and no shell: it can change
 the film you are looking at and nothing else. [More about it](docs/web.md#what-the-agent-can-reach).
 
+You can also hear every voice before you choose who tells the story, read and change the script before anything is
+filmed, give your films the pace of a video you love, and copy a title, description and tags when it is done.
+
 ## The studio in a terminal
 
 `python -m flick` opens a conversation, like a coding agent, except that it makes films. Type an idea and watch it being
@@ -95,7 +98,8 @@ average, and the time left by 12 to 15% of the run, with little or no history to
 |---|---|
 | `python -m flick web` | The studio in your browser. `--port`, `--no-open` |
 | `python -m flick` | The studio in a terminal: talk, choose models, change films |
-| `python -m flick make "brief"` | One film without the conversation. `--format`, `--seconds`, `--aspect`, `--look`, `--pace fast\|balanced\|best`, `--agent`, `--model`, `--effort`, `--connect` |
+| `python -m flick make "brief"` | One film without the conversation. `--format`, `--seconds`, `--aspect`, `--look`, `--pace fast\|balanced\|best`, `--agent`, `--model`, `--effort`, `--voice`, `--connect` |
+| `python -m flick study <links or files>` | Measure videos that work: first words, words a minute, picture length, camera moves. `--use` gives your films their pace, `--forget` stops that |
 | `python -m flick make --script my.txt "deadpan, at a bus stop"` | Film your own script, word for word |
 | `python -m flick models` | The models your plan offers, and their effort levels |
 | `python -m flick make --resume <film>` | Continue a film that stopped |
