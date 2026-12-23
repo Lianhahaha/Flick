@@ -76,3 +76,15 @@ def test_a_step_that_runs_over_still_has_time_left():
 
 def test_times_read_like_a_person_says_them():
     assert clock_text(42.4) == "42s" and clock_text(157) == "2m 35s" and clock_text(59.6) == "1m 00s"
+
+
+def test_a_step_that_is_done_again_goes_back_and_does_not_stand_at_99():
+    now = [0.0]
+    p = Progress([Step("render", "Rendering", "render", 100)], clock=lambda: now[0], store=False)
+    p.start("render", 100)
+    for n in range(1, 101):
+        now[0] += 1
+        p.tick("render", n, 100)
+    now[0] += 1
+    p.tick("render", 1, 100)
+    assert p.state()["percent"] < 90 and p.state()["left"] > 5

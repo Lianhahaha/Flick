@@ -355,3 +355,18 @@ def test_a_script_that_runs_long_is_cut_but_keeps_its_ends(monkeypatch):
     left = [x["id"] for _, x in screenplay.lines(play)]
     assert ids[0] in left and ids[1] not in left
     monkeypatch.setattr(screenplay, "lint", real)
+
+
+def test_a_file_that_could_not_be_saved_does_not_undo_the_last_changes(tmp_path, monkeypatch):
+    from flick import director, produce
+    (tmp_path / "staging.json").write_text("new")
+    tries = []
+
+    def render(film, **_):
+        tries.append(1)
+        if len(tries) == 1:
+            raise produce.RenderError("[mp4 @ 0x5] Unable to re-open film.mp4 output file for the second pass")
+        return film / "film.mp4"
+    monkeypatch.setattr(produce, "render", render)
+    director.final_render(None, tmp_path, {"staging.json": "old"}, log=lambda *_: None)
+    assert (tmp_path / "staging.json").read_text() == "new"

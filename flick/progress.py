@@ -77,6 +77,8 @@ class Progress:
     def tick(self, name: str, done: float, total: float | None = None) -> None:
         with self.lock:
             s = self.steps[name]
+            if s.total and s.done > s.total * 0.5 and done <= s.total * 0.02:  # it is being done all over again: say so, instead of standing at 99%
+                s.began, s.done, self.best = self.clock(), 0.0, 0.0
             s.done = max(s.done, done)
             s.total = total or s.total
         self.refresh()

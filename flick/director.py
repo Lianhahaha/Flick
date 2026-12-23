@@ -751,6 +751,9 @@ def final_render(s: Session, film: Path, safe: dict | None, log=print, tick=None
     try:
         return produce.render(film, log=quiet(log), tick=tick)
     except produce.RenderError as e:
+        if re.search(r"ffmpeg|\[mp4|re-open|No space|ENOSPC", str(e)):  # the file went wrong, not the film
+            log("  the video could not be saved; drawing it once more")
+            return produce.render(film, log=quiet(log), tick=tick)
         if not safe:
             raise
         log(f"  the last changes do not play ({str(e).splitlines()[0][:120]}); rendering the version before them")
