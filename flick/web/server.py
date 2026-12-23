@@ -148,6 +148,8 @@ def changing(change):
 DO = {
     "make": lambda s, g: {"job": s.room.make(g["brief"] if isinstance(g.get("brief"), str) else "", g.get("options") or {}, g.get("pitch"))},
     "pitch": lambda s, g: {"job": s.room.pitch(g["brief"] if isinstance(g.get("brief"), str) else "")},
+    "study": lambda s, g: {"job": s.room.study(word(g, "link", 600))},
+    "unstudy": lambda s, g: s.room.unstudy(),
     "unpitch": lambda s, g: s.room.unpitch(),
     "talk": lambda s, g: {"job": s.room.talk(g.get("film"), word(g, "text"))},
     "line": lambda s, g: {"job": s.room.line(g.get("film"), word(g, "line", 80), word(g, "text"), word(g, "emotion", 40))},

@@ -64,6 +64,10 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--connect", action="append", default=[], metavar="NAME", help="let the writer use one of your MCP connectors")
     p.add_argument("--resume", metavar="FILM", help="continue or improve a film")
 
+    p = sub.add_parser("study", help="measure how videos that work are made: opening, words a minute, cuts, camera")
+    p.add_argument("video", nargs="*", help="video files, or links (needs yt-dlp)")
+    p.add_argument("--use", action="store_true", help="give new films the pace of these videos")
+    p.add_argument("--forget", action="store_true", help="go back to Flick's own pace")
     p = sub.add_parser("models", help="the models your plan offers, and their effort levels")
     p.add_argument("agent", nargs="?", choices=("claude", "codex", "opencode"))
     p = sub.add_parser("lint", help="check a screenplay's structure and story")
@@ -98,6 +102,8 @@ def main(argv: list[str] | None = None) -> int:
     if a.command == "web":
         from flick.web.server import main as web
         return web(a.port, not a.no_open)
+    if a.command == "study":
+        return study_videos(a.video, a.use, a.forget)
     if a.command == "models":
         return list_models(a.agent)
     if a.command == "make":
@@ -119,6 +125,28 @@ def main(argv: list[str] | None = None) -> int:
         produce.render(film, a.draft, a.out.resolve() if a.out else None)
     elif a.command == "preview":
         produce.node(film, "--serve")
+    return 0
+
+
+def study_videos(videos: list[str], use: bool, forget: bool) -> int:
+    from flick import study
+    if forget:
+        settings.save(study=None)
+        print("new films go at Flick's own pace again")
+    found = []
+    for v in videos:
+        try:
+            found.append(study.look_at(v))
+        except (ValueError, OSError, subprocess.SubprocessError) as e:
+            print(f"{v}: {e}")
+    if not found:
+        return int(bool(videos))
+    print(study.table(found))
+    s = study.shared(found)
+    print(f"\nIn common: {s['words_a_minute'] or '-'} words a minute, a new picture every {s['shot']} s, {s['moving']:.0%} of the pictures move, mostly {max(s['moves'], key=s['moves'].get)}.")
+    if use:
+        settings.save(study=study.lesson(found))
+        print("New films are told at this pace.")
     return 0
 
 

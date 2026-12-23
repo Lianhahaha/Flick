@@ -59,6 +59,7 @@ export function chime() {
   setTimeout(() => ctx.close(), 1500);
 }
 function finish(last) {
+  if (last.kind === 'study') { if (last.status === 'failed') toast(sentence(last.message), { bad: true, seconds: 12 }); else if (last.status === 'done') toast('Studied. Your next world stories take its pace.'); return; }
   if (last.kind === 'pitch') { if (last.status === 'failed') toast(sentence(last.message), { bad: true, seconds: 12 }); else if (last.status === 'done' && open !== 'home/') toast('Five stories are waiting for you.', { action: { label: 'Choose', go: () => { location.hash = '#/'; } } }); return; }
   const { prefs, films } = store.state, title = films.find(f => f.name === last.film)?.title, watching = open === `film/${last.film}`;
   if (last.kind === 'make' && !last.film && last.status !== 'done') {

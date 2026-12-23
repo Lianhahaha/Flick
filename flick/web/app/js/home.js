@@ -43,7 +43,7 @@ export default function home(main) {
   popover(style, () => [segments('Look', store.choices.looks.map(l => ({ ...l, picture: `/app/looks/${l.id}.webp` })), store.state.options.look, id => { set({ look: id }); chips(); }, { column: true }), segments('Care taken', store.choices.paces, store.state.options.pace, id => { set({ pace: id }); chips(); }, { column: true })], { label: 'Look and care' });
   popover(model, tools => picker(tools), { label: 'Model and effort', size: 'wide' });
 
-  const ideas = h('div.ideas'), films = h('section.films'), pitches = h('section.pitches', { 'aria-live': 'polite' }), latest = h('article.latest'), queue = h('section.queue'), cast = h('section.cast'); let newest = null, asked = '', seen = [], crowd = false;
+  const ideas = h('div.ideas'), films = h('section.films'), pitches = h('section.pitches', { 'aria-live': 'polite' }), latest = h('article.latest'), queue = h('section.queue'), study = h('section.study', { 'aria-live': 'polite' }), cast = h('section.cast'); let newest = null, asked = '', seen = [], crowd = false;
   const use = t => { box.value = t; box.fit(); setDraft(t); note.hidden = true; main.scrollTo({ top: 0, behavior: 'smooth' }); box.focus({ preventScroll: true }); };
   function chips() {
     $('span', what).textContent = kind().label; $('span', shape).textContent = `${label('aspects', store.state.options.aspect)}, ${time(seconds())}`;
@@ -56,7 +56,7 @@ export default function home(main) {
       return [one, two, h('span', three, h('button.round', { 'aria-label': 'Other ideas', title: 'Other ideas', onclick: () => { deal += 3; fresh(); } }, icon('shuffle', 18)))];
     });
   }
-  main.replaceChildren(h('div.home', h('h1', 'What is the next film about?'), h('div.stand', pip.el, h('div.composer', box, row)), note, pitches, ideas, h('div.table', latest, queue), cast, films));
+  main.replaceChildren(h('div.home', h('h1', 'What is the next film about?'), h('div.stand', pip.el, h('div.composer', box, row)), note, pitches, ideas, h('div.table', latest, queue), study, cast, films));
   if (trouble) {
     pip.play('sorry');
     say(trouble.message, trouble.fix === 'accounts' ? h('a.pill', { href: '#/settings/accounts' }, 'Open accounts') : trouble.fix === 'model' ? h('a.pill', { href: '#/settings/model' }, 'Choose another model') : h('button.pill', { onclick: go }, 'Try again'));
@@ -90,7 +90,7 @@ export default function home(main) {
   }
 
   function showQueue() {
-    const live = store.live, s = store.state, p = live?.progress, name = j => j.pitch || j.text || s.films.find(f => f.name === j.film)?.title, DOES = { make: 'A new film', talk: 'A change you asked for', line: 'A line, recorded again', render: 'A new video of it', undo: 'Going back one change', pitch: 'Five stories to choose from' };
+    const live = store.live, s = store.state, p = live?.progress, name = j => j.pitch || j.text || s.films.find(f => f.name === j.film)?.title, DOES = { make: 'A new film', talk: 'A change you asked for', line: 'A line, recorded again', render: 'A new video of it', undo: 'Going back one change', pitch: 'Five stories to choose from', study: 'A video to learn its pace from' };
     const about = j => DOES[j.kind], all = IDEAS[s.options.format] || IDEAS.world, tries = [0, 1, 2, 3].map(i => all[(deal + i) % all.length]);
     redraw(queue, [live && [live.id, live.title, live.doing, Math.round(p?.percent || 0), p && time(p.left)], s.queue, !live && !s.queue.length && tries], () => live || s.queue.length ? [
       h('h2', 'On the table'),
@@ -99,6 +99,22 @@ export default function home(main) {
       h('p.hint', 'Films are made one after another. Keep adding ideas; you can close this page meanwhile.')] : [
       h('div.row', h('h2', 'Nothing to write yet?'), h('span.grow'), h('button.round', { 'aria-label': 'Other ideas', title: 'Other ideas', onclick: () => { deal += 4; showQueue(); } }, icon('shuffle', 18))),
       h('div.tries', tries.map(t => h('button', { onclick: () => use(t) }, t))), h('p.hint', 'Add as many as you like. Flick makes them one after another.')]);
+  }
+
+  // ---------------------------------------------------------------- a video to learn from
+
+  let link = '', why = '';
+  function showStudy() {
+    const s = store.state.study, live = store.live?.kind === 'study', now = live || store.state.queue.some(j => j.kind === 'study');
+    const send = () => { const text = input.value.trim(); why = ''; act('study', { link: text }).then(() => { link = ''; }, e => { why = sentence(e.message); showStudy(); }); };
+    const input = h('input', { type: 'url', placeholder: 'https://youtube.com/shorts/…', value: link, 'aria-label': 'Link of a video', maxLength: 500, oninput: () => { link = input.value; }, onkeydown: e => { if (e.key === 'Enter') send(); } });
+    const form = h('div.row.link', input, h('button.pill', { onclick: send }, 'Study it')), fact = (n, text) => h('div', h('b', n), h('small', text));
+    redraw(study, [s?.link, s?.titles, now, live, why], () => [
+      h('div.row', h('h2', now ? 'Watching it closely' : s ? 'Your films move like this one' : 'Seen a video you love?'), h('span.grow'), s && !now && h('button.quiet', { onclick: () => tap('unstudy') }, 'Use Flick’s own pace')),
+      now ? [h('p.hint', live ? 'Counting words, cuts and camera moves. Under a minute for a Short.' : 'It is studied after the work before it.'), h('div.bar.wait', h('i'))]
+        : s ? [h('p.hint', s.titles.join(', ')), h('div.facts', s.words_a_minute && fact(Math.round(s.words_a_minute), 'words a minute'), fact(`${s.shot} s`, 'for each picture'), fact(Math.round(s.first_ten), 'cuts in the first ten seconds'), fact(`${Math.round(s.moving * 100)}%`, 'of the pictures move')), s.opens && h('p.opens', h('small', 'It opens with'), `“${s.opens}”`), h('p.hint', 'World stories are told and cut at this speed. The story stays yours.'), form]
+          : [h('p.hint', 'Paste its link. Flick measures how fast it talks, cuts and moves, and gives your next films that pace.'), form],
+      why && h('p.why', { role: 'alert' }, why)]);
   }
 
   function showCast() {
@@ -113,7 +129,7 @@ export default function home(main) {
       fresh(); const s = store.state;
       if (!s.agent.installed.length) say('Flick needs Claude Code, Codex or OpenCode to write and direct.', h('a.pill', { href: '#/settings/accounts' }, 'Add one'));
       const busy = store.live || s.queue.length; button.textContent = busy ? 'Add to queue' : 'Make film';
-      showPitches(); showQueue(); showLatest();
+      showPitches(); showQueue(); showLatest(); showStudy();
       redraw(films, s.films.map(f => [f.name, f.video, f.title, f.pictured]), () => s.films.length ? [h('h2', 'Your films'), h('div.shelf', s.films.map(card))] : []);
     },
   };

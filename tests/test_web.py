@@ -339,3 +339,18 @@ def test_captions_come_as_a_file(web, films):
     assert status == 200 and "tiny.srt" in head["Content-Disposition"]
     assert body.decode() == "1\n00:01:01,500 --> 00:01:05,000\na b c d e f g\n\n2\n00:01:05,000 --> 00:01:05,500\nh\n\n"
     assert call(web, "GET", "/film/tiny/cover?at=1")[0] == 400  # these bytes are no video: said in words, not a crash
+
+
+def test_a_video_can_be_studied_and_forgotten(web, monkeypatch):
+    seen = []
+    one = {"title": "A hit", "seconds": 60, "shot": 1.3, "first_ten": 7, "moving": .8, "moves": {"push in": 3}, "words_a_minute": 250, "opens": "In this town.", "views": 9, "text": "all of its words"}
+    monkeypatch.setattr(rooms.study, "look_at", lambda link: seen.append(link) or one)
+    for bad in ("", "/etc/passwd", "file:///etc/passwd", "http://127.0.0.1/x", "http://localhost/x", "http://printer.local/x", "https://a.com:22/x", "https://me:pw@a.com/x"):
+        assert call(web, "POST", "/api/study", {"link": bad})[0] == 400
+    assert call(web, "POST", "/api/study", {"link": "https://youtube.com/shorts/abc"})[0] == 200
+    wait(lambda: web.room.studied)
+    state = json.loads(call(web, "GET", "/api/state")[1])
+    assert seen == ["https://youtube.com/shorts/abc"] and state["study"]["words_a_minute"] == 250 and "all of its words" not in json.dumps(state)
+    assert settings.load()["study"]["shot"] == 1.3
+    call(web, "POST", "/api/unstudy")
+    assert settings.load()["study"] is None and not web.room.studied

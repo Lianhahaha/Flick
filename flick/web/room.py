@@ -14,7 +14,7 @@ import threading
 import time
 from pathlib import Path
 
-from flick import director, formats, llm, produce, screenplay, settings, tale
+from flick import director, formats, llm, produce, screenplay, settings, study, tale
 from flick.llm import ROOT, Agent, AgentError, Event, Interrupted
 from flick.progress import Heartbeat, Progress, Step
 
@@ -95,6 +95,7 @@ class Room:
         self.queue: list[dict] = []
         self.live: dict | None = None
         self.pitched: dict | None = None     # the stories waiting for a choice
+        self.studied: dict | None = kept.get("study")  # the video whose pace new films take
         self.last: dict | None = None        # how the previous piece of work ended
         self.count = int(time.time() * 1000)
         self.agent: Agent | None = None      # the one at work
@@ -305,7 +306,7 @@ class Room:
                     "agent": {"backend": backend, "label": llm.BACKENDS.get(backend, ""), "model": kept.get("model"), "model_name": self.called(found) if found else kept.get("model") or "Default model", "effort": kept.get("effort"), "installed": llm.installed()},
                     "limits": [{"name": label, "used": round(100 * w["utilization"]), "resets": w.get("resetsAt")} for key, label in (("five_hour", "5-hour limit"), ("seven_day", "Weekly limit"))
                                if backend == "claude" and (w := self.limits.get(key)) and w.get("utilization") is not None and (w.get("resetsAt") or 0) > now],
-                    "queue": [{**{k: j.get(k) for k in ("id", "kind", "film", "text")}, "pitch": ((j.get("options") or {}).get("idea") or {}).get("rule")} for j in self.queue], "last": self.last,
+                    "study": self.studied, "queue": [{**{k: j.get(k) for k in ("id", "kind", "film", "text")}, "pitch": ((j.get("options") or {}).get("idea") or {}).get("rule")} for j in self.queue], "last": self.last,
                     "pitches": self.pitched and {"brief": self.pitched["brief"], "at": self.pitched["at"], "ideas": [{k: str(x.get(k) or "") for k in ("rule", "change", "retell", "thing")} | {"teller": x["teller"] if isinstance(x.get("teller"), str) else ""} for x in self.pitched["ideas"]]},
                     "clock": {"runs": len(past), "percent": round(sum(x["percent_error"] for x in past) / len(past)), "time": round(sum(x["time_error"] for x in past) / len(past))} if past else None}
 
@@ -422,6 +423,27 @@ class Room:
             if any(j["kind"] == "pitch" for j in [self.live or {"kind": ""}, *self.queue]):
                 raise Refused("the last pitches are still being thought up")
         return self.add("pitch", None, brief)
+
+    def study(self, link: str) -> int:
+        """Only a public web address: a page in a browser does not get to name files or machines at home."""
+        import urllib.parse
+        link = link.strip()
+        try:
+            at = urllib.parse.urlsplit(link)
+            host = at.hostname or ""
+        except ValueError:
+            host = ""
+        if not host or at.scheme not in ("http", "https") or at.username or at.port or not re.fullmatch(r"(?:[a-z0-9-]+\.)+[a-z]{2,}", host) or re.search(r"\.(?:local|internal|localhost|lan|home|arpa)$", host) or len(link) > 500:
+            raise Refused("paste the link of one video, such as a YouTube Short")
+        with self.lock:
+            if any(j["kind"] == "study" for j in [self.live or {"kind": ""}, *self.queue]):
+                raise Refused("the last video is still being studied")
+        return self.add("study", None, link)
+
+    def unstudy(self) -> None:
+        self.studied = None
+        settings.save(study=None)
+        self.tell("state")
 
     def unpitch(self) -> None:
         self.pitched = None
@@ -582,6 +604,17 @@ class Room:
         if not ideas:
             raise AgentError("the model did not send any stories; try again")
         self.pitched = {"brief": job["text"], "ideas": ideas, "at": time.time()}
+        return ""
+
+    def do_study(self, job: dict) -> str:
+        try:
+            found = study.look_at(job["text"])
+        except subprocess.TimeoutExpired:
+            raise Refused("that video took too long to fetch; try a shorter one") from None
+        except ValueError as e:
+            raise Refused(str(e)) from None
+        self.studied = {**study.lesson([found]), "opens": found.get("opens", ""), "link": job["text"], "views": found.get("views")}
+        settings.save(study=self.studied)
         return ""
 
     def do_talk(self, job: dict) -> str:

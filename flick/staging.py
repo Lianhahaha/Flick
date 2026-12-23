@@ -351,7 +351,7 @@ def keep_cutting(plan: dict, play: dict) -> dict:
         return plan
     clock = compile_timeline(play)
     lines = {x["shot"]: x for x in clock["lines"]}
-    side = 1
+    side, most = 1, float(play.get("picture") or PICTURE)
     for s in clock["shots"]:
         shot, line = plan["shots"].get(s["id"]), lines.get(s["id"])
         if not isinstance(shot, dict) or not line:
@@ -360,7 +360,7 @@ def keep_cutting(plan: dict, play: dict) -> dict:
         if cams:
             shot["camera"] = cams if len(cams) > 1 else cams[0]
         length = s["end"] - s["start"]
-        if len(cams) != 1 or length <= LONG or cams[0].get("move") == "static":
+        if len(cams) != 1 or length <= LONG * most / PICTURE or cams[0].get("move") == "static":
             continue
         words, seen, at = line["words"], set(), []
         for i, w in enumerate(words):
@@ -371,8 +371,8 @@ def keep_cutting(plan: dict, play: dict) -> dict:
         first, people = cams[0], [a for a in shot.get("actors") or {}]
         on = first.get("on") if first.get("on") is not None else (people[0] if people else None)
         last, extra = 0.0, []
-        for n in range(1, max(2, round(length / PICTURE))):
-            want = length * n / max(2, round(length / PICTURE))
+        for n in range(1, max(2, round(length / most))):
+            want = length * n / max(2, round(length / most))
             free = [x for x in at if x[0] - last >= .75]
             if not free:
                 break

@@ -9,6 +9,7 @@ from __future__ import annotations
 import json
 import re
 
+from flick import study
 from flick.screenplay import CLICHES, EMOTIONS, MOODS, Note, content, sentences, spoken
 
 NAME = "world"
@@ -87,6 +88,7 @@ def compile_play(tale: dict, options: dict) -> dict:
     """A tale is a list of lines; a screenplay is shots with beats. One line, one shot."""
     if not isinstance(tale, dict) or not isinstance(tale.get("lines"), list) or not isinstance(tale.get("characters"), dict) or not tale["characters"]:
         return {}
+    pace, picture = study.told_like(options, PACE)
     chars = {k: dict(c) if isinstance(c, dict) else {"name": k} for k, c in tale["characters"].items()}
     teller = next((k for k, c in chars.items() if c.get("teller") or c.get("narrator")), next(iter(chars)))
     for k, c in chars.items():
@@ -104,7 +106,7 @@ def compile_play(tale: dict, options: dict) -> dict:
         if x.get("place") and x["place"] != place:
             place, outside = x["place"], bool(x.get("outside"))
         outside = bool(x["outside"]) if "outside" in x else outside
-        line = {"id": f"l{n:02d}", "speaker": x["who"] if x.get("who") in chars else teller, "text": str(x["text"]).strip().strip("|").strip(), "emotion": x["emotion"] if x.get("emotion") in EMOTIONS else "neutral", "after": BREATH, "pace": PACE, "lively": LIVELY}
+        line = {"id": f"l{n:02d}", "speaker": x["who"] if x.get("who") in chars else teller, "text": str(x["text"]).strip().strip("|").strip(), "emotion": x["emotion"] if x.get("emotion") in EMOTIONS else "neutral", "after": BREATH, "pace": round(pace, 2), "lively": LIVELY}
         if x.get("who") not in chars:
             line["over"] = True
         beats = [{"line": line}]
@@ -116,7 +118,7 @@ def compile_play(tale: dict, options: dict) -> dict:
             sfx.append({"at": f"s{n:02d}", "sound": str(x["sfx"])})
     if shots:
         shots[-1]["beats"].append({"hold": 0.7})
-    return {"title": tale.get("title"), "logline": tale.get("logline"), "turn": tale.get("turn"), "format": NAME, "aspect": options.get("aspect", "9:16"), "look": options.get("look"), "fps": 30,
+    return {"title": tale.get("title"), "logline": tale.get("logline"), "turn": tale.get("turn"), "format": NAME, "aspect": options.get("aspect", "9:16"), "look": options.get("look"), "fps": 30, **({"picture": picture} if picture else {}),
             "places": tale.get("places") if isinstance(tale.get("places"), dict) else {}, "characters": chars, "shots": shots, "sfx": sfx[:24]}
 
 
@@ -272,7 +274,7 @@ Return the whole film again as the same JSON, with every line, changed or not.""
 
 def write(s, answer, guide_text: str, rules: str, brief: str, options: dict, log, stage, reader=None, check=None) -> dict:
     """Idea, draft, a cold read, and one mending. The better of the two is kept."""
-    aim = round(options["seconds"] * PACE * .97)
+    aim = round(options["seconds"] * study.told_like(options, PACE)[0] * .97)
 
     def built(raw):
         play = compile_play(raw, options)

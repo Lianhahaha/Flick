@@ -22,7 +22,7 @@ from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
 from pathlib import Path
 
-from flick import formats, produce, screenplay, score, staging, tale, timeline, writers
+from flick import formats, produce, screenplay, score, settings, staging, tale, timeline, writers
 from flick.llm import ROOT, Agent, AgentError, Session, parse_json
 from flick import cast
 from flick.progress import Heartbeat, Progress, Step
@@ -76,7 +76,7 @@ def slug(title: str) -> str:
 def write(agent: Agent, brief: str, options: dict, pace: Pace, log=print, stage=lambda name, go: go()) -> dict:
     kind = formats.get(options.get("format"))
     script = options.get("script") or writers.own_script(brief)
-    length = "" if script else f" Aim for {options['seconds']} seconds in total, silences included: about {round(options['seconds'] * kind.pace)} spoken words."
+    length = "" if script or kind.name == tale.NAME else f" Aim for {options['seconds']} seconds in total, silences included: about {round(options['seconds'] * kind.pace)} spoken words."
     rules = f"""Voices to cast from (a = American, b = British, f/m = female/male). Cast by ear: each character a different voice that fits who
 they are, their age and their mood; no two speakers share one. Use pitch and speed to age or size a voice.
 {cast.menu()}
@@ -622,7 +622,7 @@ def steps_for(options: dict, pace: Pace, agent: Agent, have: set[str] = frozense
 def make(brief: str, options: dict, agent: Agent | None = None, log=print, show=None, keep_session: bool = False, opened=lambda film: None):
     """Make a film. Returns the path of the MP4, or (path, session) when the session is to stay open."""
     agent = agent or Agent()
-    options = {"seconds": 45, "aspect": "9:16", "look": "toy3d", "format": formats.DEFAULT, "pace": "balanced", **{k: v for k, v in options.items() if v is not None}}
+    options = {"study": settings.load().get("study"), "seconds": 45, "aspect": "9:16", "look": "toy3d", "format": formats.DEFAULT, "pace": "balanced", **{k: v for k, v in options.items() if v is not None}}
     pace = PACES[options["pace"]]
     script = None if options.get("film") else options.get("script") or writers.own_script(brief)
     if script:
