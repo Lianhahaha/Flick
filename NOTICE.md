@@ -12,6 +12,9 @@ MIT-licensed projects. Keep their notices when redistributing.
 | GreenSock gsap-skills | https://github.com/greensock/gsap-skills | MIT (skills; GSAP library separate) | Timeline/easing guidance |
 | whaleyxbt claude-motion | https://github.com/whaleyxbt/claude-motion | MIT | Review, sound and web-sim skills |
 | ClaudeAnimationBase / painted-animation | https://github.com/JohnHeibel/ClaudeAnimationBase · https://github.com/tuzhechen2005/painted-animation | MIT | Origin of `render.mjs` and the headless-Chrome render contract |
+| arjun988 blender-skills | https://github.com/arjun988/blender-skills | MIT | Camera, lighting, rendering, compositing and review skills |
+| AustinZ21 cinematic-skills | https://github.com/AustinZ21/cinematic-skills | MIT | Shot-director skill |
+| rea-video | https://github.com/JuneYaooo/rea-video | Apache-2.0 | Skill for taking a reference video apart (text only; the program is installed separately) |
 | Piper | https://github.com/rhasspy/piper | MIT | Local neural text-to-speech |
 | Rhubarb Lip Sync | https://github.com/DanielSWolf/rhubarb-lip-sync | MIT | Audio → 2D mouth-shape cues |
 | Toonflow | https://github.com/HBAI-Ltd/Toonflow-app | MIT | Reference architecture only; not vendored here |

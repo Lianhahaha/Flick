@@ -29,6 +29,23 @@ where needed, references and scripts.
 | `skills/web-sims` | whaleyxbt/claude-motion | MIT | 60 fps browser simulations. |
 | `skills/motion-design-toolkit` | whaleyxbt/claude-motion | MIT | A second, more numeric motion-design voice; complements LottieFiles. |
 
+## Directing and finishing shorts
+
+| Skill | Upstream (commit) | Licence | Used for |
+|---|---|---|---|
+| `skills/shot-director` | [AustinZ21/cinematic-skills](https://github.com/AustinZ21/cinematic-skills) (`0e5b3fe`) | MIT | Planning and reviewing every shot. The core of `flick/guides/shots.md`. |
+| `skills/camera-cinematography` | [arjun988/blender-skills](https://github.com/arjun988/blender-skills) (`7b6c2b1`) | MIT | Lenses, framing, moves. |
+| `skills/lighting` | arjun988 | MIT | Three-point light, motivated light, night scenes with readable faces. |
+| `skills/rendering` | arjun988 | MIT | Test frames before long renders, depth of field, colour management. |
+| `skills/compositing` | arjun988 | MIT | Grade, glow, vignette. |
+| `skills/qa-review` | arjun988 | MIT | Look at test frames, name defects by severity, ship or do not ship. |
+| `skills/references` | arjun988 | MIT | Checklists that `rendering` and `qa-review` point to. Not a skill. |
+| `skills/rea-video` | [JuneYaooo/rea-video](https://github.com/JuneYaooo/rea-video) (`80deb2b`) | Apache-2.0 | Taking a reference video apart, shot by shot. Needs its own command: `uv tool install "rea-video @ git+https://github.com/JuneYaooo/rea-video@80deb2b46c09242aa3bf20fcd2ba65beb84c0345"`. |
+
+The five from arjun988 are written for Blender. Flick draws with three.js, so its agent does not follow them word for word: what holds for any
+camera and any light is rewritten, in Flick's own words for sizes and moves, in `flick/guides/shots.md`, which the director reads before every film.
+`python -m flick study` is Flick's own, smaller measure of a reference video and needs nothing extra.
+
 ## Deliberately not vendored
 
 | Repo | Why |
