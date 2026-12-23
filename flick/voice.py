@@ -448,8 +448,54 @@ def align(text: str, heard: list[dict], length: float) -> list[dict]:
 
 # ---------------------------------------------------------------- the booth
 
+def liven(audio: np.ndarray, by: float) -> np.ndarray:
+    """The same voice at the same speed, going further up and further down: the tune of the sentence stretched round its middle.
+
+    One period at a time (TD-PSOLA), so the timbre of the voice stays where it was and only the melody moves."""
+    import librosa
+    from scipy.signal import medfilt
+    hop = 128
+    f0, voiced, _ = librosa.pyin(audio, fmin=70, fmax=600, sr=SR, frame_length=2048, hop_length=hop)
+    sung = voiced & np.isfinite(f0)
+    if sung.sum() < 40:
+        return audio
+    mid = np.median(f0[sung])
+    steps = np.interp(np.arange(len(f0)), np.flatnonzero(sung), medfilt(12 * np.log2(f0[sung] / mid), 9))
+    steps = np.clip(steps, -9, 9)  # an octave slip of the tracker is not a melody
+    ease = np.convolve(sung.astype(float), np.hanning(9) / np.hanning(9).sum(), "same")
+    more = np.clip((by - 1) * steps, -3.0, 3.5) * ease
+    period = SR / (mid * 2 ** (steps / 12))
+    at = lambda curve, n: float(curve[min(len(curve) - 1, max(0, round(n / hop)))])
+    marks, n = [], 0.0
+    while n < len(audio):  # one mark a period, on its peak where there is a voice
+        p = at(period, n)
+        if sung[min(len(sung) - 1, round(n / hop))]:
+            a, b = int(max(0, n - .3 * p)), int(min(len(audio), n + .3 * p + 1))
+            n = a + int(np.argmax(audio[a:b])) if b > a else n
+        if marks and n <= marks[-1]:
+            n = marks[-1] + p
+        marks.append(n)
+        n += p
+    marks = np.array(marks)
+    out, weight, n = np.zeros(len(audio), np.float64), np.zeros(len(audio), np.float64), marks[0]
+    while n < len(audio):
+        m = marks[np.argmin(np.abs(marks - n))]
+        p = int(at(period, m))
+        a, b, shift = int(m) - p, int(m) + p, int(round(n)) - int(m)
+        low = max(0, -a, -(a + shift))
+        high = min(b - a, len(audio) - a, len(audio) - a - shift)
+        if high > low:
+            w = np.hanning(2 * p + 2)[1:-1][low:high]
+            out[a + shift + low:a + shift + high] += audio[a + low:a + high] * w
+            weight[a + shift + low:a + shift + high] += w
+        n += p / 2 ** (at(more, n) / 12)
+    # Nothing has moved in time, so the consonants can stay exactly as the actor said them.
+    moved = np.interp(np.arange(len(audio)), np.arange(len(ease)) * hop, np.clip(ease * 1.6 - .5, 0, 1))
+    return (audio * (1 - moved) + out / np.maximum(weight, .5) * moved).astype(np.float32)
+
+
 def hurry(audio: np.ndarray, text: str, pace: float) -> np.ndarray:
-    """Somebody telling a story at speed: no pauses to think, and an even pace (up to a third faster, or a little slower) at the same pitch."""
+    """Somebody telling a story at speed: no pauses to think, and an even pace (up to two fifths faster, or a little slower) at the same pitch."""
     window = SR // 100
     frames = len(audio) // window
     if frames < 12:
@@ -460,7 +506,7 @@ def hurry(audio: np.ndarray, text: str, pace: float) -> np.ndarray:
         run = run + 1 if quiet[i] else 0
         keep[i] = run <= 13
     audio = np.concatenate([audio[:frames * window].reshape(frames, window)[keep].ravel(), audio[frames * window:]])
-    factor = np.clip(pace / max(0.5, len(normal(spoken(text))) / (len(audio) / SR)), 0.88, 1.32)
+    factor = np.clip(pace / max(0.5, len(normal(spoken(text))) / (len(audio) / SR)), 0.88, 1.42)
     if abs(factor - 1) < 0.04:
         return audio
     out = subprocess.run(["ffmpeg", "-v", "error", "-f", "f32le", "-ar", str(SR), "-ac", "1", "-i", "-", "-af", f"atempo={factor:.4f}", "-f", "f32le", "-"], input=audio.astype(np.float32).tobytes(), capture_output=True, check=True)
@@ -513,7 +559,7 @@ class Booth:
         text = line.get("say", line["text"])
         engine = self.actor.name if self.actor else self.kokoro.name
         key, kept = (hashlib.sha1(json.dumps([text, emotion, cast, how, engine, self.takes, bool(self.ear),
-                                              line.get("seed", 0), v, *([line["pace"]] if line.get("pace") else [])], sort_keys=True).encode()).hexdigest()[:12] for v in (VERSION, KEPT))
+                                              line.get("seed", 0), v, *([line["pace"]] if line.get("pace") else []), *([line["lively"]] if line.get("lively") else [])], sort_keys=True).encode()).hexdigest()[:12] for v in (VERSION, KEPT))
         final, meta = self.folder / f"{line['id']}.wav", self.folder / f"{line['id']}.json"
         if meta.exists() and final.exists():
             saved = json.loads(meta.read_text(encoding="utf-8"))
@@ -538,6 +584,8 @@ class Booth:
                 audio = self.kokoro.say(spoken(text), cast.get("ref", "af_heart"), how["speed"] * cast.get("speed", 1))
                 audio = shift_pitch(audio, cast.get("pitch", 0) + how["pitch"])
             audio = level(breathe(trim(audio), how.get("breath", 0)), -20 + how["gain"])
+            if line.get("lively") and not how.get("breath"):
+                audio = liven(audio, line["lively"])
             if line.get("pace"):
                 audio = hurry(audio, text, line["pace"])
             wav = self.folder / "takes" / f"{line['id']}-{n}.wav"
@@ -547,6 +595,8 @@ class Booth:
             length, (tune, voiced) = len(audio) / SR, melody(audio)
             # The size of the body is not a feeling: take the character's own pitch out again before judging the tone.
             now = voiceprint(audio, text)
+            if line.get("lively") and now["move"]:
+                now["move"] /= line["lively"]
             away = off_tone({**now, "pitch": now["pitch"] and now["pitch"] / 2 ** (cast.get("pitch", 0) / 12)}, still, emotion)
             rate = len(normal(spoken(text))) / max(length, 0.1)
             # Words first, then expression; a read faster than speech is a glitch.
@@ -585,7 +635,7 @@ def is_garbled(take: dict) -> bool:
 def good(take: dict, how: dict) -> bool:
     """Every word right, the right tone, a voice that moves as this feeling should, at a human speed."""
     breathy = bool(how.get("breath"))  # a whisper has no pitch to move
-    return take["errors"] <= (0 if len(take["heard"].split()) > 2 else GARBLED) and 0.9 <= take["rate"] <= 4.3 and take.get("tone", 0) <= NEAR and (breathy or (take["melody"] >= 1.5 * how["range"] and take["voiced"] >= 0.4))
+    return take["errors"] <= (0 if len(take["heard"].split()) > 2 else GARBLED) and 0.9 <= take["rate"] <= 4.8 and take.get("tone", 0) <= NEAR and (breathy or (take["melody"] >= 1.5 * how["range"] and take["voiced"] >= 0.4))
 
 
 _ready: tuple | None = None
