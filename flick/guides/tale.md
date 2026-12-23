@@ -12,17 +12,22 @@ People watch to the end because each sentence is easy, each one is stranger than
 - It is about something true underneath: being left out, a lie everybody agrees on, a parent working too hard, being afraid to ask. Never say what.
 - It is not a dream, a game, a simulation, a test or a metaphor, and nobody wakes up.
 
-## The shape (about 300 words, 40 lines)
-1. **The rule** (line 1, under 14 words), then **the cost** (lines 2 and 3). No greeting, no question, no scene-setting.
-2. **How people live with it** (8 to 10 lines): exact, practical, absurd facts, each a new picture, each worse than the one before. Two of them are named people
-   with one line each: "Mr Okafor has been holding the same door since Tuesday."
-3. **Me** (4 or 5 lines): "My name is ..." with an age and a job, and the one person or thing I would miss. This is where they start to care.
-4. **Then last night** (one line that starts something): a noise, a crack, a letter, a thing that moved. From here every line is "so" or "but", never "also".
-5. **I go and look** (6 to 8 lines): what I do, step by step, and what I find. Somebody says a few words out loud. The best picture of the film is here.
-   **Then it goes wrong, large**: the whole town in it, running, falling, holding on. Two or three lines of real trouble, caused by what I did.
-6. **What it really is**: the rule was right, but for the wrong reason. It has to be guessable from two things we already saw, and it makes an early joke matter.
-7. **What I do about it** (4 to 6 lines): a decision that costs me something, and what happens, large.
-8. **After**: what is different now, in two or three lines. **The last line brings back an early joke or the first line, and turns it round.**
+## The shape (for 100 seconds: about 370 words, 48 lines; longer or shorter in proportion)
+1. **The rule** (line 1, under 14 words), said about something we can see happen: "In this town, ...". Then **how it works, exactly** (2 to 4 lines, "You see, ..."): when, what it does
+   to you, what happens if you break it. A viewer who has only heard these lines could play by the rule. No greeting, no question. Something dangerous is seen inside two seconds.
+2. **How people live with it** (5 to 7 lines): quick, exact, absurd facts, each a new picture. A list goes one word to a picture: "The bank. The school. The dentist." One or two of them
+   are named people. One of these facts is **the loophole**: something about the rule that everybody knows and nobody has ever used. Say it as a joke and hurry on.
+3. **Me** (4 to 6 lines): name, age, and what the rule makes of me: the weakest, the odd one out, the one who is good at the wrong thing. And the one person I would miss.
+4. **Until one night** (by a quarter of the film): the rule takes, or is about to take, that person. Not a mystery to look into: somebody to get back, with a clock running.
+5. **I go after them** (8 to 12 lines): what I do, step by step. I try the obvious thing and it fails. It gets worse. Somebody says a few words out loud.
+6. **I use the rule** (6 to 10 lines): the loophole, done on purpose, by the one person it was a weakness for. A viewer thinks "of course!" and did not see it coming. It works slowly,
+   then all at once: one, then ten, then a hundred. The whole place is in it. It costs me something, or nearly does.
+7. **After** (2 or 3 lines): what everybody does differently now. **The last line turns the first one round**, or brings an early joke back meaning something else.
+
+**A turn every 15 to 20 seconds**: a line after which the story is about something else than we thought. "But the sun was getting dimmer." "There are 27 cages, and one has always been empty."
+Mark those lines with "twist": true; there are four to seven of them. Between two turns every line makes the last one worse, or explains exactly what we need for the next.
+**The rule is the engine.** What goes wrong goes wrong because of the rule, and what saves us is the rule. No chosen ones, no powers that arrive when needed, nobody wakes up, no villain
+who explains himself. If the ending would work in a film with another rule, it is the wrong ending.
 
 ## The sentences
 - Short and plain: 4 to 12 words, one fact in each, the kind an eleven-year-old says out loud. Main clause first. Simple past or present. No poetry, no moral.
@@ -33,6 +38,7 @@ People watch to the end because each sentence is easy, each one is stranger than
 - **Join the steps.** Every line follows from the one before: because, so, but, until, which is why. A listener hears it once, at speed, and cannot go back. Say who "he" is,
   say why it matters, say what the thing does. Two clear lines beat one clever one. An aside that needs a second to work out is a hole.
 - Say the thing itself. If a stranger would ask "wait, what?" and not get the answer in the next line, rewrite it.
+- It is told at 230 words a minute without a pause, so every word has to be one that is understood at once. Long names, abstract words and clauses inside clauses are lost.
 - Vary how lines begin. A long one, then a very short one. A three-word line is the strongest thing you have; use three of them.
 - Other people speak out loud three to six times, in eight words or fewer, only when it is the best line in the scene. The rest is told.
 - Never: "little did I know", "here's the thing", "but here's the catch", "what if I told you", "that's when I realised", "turns out" more than once, "it wasn't X, it was Y".

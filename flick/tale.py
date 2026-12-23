@@ -12,8 +12,9 @@ import re
 from flick.screenplay import CLICHES, EMOTIONS, MOODS, Note, content, sentences, spoken
 
 NAME = "world"
-PACE = 3.3       # words a second while somebody is telling
-BREATH = 0.05    # seconds between lines: the next sentence is already coming
+PACE = 3.9       # words a second while somebody is telling: 234 a minute. The ones people finish run at 240 to 280
+BREATH = 0.02    # seconds between lines: the next sentence is already coming
+LIVELY = 1.3     # how much further up and down the voice goes than the actor took it
 PARTS = ("rule", "life", "me", "change", "look", "truth", "choice", "after")
 NUMBER = re.compile(r"\d|\b(?:two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen|eighteen|nineteen|twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety|hundred|thousand|million|dozen)\b", re.I)
 VAGUE = re.compile(r"\b(?:something strange|something was wrong|some kind of|strange things|everything changed|weird stuff|a feeling that|for some reason|mysterious|nothing would ever be|never be the same|secrets?\b.{0,12}\bkept)\b", re.I)
@@ -32,10 +33,11 @@ no masks). A good one makes you ask "but then how do they..." and you want to kn
 - "life": five practical, absurd things that follow from it, each about a different part of life (school, shops, sleep, love, the law, animals, old people).
 - "thing": the huge or odd thing we see in the middle of it, how big it is and what it does.
 - "teller": name, age, small job, how they talk, and the one person or thing they stand to lose.
-- "change": what happens last night that has never happened before.
+- "loophole": something about the rule that everybody knows, said early as a joke, that nobody has ever thought of using. It is a weakness of the teller.
+- "change": what happens last night that has never happened before: the rule takes, or is about to take, the one they stand to lose.
 - "disaster": the moment it goes wrong for the whole place, because of what the teller did, as a picture with a hundred people in it.
 - "truth": what the rule is really for. A stranger could have guessed it from two of the things in "life". Name the two.
-- "choice": what the teller does about it, and what it costs them.
+- "choice": how the teller uses the loophole on purpose to put it right, step by step, and what it costs them. It could only work in this place.
 - "last": the last line, an early joke or the first line turned round.
 - "under": the true thing about real people it is about, in five words. It is never said in the film.
 - "retell": how a twelve-year-old tells it to a friend, under 20 words.
@@ -47,7 +49,7 @@ def choose(found) -> dict | None:
     if not ideas:
         return None
     best = found.get("best")
-    return min(enumerate(ideas), key=lambda x: (sum(not x[1].get(k) for k in ("rule", "cost", "life", "change", "truth", "last")) + (len(str(x[1].get("rule") or "").split()) > 16), x[0] != best))[1]
+    return min(enumerate(ideas), key=lambda x: (sum(not x[1].get(k) for k in ("rule", "cost", "life", "change", "truth", "last", "loophole")) + (len(str(x[1].get("rule") or "").split()) > 16), x[0] != best))[1]
 
 
 def pitches(found) -> list[dict]:
@@ -60,17 +62,18 @@ def draft_task(idea, brief: str, words: int) -> str:
     return f"""# Now write it
 {json.dumps(idea, ensure_ascii=False)}
 
-Write the whole film in the voice and the shape of the guide: about {words} words, {round(words / 8.2)} to {round(words / 6.4)} lines. Say every line out loud in your head at the speed of somebody who is telling
+Write the whole film in the voice and the shape of the guide: about {words} words, {round(words / 8.6)} to {round(words / 6.8)} lines. Say every line out loud in your head at the speed of somebody who is telling
 this to a friend on the way to school. If it stumbles, shorten it. The brief again, which wins over everything: {brief!r}
 
 Return only this JSON:
 {{"title": "2 to 5 words", "logline": "one sentence", "turn": "what we believed, and what is so instead",
  "characters": {{"<id>": {{"name": "...", "role": "who they are, age, job", "looks": "body, hair, clothes, one colour, one thing nobody else has", "voice": {{"ref": "<a voice>", "pitch": 0}}, "teller": true}}, ...}},
  "places": {{"<id>": "what it looks like, its colours, its huge or odd thing with size and parts, who is there"}},
- "lines": [{{"id": "l01", "part": "{'|'.join(PARTS)}", "text": "...", "emotion": "...", "see": "...", "place": "<place id>", "outside": true, "mood": "...", "sfx": "..."}}]}}
+ "lines": [{{"id": "l01", "part": "{'|'.join(PARTS)}", "text": "...", "emotion": "...", "see": "...", "place": "<place id>", "outside": true, "twist": false, "mood": "...", "sfx": "..."}}]}}
 - characters: the teller first, then everybody named or seen close (four to eight people). A child's voice is a light one with "pitch": 1.5 to 3. Everybody who speaks has their own voice.
 - "who": "<id>" on a line that somebody else, or the teller, says out loud in the scene. Every other line is told by the teller. A line is one breath: never put told words and spoken
   words in the same line.
+- "twist": true on the four to seven lines that turn the story, never more than 20 seconds (about 75 words) apart. The first comes in the first 15 seconds.
 - "emotion" is how the voice says it, one of: {', '.join(sorted(EMOTIONS))}. The teller is mostly deadpan, neutral, playful or proud in the first half, and is really moved, scared
   or angry in the second. Change it whenever the thought changes.
 - "mood" is the music, one of: {', '.join(sorted(MOODS))}. Give it only on the line where it changes, four to six times in the film. The first half is mischief or wonder.
@@ -101,14 +104,14 @@ def compile_play(tale: dict, options: dict) -> dict:
         if x.get("place") and x["place"] != place:
             place, outside = x["place"], bool(x.get("outside"))
         outside = bool(x["outside"]) if "outside" in x else outside
-        line = {"id": f"l{n:02d}", "speaker": x["who"] if x.get("who") in chars else teller, "text": str(x["text"]).strip().strip("|").strip(), "emotion": x["emotion"] if x.get("emotion") in EMOTIONS else "neutral", "after": BREATH, "pace": PACE}
+        line = {"id": f"l{n:02d}", "speaker": x["who"] if x.get("who") in chars else teller, "text": str(x["text"]).strip().strip("|").strip(), "emotion": x["emotion"] if x.get("emotion") in EMOTIONS else "neutral", "after": BREATH, "pace": PACE, "lively": LIVELY}
         if x.get("who") not in chars:
             line["over"] = True
         beats = [{"line": line}]
         hold = x.get("hold")
         if isinstance(hold, (int, float)) and hold > 0:
             beats.append({"hold": min(float(hold), 1.2)})
-        shots.append({"id": f"s{n:02d}", "place": str(place or "here"), "outside": outside, "part": x.get("part"), "mood": mood, "action": str(x.get("see") or ""), "beats": beats})
+        shots.append({"id": f"s{n:02d}", "place": str(place or "here"), "outside": outside, "part": x.get("part"), "twist": bool(x.get("twist")), "mood": mood, "action": str(x.get("see") or ""), "beats": beats})
         if x.get("sfx"):
             sfx.append({"at": f"s{n:02d}", "sound": str(x["sfx"])})
     if shots:
@@ -201,6 +204,18 @@ def lint(play: dict) -> list[Note]:
         if a["emotion"] == b["emotion"] == c["emotion"] == d["emotion"]:
             warn("performance", f"four lines in a row are '{a['emotion']}' ({a['id']} to {d['id']})")
             break
+    # A turn often enough that nobody has time to leave.
+    count, last, wait, turns = 0, 0, [], 0
+    for s in play["shots"]:
+        k = next((b["line"]["id"] for b in s["beats"] if "line" in b), None)
+        if s.get("twist"):
+            wait, last, turns = [*wait, (count - last, k)], count, turns + 1
+        count += size.get(k, 0)
+    wait.append((count - last, said[-1]["id"]))
+    if not turns:
+        warn("turns", "no line turns the story; mark four to seven with \"twist\": true, and if there are none, that is what is wrong with it")
+    elif max(wait)[0] > 95:
+        warn("turns", f"{max(wait)[0] / PACE:.0f} seconds without a turn before {max(wait)[1]}; something we believed stops being true at least every 20 seconds")
     blind = [s["id"] for s in play["shots"] if len(s.get("action", "").split()) < 5]
     if blind:
         warn("pictures", f"{len(blind)} lines have no picture ({', '.join(blind[:4])}); say in 'see' who is there and what happens")

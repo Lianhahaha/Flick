@@ -85,3 +85,47 @@ def test_the_director_walks_round_the_sets_before_filming():
     plan["shots"]["set1"]["camera"] = {"on": "lever.leg", "behind": "nobody"}
     said = " ".join(map(str, staging.validate(plan, small)))
     assert "no part named 'leg'" in said and "'nobody' is not" in said
+
+
+def test_a_livelier_voice_goes_further_and_takes_as_long():
+    t = np.arange(int(voice.SR * 1.4)) / voice.SR
+    f0 = 180 * 2 ** (3 * np.sin(2 * np.pi * 1.1 * t) / 12)
+    phase = 2 * np.pi * np.cumsum(f0) / voice.SR
+    said = sum(np.sin(k * phase) / k for k in range(1, 9)).astype(np.float32) * .2
+    more = voice.liven(said, 1.4)
+    a, b = voice.voiceprint(said, "one two"), voice.voiceprint(more, "one two")
+    assert len(more) == len(said) and b["move"] > 1.2 * a["move"]
+    assert abs(12 * np.log2(b["pitch"] / a["pitch"])) < .8
+
+
+def test_a_cut_can_wait_for_a_word():
+    from flick import staging
+    play = tale.compile_play(a_tale(), {"look": "toy3d"})
+    ids = [s["id"] for s in play["shots"]]
+    plan = {"cast": {"ida": {"kind": "person"}, "tom": {"kind": "person"}}, "sets": {"town": {"kind": "land", "light": "day"}},
+            "shots": {i: {"set": "town", "actors": {"ida": {"pos": [0, 0]}, "tom": {"pos": [1, 0]}}, "camera": [{"on": "ida", "size": "wide"}, {"at": "l01:finish", "on": "tom"}] if i == "s01" else {"on": "ida", "size": "wide"}} for i in ids}}
+    assert staging.validate(plan, play) == []
+    clock = timeline.compile_timeline(play)
+    word = next(w for w in clock["lines"][0]["words"] if w["w"] == "finish")
+    assert timeline.cue_time(clock, "l01:Finish") == word["start"] == director.when(clock, clock["shots"][0], "l01:finish")
+    plan["shots"]["s01"]["camera"][1]["at"] = "l01:begin"
+    assert "'begin' is not in l01" in str(staging.validate(plan, play)[0])
+
+
+def test_a_long_line_gets_a_second_picture_and_only_once():
+    from flick import staging
+    play = tale.compile_play(a_tale(), {"look": "toy3d"})
+    plan = {"cast": {}, "sets": {"town": {}}, "shots": {s["id"]: {"actors": {"ida": {}}, "camera": {"on": "ida", "size": "wide"}} for s in play["shots"]}}
+    plan["shots"]["s04"]["camera"]["move"] = "static"
+    once = json.dumps(staging.keep_cutting(plan, play))
+    assert once == json.dumps(staging.keep_cutting(json.loads(once), play))
+    shots = json.loads(once)["shots"]
+    assert len(shots["s01"]["camera"]) == 2 and shots["s01"]["camera"][1]["at"].startswith("l01:") and shots["s01"]["camera"][1]["size"] != "wide"
+    assert isinstance(shots["s03"]["camera"], dict) and isinstance(shots["s04"]["camera"], dict)  # four words are one picture; a held one is held
+
+
+def test_a_story_has_to_turn():
+    raw = a_tale()
+    assert "no line turns the story" in " ".join(map(str, tale.lint(tale.compile_play(raw, {}))))
+    raw["lines"][3]["twist"] = True
+    assert "turns" not in {n.where for n in tale.lint(tale.compile_play(raw, {}))}
