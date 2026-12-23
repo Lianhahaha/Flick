@@ -112,7 +112,7 @@ export default function home(main) {
     redraw(study, [s?.link, s?.titles, now, live, why], () => [
       h('div.row', h('h2', now ? 'Watching it closely' : s ? 'Your films move like this one' : 'Seen a video you love?'), h('span.grow'), s && !now && h('button.quiet', { onclick: () => tap('unstudy') }, 'Use Flick’s own pace')),
       now ? [h('p.hint', live ? 'Counting words, cuts and camera moves. Under a minute for a Short.' : 'It is studied after the work before it.'), h('div.bar.wait', h('i'))]
-        : s ? [h('p.hint', s.titles.join(', ')), h('div.facts', s.words_a_minute && fact(Math.round(s.words_a_minute), 'words a minute'), fact(`${s.shot} s`, 'for each picture'), fact(Math.round(s.first_ten), 'cuts in the first ten seconds'), fact(`${Math.round(s.moving * 100)}%`, 'of the pictures move')), s.opens && h('p.opens', h('small', 'It opens with'), `“${s.opens}”`), h('p.hint', 'World stories are told and cut at this speed. The story stays yours.'), form]
+        : s ? [h('p.hint', s.titles.join(', ')), h('div.measure', s.words_a_minute && fact(Math.round(s.words_a_minute), 'words a minute'), fact(`${s.shot} s`, 'for each picture'), fact(Math.round(s.first_ten), 'cuts in the first ten seconds'), fact(`${Math.round(s.moving * 100)}%`, 'of the pictures move')), s.opens && h('p.opens', h('small', 'It opens with'), `“${s.opens}”`), h('p.hint', 'World stories are told and cut at this speed. The story stays yours.'), form]
           : [h('p.hint', 'Paste its link. Flick measures how fast it talks, cuts and moves, and gives your next films that pace.'), form],
       why && h('p.why', { role: 'alert' }, why)]);
   }

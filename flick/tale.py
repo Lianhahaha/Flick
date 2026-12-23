@@ -68,9 +68,12 @@ this to a friend on the way to school. If it stumbles, shorten it. The brief aga
 
 Return only this JSON:
 {{"title": "2 to 5 words", "logline": "one sentence", "turn": "what we believed, and what is so instead",
+ "post": {{"title": "...", "about": "...", "tags": ["...", "..."]}},
  "characters": {{"<id>": {{"name": "...", "role": "who they are, age, job", "looks": "body, hair, clothes, one colour, one thing nobody else has", "voice": {{"ref": "<a voice>", "pitch": 0}}, "teller": true}}, ...}},
  "places": {{"<id>": "what it looks like, its colours, its huge or odd thing with size and parts, who is there"}},
  "lines": [{{"id": "l01", "part": "{'|'.join(PARTS)}", "text": "...", "emotion": "...", "see": "...", "place": "<place id>", "outside": true, "twist": false, "mood": "...", "sfx": "..."}}]}}
+- post: what stands under the film when it is posted. title: the impossible rule as a plain claim, 3 to 7 words, then one emoji; it makes somebody ask how, and gives nothing away. about: two short
+  sentences, the second a question people will want to argue about in the comments. tags: 5 to 8 plain words somebody would search for, no names of games, brands or channels.
 - characters: the teller first, then everybody named or seen close (four to eight people). A child's voice is a light one with "pitch": 1.5 to 3. Everybody who speaks has their own voice.
 - "who": "<id>" on a line that somebody else, or the teller, says out loud in the scene. Every other line is told by the teller. A line is one breath: never put told words and spoken
   words in the same line.
@@ -118,8 +121,18 @@ def compile_play(tale: dict, options: dict) -> dict:
             sfx.append({"at": f"s{n:02d}", "sound": str(x["sfx"])})
     if shots:
         shots[-1]["beats"].append({"hold": 0.7})
-    return {"title": tale.get("title"), "logline": tale.get("logline"), "turn": tale.get("turn"), "format": NAME, "aspect": options.get("aspect", "9:16"), "look": options.get("look"), "fps": 30, **({"picture": picture} if picture else {}),
+    return {"title": tale.get("title"), "logline": tale.get("logline"), **({"post": post} if (post := posting(tale.get("post"))) else {}), "turn": tale.get("turn"), "format": NAME, "aspect": options.get("aspect", "9:16"), "look": options.get("look"), "fps": 30, **({"picture": picture} if picture else {}),
             "places": tale.get("places") if isinstance(tale.get("places"), dict) else {}, "characters": chars, "shots": shots, "sfx": sfx[:24]}
+
+
+def posting(raw) -> dict:
+    """The words that go under a film, cleaned: they end up in a page and on other people's sites."""
+    if not isinstance(raw, dict):
+        return {}
+    line = lambda v, most: " ".join(str(v or "").split())[:most] if isinstance(v, str) else ""
+    tags = [t for t in (re.sub(r"[^\w]", "", str(x)) for x in raw.get("tags") or [] if isinstance(x, str)) if t] if isinstance(raw.get("tags"), list) else []
+    out = {"title": line(raw.get("title"), 90), "about": line(raw.get("about"), 500), "tags": [t[:40] for t in dict.fromkeys(tags)][:8]}
+    return {k: v for k, v in out.items() if v}
 
 
 def told(play: dict) -> list[dict]:

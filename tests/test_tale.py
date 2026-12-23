@@ -129,3 +129,9 @@ def test_a_story_has_to_turn():
     assert "no line turns the story" in " ".join(map(str, tale.lint(tale.compile_play(raw, {}))))
     raw["lines"][3]["twist"] = True
     assert "turns" not in {n.where for n in tale.lint(tale.compile_play(raw, {}))}
+
+
+def test_a_film_comes_with_the_words_to_post_it_with():
+    raw = {**a_tale(), "post": {"title": "Nobody May Finish A Song\n 🎵", "about": "x", "tags": ["#short film", "songs", "songs", 4, "  "]}}
+    assert tale.compile_play(raw, {})["post"] == {"title": "Nobody May Finish A Song 🎵", "about": "x", "tags": ["shortfilm", "songs"]}
+    assert "post" not in tale.compile_play({**raw, "post": "no"}, {})

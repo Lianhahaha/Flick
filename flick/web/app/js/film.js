@@ -56,8 +56,8 @@ export default function film(main, name) {
   function posting() {
     const key = `post:${name}`, kept = JSON.parse(localStorage[key] || '{}'), tags = ['#shortfilm', '#animation', '#3danimation', '#storytime', { 'World story': '#worldbuilding', 'Viral explainer': '#didyouknow' }[f.format]].filter(Boolean).join(' ');
     const part = (id, label, first, most) => { const el = field({ value: kept[id] ?? first, 'aria-label': label, maxLength: 2200, oninput: () => { kept[id] = el.value; localStorage[key] = JSON.stringify(kept); count(); } }, () => el.blur()), n = h('small'), count = () => { n.textContent = `${el.value.length} of ${most}`; n.classList.toggle('over', el.value.length > most); }; count(); return h('section', h('div.row', h('h2', label), h('span.grow'), n, copied(label, el)), el); };
-    const first = f.shots.flatMap(s => s.lines)[0]?.text || '';
-    return [part('title', 'Title', first && first.length < 90 ? first : f.title, 100), part('about', 'Description', f.logline || '', 2200), part('tags', 'Hashtags', tags, 100),
+    const first = f.shots.flatMap(s => s.lines)[0]?.text || '', own = f.post || {};
+    return [part('title', 'Title', own.title || (first && first.length < 90 ? first : f.title), 100), part('about', 'Description', own.about || f.logline || '', 2200), part('tags', 'Hashtags', own.tags?.length ? own.tags.map(t => '#' + t).join(' ') : tags, 100),
       h('section', h('h2', 'Cover'), h('p', 'Stop the film on a strong face, then save that frame.'), h('button.pill', { onclick: () => { video.pause(); const a = h('a', { href: `/film/${name}/cover?at=${video.currentTime.toFixed(2)}`, download: '' }); document.body.append(a); a.click(); a.remove(); } }, icon('save', 16), 'Save this frame')),
       h('section', h('h2', 'Files'), h('div.row', h('a.pill', { href: `/film/${name}/video?save`, download: '' }, icon('save', 16), 'Video'), h('a.pill', { href: `/film/${name}/captions`, download: '' }, icon('save', 16), 'Captions'))), f.draft && h('p', 'This is the quick version, at half size. Draw it in full quality before you post it.')];
   }

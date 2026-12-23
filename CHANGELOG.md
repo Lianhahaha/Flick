@@ -8,11 +8,15 @@ All notable changes to Flick are documented here. The format follows
 
 ### Added
 
+- `python -m flick study` and "Seen a video you love?" in the studio: measures how fast a video talks, cuts and moves, and gives new world stories that pace
+- Cuts, actors and props can wait for a spoken word (`"at": "l04:river"`), and a long line gets a second picture by itself
+- Seven skills for directing and finishing shorts, and `flick/guides/shots.md`, which the director reads before every film
+- Every world story comes with a title, a description and tags to post it with
 - The studio's first screen shows your latest film and its shots, what is being made and what waits, and the people from your films, who can come back in a new one
 - Pitch me stories: five stories to choose from before anything is written. Choose more than one and they are made one after another
 - A Post tab (title, description, hashtags, a cover, captions as .srt) and "Redo this shot" in the script
 - 25 more sound effects, sounds of places, and told films that make their own noises on the word
-- World stories (`--format world`, now the default): a teller, one impossible rule, one line for each picture, about three words a second without a gap
+- World stories (`--format world`, now the default): a teller, one impossible rule, one line for each picture, 234 words a minute without a gap
 - The toy world (`--look toy3d`, now the default): block figures with printed faces, 10 outfits, 6 prints, 12 haircuts and 20 things to wear
 - Big worlds: the sets `land` (towns, islands, floating islands, deserts, snow, rivers, skylines) and `hall`, windows that light up at night, `crowd`s that cheer
   and panic, and `model`s: landmarks and machines built from parts that move

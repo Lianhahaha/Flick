@@ -218,7 +218,7 @@ class Room:
         except (OSError, ValueError):
             review = {}
         stills = film / "build" / "look"
-        return {**(self.card(name) or {}), "stale": self.stale(film, video), "duration": clock["duration"], "shots": shots, "chat": self.chat(name), "sources": play.get("sources") or [],
+        return {**(self.card(name) or {}), "stale": self.stale(film, video), "duration": clock["duration"], "shots": shots, "chat": self.chat(name), "sources": play.get("sources") or [], "post": tale.posting(play.get("post")),
                 "brief": self.brief_of(film).get("brief", ""), "scores": review.get("scores") or {}, "fixes": [self.for_viewers(x, shots) for x in review.get("fixes") or []], "undo": len(list((film / "build" / "history").glob("*.json"))),
                 "size": video.stat().st_size if video else 0, "folder": str(film), "complete": (film / "scene.js").exists(), "stills": [p.stem for p in sorted(stills.glob("*.jpg"))] if stills.exists() else []}
 
