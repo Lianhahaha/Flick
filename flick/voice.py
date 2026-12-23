@@ -19,6 +19,7 @@ import re
 import shutil
 import subprocess
 import threading
+import warnings
 from concurrent.futures import ThreadPoolExecutor
 from functools import cached_property
 from pathlib import Path
@@ -26,6 +27,9 @@ from pathlib import Path
 import numpy as np
 
 from flick.screenplay import lines, spoken
+
+# Two lines measured at once make librosa's compiler say so. It means nothing to anybody watching a film being made.
+warnings.filterwarnings("ignore", message=".*Compilation requested for previously compiled argument types.*")
 
 MODELS = Path(__file__).resolve().parent / "models"
 SR = 24000
