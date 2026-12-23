@@ -15,9 +15,15 @@ from flick.screenplay import ASPECTS, spoken
 GAP = 0.28  # default breath after a line, in seconds
 
 
-def estimate(text: str) -> float:
+def bare(word: str) -> str:
+    return re.sub(r"[\W_]", "", word.lower())
+
+
+def estimate(text: str, pace: float | None = None) -> float:
     """Rough length of an unrecorded line, for animatics before the voice exists."""
     words = spoken(text)
+    if pace:
+        return max(0.4, len(words.split()) / pace)
     return max(0.6, len(words) / 14.5 + 0.22 * len(re.findall(r"[.,;:!?…—]", words)))
 
 
@@ -37,7 +43,7 @@ def compile_timeline(play: dict, takes: dict[str, dict] | None = None) -> dict:
             else:
                 line = beat["line"]
                 take = takes.get(line["id"], {})
-                length = take.get("duration") or estimate(line["text"])
+                length = take.get("duration") or estimate(line["text"], line.get("pace"))
                 said.append({
                     "id": line["id"], "shot": shot["id"], "over": bool(line.get("over")),
                     # A narrated line is heard over the picture: nobody on screen mouths it, turns to it or is cut to for it.
@@ -62,7 +68,7 @@ def compile_timeline(play: dict, takes: dict[str, dict] | None = None) -> dict:
         "title": play["title"], "fps": fps, "width": width, "height": height,
         "look": play.get("look", "storybook3d"), "key": play.get("key", "D"),
         "duration": round(t, 4), "frames": round(t * fps),
-        "shots": shots, "lines": said, "marks": marks,
+        "told": play.get("format") == "world", "shots": shots, "lines": said, "marks": marks,
         "sfx": play.get("sfx", []), "theme": play.get("theme"),
     }
     return foley.add(play, out)
@@ -89,4 +95,10 @@ def cue_time(timeline: dict, name: str) -> float:
         for item in timeline[group]:
             if item["id"] == name:
                 return item["start"]
+    line, _, word = name.partition(":")
+    for item in timeline["lines"]:
+        if item["id"] == line and word:
+            for w in item["words"]:
+                if bare(w["w"]) == bare(word):
+                    return w["start"]
     raise KeyError(f"no mark, line or shot called '{name}'")

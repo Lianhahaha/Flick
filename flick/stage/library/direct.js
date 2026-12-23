@@ -24,10 +24,11 @@ export function direct(extra = {}) {
     await extra.build?.(stage);
 
     // ---------------------------------------------------------- words into seconds
-    const known = { ...T.marks }; for (const l of T.lines) { known[l.id] = l.start; known[l.id + '.end'] = l.end; } for (const s of T.shots) { known[s.id] = s.start; known[s.id + '.end'] = s.end; }
+    const bare = w => String(w).toLowerCase().replace(/[^\p{L}\p{N}]/gu, '');
+    const known = { ...T.marks }; for (const l of T.lines) { known[l.id] = l.start; known[l.id + '.end'] = l.end; for (const w of l.words || []) known[`${l.id}:${bare(w.w)}`] ??= w.start; } for (const s of T.shots) { known[s.id] = s.start; known[s.id + '.end'] = s.end; }
     const when = (x, shot) => {
       if (x === undefined || x === 'start') return shot.start; if (x === 'end') return shot.end; if (typeof x === 'number') return shot.start + x;
-      const m = /^(.*?)\s*([+-]\s*\d*\.?\d+)?$/.exec(x), name = m[1].trim(), more = m[2] ? +m[2].replace(/\s/g, '') : 0; if (name === 'start') return shot.start + more; if (name === 'end') return shot.end + more;
+      const m = /^(.*?)\s*([+-]\s*\d*\.?\d+)?$/.exec(x), name = m[1].trim(), more = m[2] ? +m[2].replace(/\s/g, '') : 0; if (name === 'start') return shot.start + more; if (name === 'end') return shot.end + more; if (/^[^:]+:./.test(name)) { const [l, w] = name.split(/:(.*)/), at = known[`${l}:${bare(w)}`]; if (at === undefined) throw new Error(`staging, shot "${shot.id}": the word "${w}" is not in ${l}`); return at + more; }
       if (!(name in known)) throw new Error(`staging, shot "${shot.id}": no mark or line called "${name}"`); return known[name] + more;
     };
     stage.when = (x, id) => when(x, T.shot(id));
@@ -86,6 +87,7 @@ export function direct(extra = {}) {
       // A picture needs time to be seen: a cue that would last under 0.7 s gives its time to the one before it. `quick` keeps it.
       for (let i = S.camera.length - 1; i > 0; i--) if ((S.camera[i + 1]?.t ?? s.end) - S.camera[i].t < .7 && !S.camera[i].quick) S.camera.splice(i, 1);
       if (S.camera[1] && S.camera[1].t - s.start < .5 && !S.camera[0].quick) { S.camera.shift(); S.camera[0].t = s.start; delete S.camera[0].glide; }
+      if (T.told) for (const c of S.camera) if (!c.move && !c.glide) c.move = 'push';   // a film that is told never stands still, unless asked to
       S.camera.forEach((c, i) => { c.end = S.camera[i + 1]?.t ?? s.end; if (i && !c.glide) cuts.push(c.t); });
     }
     // ---------------------------------------------------------- clocks

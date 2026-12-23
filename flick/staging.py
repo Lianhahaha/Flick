@@ -10,7 +10,8 @@ import json
 import re
 from pathlib import Path
 
-from flick.screenplay import Note
+from flick.screenplay import Note, spoken
+from flick.timeline import bare, compile_timeline
 
 WORDS = json.loads((Path(__file__).resolve().parent / "stage/library/words.json").read_text(encoding="utf-8"))
 SCENE = "import { direct } from '/stage/library/direct.js';\n\nexport default direct();\n"
@@ -47,13 +48,18 @@ def check(plan: dict, play: dict) -> list[Note]:
     ids = [s["id"] for s in play["shots"]]
     inside = {s["id"]: {b["mark"] for b in s["beats"] if "mark" in b} | {b["line"]["id"] for b in s["beats"] if "line" in b} for s in play["shots"]}
     names = set(ids) | set().union(*inside.values())
+    words = {b["line"]["id"]: {bare(w) for w in spoken(b["line"]["text"]).split()} for s in play["shots"] for b in s["beats"] if "line" in b}
     times = names | {f"{n}.end" for n in names} | {"start", "end"}
 
     def check_time(where, value):
         if value is None or isinstance(value, (int, float)):
             return
         name = re.sub(r"\s*[+-]\s*\d*\.?\d+$", "", str(value)).strip()
-        if name not in times:
+        line, _, said = name.partition(":")
+        if said and line in words:
+            if bare(said) not in words[line]:
+                err(where, f"the word '{said}' is not in {line}")
+        elif name not in times:
             err(where, f"no mark, line or shot called '{name}'")
 
     def word(where, kind, value):
@@ -276,7 +282,6 @@ FAR, NEAR = {"aerial", "vast"}, {"close", "face", "insert"}
 
 def lint_pictures(plan: dict, play: dict) -> list[Note]:
     """For a film where every line is one picture: is each one different, alive, and big enough to feel?"""
-    from flick.timeline import compile_timeline
     out: list[Note] = []
     shots, sets = plan.get("shots") or {}, plan.get("sets") or {}
     long = {s["id"]: s["end"] - s["start"] for s in compile_timeline(play)["shots"]}
@@ -298,7 +303,7 @@ def lint_pictures(plan: dict, play: dict) -> list[Note]:
             still.append(sid)
         if shot.get("actors") and not any(c.get("mood") for c in cues):
             blank.append(sid)
-        if long.get(sid, 0) > 4 and len(cams) < 2:
+        if long.get(sid, 0) > 2.6 and len(cams) < 2:
             slow.append(sid)
     n = len(order) or 1
     air = [sid for sid in order if any(isinstance(c, dict) and isinstance(c.get("on"), list) and c["on"] and isinstance(c["on"][0], (int, float)) for c in items(shots[sid].get("camera")))]
@@ -321,7 +326,7 @@ def lint_pictures(plan: dict, play: dict) -> list[Note]:
     if blank:
         warn("faces", f"nobody was given a mood in {some(blank)}")
     if slow:
-        warn("camera", f"one picture for more than four seconds in {some(slow)}; give it a second cue")
+        warn("camera", f"one picture for more than two and a half seconds in {some(slow)}; give it a second cue")
     kinds = {p.get("kind") for s in sets.values() for p in items(s.get("props"))}
     if "model" not in kinds:
         warn("sets", "nothing was built for this film; the huge or odd thing the story is about is a \"model\"")
@@ -330,6 +335,65 @@ def lint_pictures(plan: dict, play: dict) -> list[Note]:
     if len({s.get("light") for s in sets.values()} | {(x if isinstance(x, str) else x.get("light")) for q in shots.values() if isinstance(q, dict) for x in items(q.get("light"))} - {None}) < 2:
         warn("light", "one light for the whole film; the story has a night in it, or a dusk")
     return out
+
+
+LONG = 1.9     # seconds one picture may last in a told film; the ones people finish change every 1.3
+PICTURE = 1.35 # what it is cut down to
+JOIN = {"and", "but", "so", "because", "until", "when", "while", "then", "or", "with", "for", "in", "on", "to"}
+CLOSER = {"wide": "medium", "full": "medium", "medium": "close", "close": "medium", "face": "medium", "insert": "medium", "vast": "full", "aerial": "full"}
+
+
+def keep_cutting(plan: dict, play: dict) -> dict:
+    """In a told film a picture that would stay too long gets a second one, on a word: somebody's reaction, or the same thing closer.
+
+    Only where the director left one camera on a long line. What is added is marked "auto", and made again every time the plan changes."""
+    if play.get("format") != "world" or not isinstance(plan.get("shots"), dict):
+        return plan
+    clock = compile_timeline(play)
+    lines = {x["shot"]: x for x in clock["lines"]}
+    side = 1
+    for s in clock["shots"]:
+        shot, line = plan["shots"].get(s["id"]), lines.get(s["id"])
+        if not isinstance(shot, dict) or not line:
+            continue
+        cams = [c for c in items(shot.get("camera")) if isinstance(c, dict) and not c.get("auto")]
+        if cams:
+            shot["camera"] = cams if len(cams) > 1 else cams[0]
+        length = s["end"] - s["start"]
+        if len(cams) != 1 or length <= LONG or cams[0].get("move") == "static":
+            continue
+        words, seen, at = line["words"], set(), []
+        for i, w in enumerate(words):
+            t, name = w["start"] - s["start"], bare(w["w"])
+            if name and name not in seen and .75 <= t <= length - .8:
+                at.append((t, name, i and (words[i - 1]["w"][-1] in ",;:.!?" or name in JOIN)))
+            seen.add(name)
+        first, people = cams[0], [a for a in shot.get("actors") or {}]
+        on = first.get("on") if first.get("on") is not None else (people[0] if people else None)
+        last, extra = 0.0, []
+        for n in range(1, max(2, round(length / PICTURE))):
+            want = length * n / max(2, round(length / PICTURE))
+            free = [x for x in at if x[0] - last >= .75]
+            if not free:
+                break
+            t, name, _ = min(free, key=lambda x: abs(x[0] - want) - (.35 if x[2] else 0))
+            others = [a for a in people if a != on and a not in items(on)]
+            cue = {"at": f"{line['id']}:{name}", "move": "push", "auto": True}
+            size = first.get("size") or "medium"
+            if n % 2 and isinstance(on, str) and on in people:
+                cue |= {"on": others[0], "size": "close"} if others and size in ("close", "face", "medium") else {"on": on, "size": CLOSER.get(size, "close")}
+            elif n % 2 and people:
+                cue |= {"on": people[0], "size": "medium"}
+            else:
+                cue |= {k: v for k, v in first.items() if k in ("on", "size", "across", "height")}
+                if cue.get("across"):
+                    cue["across"] = round(cue["across"] * .6, 1)
+            cue["angle"] = round((first.get("angle") if isinstance(first.get("angle"), (int, float)) else 0) + 26 * side)
+            side, last = -side, t
+            extra.append(cue)
+        if extra:
+            shot["camera"] = [first, *extra]
+    return plan
 
 
 def merge(plan: dict, change: dict) -> dict:

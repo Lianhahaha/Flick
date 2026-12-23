@@ -1,18 +1,22 @@
 ## This film is told: one shot is one line, and one picture
 
-A teller speaks over the pictures without a pause, and there is a cut at every line, about every 2.5 seconds. That changes how you stage it:
+A teller speaks over the pictures without a pause, and there is a cut at every line, and another inside most lines: **a new picture every 1.3 to 1.6 seconds**. That changes how you stage it:
 
 - **Show exactly what the line says, happening.** "see" in the script is the order. If it says 47 refrigerators, build one as a model with "repeat" and we see 47 of
   them. If a thing in the line is not in the picture, the shot is wrong. With the sound off, the pictures alone must tell the story.
-- **Go wide, then close.** Every new place opens on an aerial or a vast. Then people from the knees up, a face, a thing filling the frame, wide again. Aim at things by name. Never the same size
+- **The first picture is the rule, happening to somebody**, large, close and already moving. What is dangerous about it is on screen inside two seconds. The town from above comes second.
+- **Go wide, then close.** Every new place after that opens on an aerial or a vast. Then people from the knees up, a face, a thing filling the frame, wide again. Aim at things by name. Never the same size
   and angle twice in a row. In every ten shots: two or three aerial, vast or wide with "across", three `close` or `face`, one insert of a thing, one from below (worm) or
   from straight above.
 - **Something moves in every shot**, besides the camera: somebody walks in, runs, digs, falls, points; a crowd cheers or panics; a part of a model turns, opens, drops. Start it
-  at once ("at" left out), because the picture lasts two seconds.
+  at once ("at" left out), because the picture lasts a second and a half.
 - **The camera moves in every shot**: push, crash, orbit, rise, pull, with "amount" 0.6 to 1.5. `crash` onto a face for a shock; "shake": 1 when something heavy lands.
-- One camera cue is enough for a shot under 3 seconds. Give a longer one two.
+- **Cut on the word.** "at": "l12:river" is the moment the word "river" is said in l12, for a camera, an actor, a prop or a light. A line of more than six words gets a second camera cue on its
+  most important word, and that cue shows that word. A list gets one picture for each thing in it: "red, blue, green" is three cues, each with "quick": true, on three different people.
+  The thing that happens also starts on its word: he falls on "falls".
 - **Faces: set "mood" for everybody in every shot.** Told lines do not move the face of the teller on screen; you do. Play it large: shock, dread, grief, glee, terror. For
   a flat joke, use deadpan and a still camera.
+- People are big in the middle of the picture. A tall frame holds one or two of them from the knees up, or a face; four people side by side are four dots.
 - The teller is on screen in about half the shots, always in the same clothes. Townspeople who are named get their own cast entry, their own look, and a prop that tells their job.
 - Streets have people in them: a crowd that does what the line says. It changes its mind with the story ("mood", "doing").
 - Give every place its own set with its own colours, and use night for at least one part of the story. Use "keep" to hold the ground free for the huge thing.

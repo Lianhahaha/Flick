@@ -64,7 +64,7 @@ def guide(name: str, look: str | None = None) -> str:
 
 
 def staging_guide(play: dict) -> str:
-    return guide("blocking", play.get("look")) + ("\n" + (GUIDES / "pictures.md").read_text(encoding="utf-8") if play.get("format") == tale.NAME else "")
+    return guide("blocking", play.get("look")) + "\n" + (GUIDES / "shots.md").read_text(encoding="utf-8") + ("\n" + (GUIDES / "pictures.md").read_text(encoding="utf-8") if play.get("format") == tale.NAME else "")
 
 
 def slug(title: str) -> str:
@@ -282,6 +282,11 @@ def save_plan(film: Path, change: dict) -> dict:
     for word in ("scores", "fixes", "ok", "notes"):
         change.pop(word, None)
     plan = staging.merge(plan_of(film), change)
+    if (film / "screenplay.json").exists():
+        try:
+            plan = staging.keep_cutting(plan, json.loads((film / "screenplay.json").read_text(encoding="utf-8")))
+        except (KeyError, TypeError, ValueError, AttributeError):  # a broken plan is reported by the check, in words
+            pass
     (film / "staging.json").write_text(json.dumps(plan, indent=1), encoding="utf-8")
     if code or not (film / "scene.js").exists():
         (film / "scene.js").write_text(code or staging.SCENE, encoding="utf-8")
@@ -435,7 +440,8 @@ def moments(film: Path, most: int = 24) -> list[float]:
     clock = produce.timeline_of(film)
     want = []
     if len(clock["shots"]) > 24:  # every shot is another picture, and each one is looked at
-        most = max(most, len(clock["shots"]) + 6)
+        extra = sum(max(0, len(staging.items(s.get("camera"))) - 1) for s in (plan_of(film).get("shots") or {}).values() if isinstance(s, dict))
+        most = max(most, len(clock["shots"]) + min(30, 6 + extra))
     for shot in clock["shots"]:
         length = shot["end"] - shot["start"]
         if len(clock["shots"]) > 24:
@@ -469,6 +475,11 @@ def when(clock: dict, shot: dict, at) -> float | None:
     known = {"start": shot["start"], "end": shot["end"], **clock["marks"]}
     for x in [*clock["lines"], *clock["shots"]]:
         known[x["id"]] = x["end"] if end == "end" else x["start"]
+    if ":" in name and name not in known:
+        try:
+            return timeline.cue_time(clock, name) + more
+        except KeyError:
+            return None
     return known[base] + more if base in known else None
 
 
