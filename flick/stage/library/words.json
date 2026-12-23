@@ -290,6 +290,7 @@
  "houses": [
   "cottage",
   "brick",
+  "siding",
   "wood",
   "stone",
   "adobe",
@@ -321,6 +322,8 @@
   "brick",
   "stone",
   "cobble",
+  "siding",
+  "lawn",
   "tiles",
   "wood",
   "shingle",

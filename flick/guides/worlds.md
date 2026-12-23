@@ -11,10 +11,11 @@ Sizes are real: a person is 1.7 m, a door 2.2 m, a house 6 m wide, a bus 12 m, a
 - town: {"houses": 46, "style": "mixed" or one of {houses}, or a list, "floors": [1, 3], "path": a ground, "street": width, "plaza": radius}, or false for none.
   "signs": ["BAKERY", "BANK OF NAPS"] are the shops round the square; they are read, so make them count.
 - trees: {"kind": {trees}, "count": 70, "size": 1} or false. hills: hills | mountains | dunes | skyline | none. water: none | lake | river (crosses
-  the street at z = -34) | sea (behind the town). clouds: a number.
+  the street at z = -34) | sea (behind the town). clouds: 0 to 14, a real sky: 0 clear, 9 usual, 14 heavy.
 - The set "void" is black, and black is nothing to look at: use a floating land, a hall or a studio colour.
 - "keep": [[x, z, radius]] leaves a place free for a landmark. The end of the street, [0, -60], is where one is seen from everywhere.
-- colors: {ground path water hills cliff trees, buildings [list], roofs [list], awnings [list]}. Give each world its own four or five colours.
+- colors: {ground path water hills cliff trees, buildings [list], roofs [list], awnings [list]}. Give each world its own four or five colours, and mix two or three house styles: brick, siding, stone and wood look built; a street of only cottage in one
+  cream colour looks unfinished. Bushes, flowers, barrels, fences and stones are put there by themselves.
 - Every light works. At "night" the windows and street lamps are lit.
 
 ### The set "hall": a big room, a station, a tunnel, a library
