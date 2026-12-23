@@ -679,6 +679,8 @@ def make(brief: str, options: dict, agent: Agent | None = None, log=print, show=
             count = len(list(screenplay.lines(play)))
             log(f"\"{play['title']}\": {play['logline']}\nrecording {count} lines and staging {len(play['shots'])} shots, side by side")
             produce.animatic(film)
+            if options.get("approve") and "write" not in have:  # somebody wants to read it before anything is filmed
+                return (film, None) if keep_session else film
             progress.steps["render"].units = clock["frames"]
             voices = pool.submit(step, "voices", lambda: produce.perform(film, log=quiet(log), patient=pace.patient, tick=tick("voices")), total=count, units=count)
 

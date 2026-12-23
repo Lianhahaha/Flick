@@ -87,7 +87,7 @@ class Room:
         self.lock = threading.RLock()
         self.ready = threading.Condition(self.lock)
         kept = settings.load()
-        self.options = {"format": formats.DEFAULT, "aspect": "9:16", "look": "toy3d", "pace": "balanced", "seconds": None, **kept.get("film", {})}
+        self.options = {"format": formats.DEFAULT, "aspect": "9:16", "look": "toy3d", "pace": "balanced", "seconds": None, "approve": False, **kept.get("film", {})}
         self.connectors: list[str] = kept.get("connectors", [])
         self.prefs = {**PREFS, **{k: v for k, v in kept.get("web", {}).items() if k in PREFS}}
         self.limits: dict = settings.read("limits.json", {})
@@ -119,6 +119,10 @@ class Room:
     def video(self, film: Path) -> Path | None:
         found = sorted((p for p in (film / "build").glob("*.mp4") if not p.name.startswith(".")), key=lambda p: p.stat().st_mtime)
         return found[-1] if found else next(iter(film.glob("*.mp4")), None)
+
+    def unfilmed(self, film: Path) -> bool:
+        """There is a script, and nothing else yet."""
+        return not (film / "scene.js").exists() and not self.video(film)
 
     def stale(self, film: Path, video: Path | None) -> bool:
         """The film was changed after this video was made."""
@@ -334,6 +338,9 @@ class Room:
             elif k == "seconds":
                 if v is not None and (isinstance(v, bool) or not isinstance(v, int) or not 5 <= v <= 300):
                     raise Refused("a film can be 5 to 300 seconds long")
+            elif k == "approve":
+                if not isinstance(v, bool):
+                    raise Refused("approve is yes or no")
             else:
                 raise Refused(f"unknown option {k}")
             out[k] = v
@@ -450,6 +457,8 @@ class Room:
         self.tell("state")
 
     def talk(self, film: str, text: str) -> int:
+        if self.unfilmed(self.folder(film)):
+            raise Refused("it has not been filmed yet; click a line in the script to change it")
         self.folder(film)
         if not 1 <= len(text.strip()) <= 6000:
             raise Refused("write what should change")
@@ -591,6 +600,9 @@ class Room:
             self.tell("state")
         began = time.time()
         out, session = director.make(job["text"], options, self.agent, self.log, self.show, keep_session=True, opened=opened)
+        if session is None:  # the script, and nothing else yet
+            self.said(out.name, "flick", "The script is ready. Read it, click any line to change it, then film it.", film=True)
+            return "The script is ready for you to read."
         self.session, self.session_film = session, out.parent.parent.name
         took = round(time.time() - began)
         message = f"Your film is ready. It took {took // 60} min {took % 60} s." if took >= 60 else "Your film is ready."
@@ -649,6 +661,13 @@ class Room:
             return ""
         old = line["text"]
         line["text"], line["emotion"] = job["text"], job["emotion"]
+        if self.unfilmed(film):  # nobody has said it yet: a script is only words
+            wrong = [str(n) for n in screenplay.validate(play) if n.level == "error"]
+            if wrong:
+                raise Refused("\n".join(wrong))
+            path.write_text(json.dumps(play, indent=2), encoding="utf-8")
+            produce.animatic(film)
+            return ""
         p = Progress([Step("voices", "Recording the line", "line", 1.0)], self.show)
         try:
             wrong = [str(n) for n in screenplay.validate(play) if n.level == "error"]

@@ -73,7 +73,8 @@ function finish(last) {
   if (last.status !== 'done' || !last.message) return;
   if (prefs.sound && last.took > 20) try { chime(); } catch { /* the browser wants a click first */ }
   if (prefs.notify && document.hidden && Notification.permission === 'granted') new Notification(title || 'Flick', { body: last.message, icon: '/app/pip/done.webp' }).onclick = () => { focus(); location.hash = `#/film/${last.film}`; };
-  if (!here) toast(`${title ? `“${title}” is ready` : 'Ready'}, in ${time(last.took)}.`, { action: { label: 'Watch', go: () => { location.hash = `#/film/${last.film}`; } } });
+  const words = last.kind === 'make' && last.message.startsWith('The script');
+  if (!here) toast(`${title ? `“${title}” is ready${words ? ' to read' : ''}` : 'Ready'}, in ${time(last.took)}.`, { action: { label: words ? 'Read it' : 'Watch', go: () => { location.hash = `#/film/${last.film}`; } } });
 }
 
 listen(kind => {

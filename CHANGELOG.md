@@ -10,6 +10,8 @@ All notable changes to Flick are documented here. The format follows
 
 - `python -m flick study` and "Seen a video you love?" in the studio: measures how fast a video talks, cuts and moves, and gives new world stories that pace
 - Cuts, actors and props can wait for a spoken word (`"at": "l04:river"`), and a long line gets a second picture by itself
+- "Show me the script first": read it, change any line, then film it
+- Towns of brick, siding, stone and wood with gardens at their feet, painted skies, fields with bushes and fences, and faces that are lit in any weather
 - Seven skills for directing and finishing shorts, and `flick/guides/shots.md`, which the director reads before every film
 - Every world story comes with a title, a description and tags to post it with
 - The studio's first screen shows your latest film and its shots, what is being made and what waits, and the people from your films, who can come back in a new one

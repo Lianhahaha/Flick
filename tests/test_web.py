@@ -354,3 +354,31 @@ def test_a_video_can_be_studied_and_forgotten(web, monkeypatch):
     assert settings.load()["study"]["shot"] == 1.3
     call(web, "POST", "/api/unstudy")
     assert settings.load()["study"] is None and not web.room.studied
+
+
+def test_the_script_can_be_read_and_changed_before_it_is_filmed(room, films, monkeypatch):
+    asked = []
+    (films / "build" / "tiny.mp4").unlink()
+    monkeypatch.setattr(rooms.director, "make", lambda brief, options, *a, opened, **k: (asked.append(options.get("approve")), opened(films), (films, None))[-1])
+    with pytest.raises(rooms.Refused):
+        room.set_options({"approve": "yes"})
+    room.set_options({"approve": True})
+    room.make("a dot that moves", {})
+    wait(lambda: room.last)
+    assert asked == [True] and room.last["film"] == "tiny" and "ready for you to read" in room.last["message"]
+    monkeypatch.setattr(rooms.produce, "perform", lambda *a, **k: pytest.fail("nothing is recorded before it is approved"))
+    room.last = None
+    room.line("tiny", "l1", "Hello again.", "joy")
+    wait(lambda: room.last)
+    assert room.last["status"] == "done" and "Hello again." in (films / "screenplay.json").read_text()
+    with pytest.raises(rooms.Refused, match="not been filmed"):
+        room.talk("tiny", "make it blue")
+
+
+def test_a_film_stops_after_the_script_when_asked(tmp_path, monkeypatch):
+    from flick import director
+    monkeypatch.setattr(director, "ROOT", tmp_path)
+    monkeypatch.setattr(director, "warm_up", lambda: None)
+    monkeypatch.setattr(director, "write", lambda *a, **k: PLAY)
+    out = director.make("a dot", {"approve": True, "seconds": 10}, llm.Agent("claude"), log=lambda *_: None)
+    assert (out / "screenplay.json").exists() and (out / "build" / "timeline.json").exists() and not (out / "scene.js").exists()

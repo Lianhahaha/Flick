@@ -1,5 +1,5 @@
 // The first screen: a box to type an idea into, with Pip standing on it.
-import { h, $, store, icon, fold, field, popover, segments, tap, redraw, poster, picture, clock, act, ask, sentence, time, toast, bar } from './base.js';
+import { h, $, store, icon, fold, field, popover, segments, tap, redraw, poster, picture, clock, act, ask, sentence, time, toast, bar, toggle } from './base.js';
 import { Pip } from './pip.js';
 import { IDEAS } from './ideas.js';
 import { picker, brain } from './picker.js';
@@ -40,7 +40,7 @@ export default function home(main) {
   const row = h('div.controls', what, shape, style, model, h('span.grow'), pitch, button);
   popover(what, ({ close }) => segments('Kind of film', store.choices.formats.map(f => ({ id: f.id, label: f.label, about: f.about })), store.state.options.format, id => { set({ format: id }); fresh(); }, { column: true }), { label: 'Kind of film', size: 'double' });
   popover(shape, () => [segments('Shape', store.choices.aspects.map(a => ({ ...a, icon: { '9:16': 'tall', '16:9': 'wide', '1:1': 'square' }[a.id] })), store.state.options.aspect, id => { set({ aspect: id }); chips(); }), lengthField(chips)], { label: 'Shape and length' });
-  popover(style, () => [segments('Look', store.choices.looks.map(l => ({ ...l, picture: `/app/looks/${l.id}.webp` })), store.state.options.look, id => { set({ look: id }); chips(); }, { column: true }), segments('Care taken', store.choices.paces, store.state.options.pace, id => { set({ pace: id }); chips(); }, { column: true })], { label: 'Look and care' });
+  popover(style, () => [segments('Look', store.choices.looks.map(l => ({ ...l, picture: `/app/looks/${l.id}.webp` })), store.state.options.look, id => { set({ look: id }); chips(); }, { column: true }), segments('Care taken', store.choices.paces, store.state.options.pace, id => { set({ pace: id }); chips(); }, { column: true }), toggle('Show me the script first', 'Read it and change it before it is filmed', store.state.options.approve, on => set({ approve: on }))], { label: 'Look and care' });
   popover(model, tools => picker(tools), { label: 'Model and effort', size: 'wide' });
 
   const ideas = h('div.ideas'), films = h('section.films'), pitches = h('section.pitches', { 'aria-live': 'polite' }), latest = h('article.latest'), queue = h('section.queue'), study = h('section.study', { 'aria-live': 'polite' }), cast = h('section.cast'); let newest = null, asked = '', seen = [], crowd = false;
