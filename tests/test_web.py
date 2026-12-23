@@ -382,3 +382,24 @@ def test_a_film_stops_after_the_script_when_asked(tmp_path, monkeypatch):
     monkeypatch.setattr(director, "write", lambda *a, **k: PLAY)
     out = director.make("a dot", {"approve": True, "seconds": 10}, llm.Agent("claude"), log=lambda *_: None)
     assert (out / "screenplay.json").exists() and (out / "build" / "timeline.json").exists() and not (out / "scene.js").exists()
+
+
+def test_the_narrator_can_be_heard_and_chosen(web, tmp_path, monkeypatch):
+    from flick import voice
+    (tmp_path / "samples").mkdir()
+    (tmp_path / "samples" / "bm_fable.wav").write_bytes(b"RIFF")
+    monkeypatch.setattr(voice, "MODELS", tmp_path)
+    status, body, head = call(web, "GET", "/voice/bm_fable")
+    assert (status, body, head["Content-Type"]) == (200, b"RIFF", "audio/wav")
+    assert call(web, "GET", "/voice/..%2Fsecret")[0] == 400
+    assert call(web, "POST", "/api/options", {"voice": "nobody"})[0] == 400
+    assert call(web, "POST", "/api/options", {"voice": "bm_fable"})[0] == 200 and web.room.options["voice"] == "bm_fable"
+
+
+def test_the_chosen_voice_tells_the_film_and_nobody_shares_it():
+    from flick import cast
+    play = {"characters": {"a": {"narrator": True, "voice": {"ref": "af_sky", "pitch": 3}}, "b": {"voice": {"ref": "bm_fable", "pitch": -2}}}, "shots": []}
+    cast.narrate(play, "bm_fable")
+    assert play["characters"]["a"]["voice"] == {"ref": "bm_fable"} and play["characters"]["b"]["voice"] == {"ref": "af_sky", "pitch": -2}
+    talk = {"characters": {"a": {}, "b": {}}, "shots": [{"lines": [{"speaker": "b"}, {"speaker": "b"}, {"speaker": "a"}]}]}
+    assert cast.narrate(talk, "am_puck")["characters"] == {"a": {}, "b": {"voice": {"ref": "am_puck"}}} and cast.narrate(talk, None) is talk

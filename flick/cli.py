@@ -9,6 +9,7 @@ import sys
 from pathlib import Path
 
 from flick import settings
+from flick.cast import VOICES
 from flick.formats import DEFAULT, FORMATS
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -58,6 +59,7 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--aspect", choices=("9:16", "16:9", "1:1"))
     p.add_argument("--look", choices=("toy3d", "storybook3d", "blocks3d", "cel2d"), help="toy figures with printed faces, soft 3D, a world of square blocks, or flat 2D cel with ink lines")
     p.add_argument("--pace", choices=("fast", "balanced", "best"), help="fast looks once, balanced twice, best four times with more takes")
+    p.add_argument("--voice", choices=tuple(VOICES), metavar="VOICE", help="who tells it, such as bm_fable or am_puck; listen to all of them in the studio")
     p.add_argument("--agent", choices=("claude", "codex", "opencode"))
     p.add_argument("--model", help="a model from `flick models`")
     p.add_argument("--effort", help="low, medium, high, xhigh or max, where the model has it")
@@ -175,7 +177,7 @@ def make(ap, a) -> int:
         own = writers.own_script(text, sure=True) or ap.error("there are no spoken lines in that file; write them as NAME: what they say")
     if not a.brief and not a.resume:
         ap.error("make needs a brief, a --script or --resume")
-    wanted = {k: getattr(a, k) for k in ("format", "seconds", "aspect", "look", "pace")}
+    wanted = {k: getattr(a, k) for k in ("format", "seconds", "aspect", "look", "pace", "voice")}
     options = {**settings.load().get("film", {}), **{k: v for k, v in wanted.items() if v is not None}}
     options["seconds"] = a.seconds or FORMATS[options.get("format") or DEFAULT].seconds
     options["film"] = str(resumable(a.resume)) if a.resume else None

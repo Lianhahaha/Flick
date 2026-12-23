@@ -35,19 +35,21 @@ export default function home(main) {
   box.addEventListener('input', () => { setDraft(box.value); note.hidden = true; trouble = null; pip.play('type'); clearTimeout(rest); rest = setTimeout(() => pip.play('idle'), 2200); });
   const button = h('button.main', { onclick: go }, 'Make film');
   const chip = name => h('button.chip', { 'data-chip': name }, h('span'), icon('down', 16));
-  const what = chip('what'), shape = chip('shape'), style = chip('style'), model = chip('model');
+  const what = chip('what'), shape = chip('shape'), style = chip('style'), voice = chip('voice'), model = chip('model');
   const pitch = h('button.pill', { title: 'Think up five stories first, and choose one', onclick: () => act('pitch', { brief: box.value.trim() }).then(() => { note.hidden = true; pip.play('write'); }, e => say(sentence(e.message))) }, icon('bulb', 18), 'Pitch me stories');
-  const row = h('div.controls', what, shape, style, model, h('span.grow'), pitch, button);
+  const row = h('div.controls', what, shape, style, voice, model, pitch, button);
   popover(what, ({ close }) => segments('Kind of film', store.choices.formats.map(f => ({ id: f.id, label: f.label, about: f.about })), store.state.options.format, id => { set({ format: id }); fresh(); }, { column: true }), { label: 'Kind of film', size: 'double' });
   popover(shape, () => [segments('Shape', store.choices.aspects.map(a => ({ ...a, icon: { '9:16': 'tall', '16:9': 'wide', '1:1': 'square' }[a.id] })), store.state.options.aspect, id => { set({ aspect: id }); chips(); }), lengthField(chips)], { label: 'Shape and length' });
   popover(style, () => [segments('Look', store.choices.looks.map(l => ({ ...l, picture: `/app/looks/${l.id}.webp` })), store.state.options.look, id => { set({ look: id }); chips(); }, { column: true }), segments('Care taken', store.choices.paces, store.state.options.pace, id => { set({ pace: id }); chips(); }, { column: true }), toggle('Show me the script first', 'Read it and change it before it is filmed', store.state.options.approve, on => set({ approve: on }))], { label: 'Look and care' });
+  const player = new Audio(); player.addEventListener('error', () => { if (player.src) toast('That voice could not be played. Run: python -m flick setup', { bad: true }); });
+  popover(voice, () => segments('Who tells the story? Click a voice to hear it', [{ id: null, label: 'Let the writer choose', about: 'A voice that fits the hero of each story' }, ...store.choices.voices], store.state.options.voice, id => { set({ voice: id }); chips(); player.pause(); if (id) { player.src = `/voice/${id}`; player.play().catch(() => {}); } }, { column: true }), { label: 'Who tells the story', size: 'double' }).addEventListener('toggle', e => { if (e.newState !== 'open') player.pause(); });
   popover(model, tools => picker(tools), { label: 'Model and effort', size: 'wide' });
 
   const ideas = h('div.ideas'), films = h('section.films'), pitches = h('section.pitches', { 'aria-live': 'polite' }), latest = h('article.latest'), queue = h('section.queue'), study = h('section.study', { 'aria-live': 'polite' }), cast = h('section.cast'); let newest = null, asked = '', seen = [], crowd = false;
   const use = t => { box.value = t; box.fit(); setDraft(t); note.hidden = true; main.scrollTo({ top: 0, behavior: 'smooth' }); box.focus({ preventScroll: true }); };
   function chips() {
     $('span', what).textContent = kind().label; $('span', shape).textContent = `${label('aspects', store.state.options.aspect)}, ${time(seconds())}`;
-    $('span', style).textContent = `${label('looks', store.state.options.look)}, ${label('paces', store.state.options.pace).toLowerCase()}`; $('span', model).textContent = brain();
+    $('span', style).textContent = `${label('looks', store.state.options.look)}, ${label('paces', store.state.options.pace).toLowerCase()}`; $('span', voice).textContent = store.choices.voices.find(v => v.id === store.state.options.voice)?.label || 'Any voice'; $('span', model).textContent = brain();
   }
   function fresh() {
     chips(); const all = IDEAS[store.state.options.format] || IDEAS.world;

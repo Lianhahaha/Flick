@@ -79,7 +79,7 @@ def write(agent: Agent, brief: str, options: dict, pace: Pace, log=print, stage=
     length = "" if script or kind.name == tale.NAME else f" Aim for {options['seconds']} seconds in total, silences included: about {round(options['seconds'] * kind.pace)} spoken words."
     rules = f"""Voices to cast from (a = American, b = British, f/m = female/male). Cast by ear: each character a different voice that fits who
 they are, their age and their mood; no two speakers share one. Use pitch and speed to age or size a voice.
-{cast.menu()}
+{cast.menu()}{cast.wish(options.get('voice'))}
 Effects: {', '.join(score.EFFECTS)}.
 Use aspect {options['aspect']!r}, look {options['look']!r} and format {kind.name!r}.{length}"""
     if script:
@@ -92,7 +92,7 @@ Use aspect {options['aspect']!r}, look {options['look']!r} and format {kind.name
         if errors:
             raise screenplay.ScreenplayError("\n".join(map(str, errors)))
         play.pop("aim", None)
-        return {**play, "look": options["look"]}
+        return cast.narrate({**play, "look": options["look"]}, options.get("voice"))
     with agent.session("You write short films that strangers finish and send to a friend. You are funny, exact, and allergic to anything a machine would write. When asked for JSON, reply with the JSON and nothing else.",
                        web=not script and (kind.facts or bool(getattr(agent, "connectors", None)))) as s:
         def first():
@@ -138,7 +138,7 @@ Write the full screenplay. Return only the JSON.""")
     if errors:
         raise screenplay.ScreenplayError("\n".join(map(str, errors)))
     play.pop("aim", None)
-    return {**play, "look": options["look"]}  # the person chose it, not the writer
+    return cast.narrate({**play, "look": options["look"]}, options.get("voice"))  # the person chose it, not the writer
 
 
 def improve(agent: Agent, s: Session, play: dict, brief: str, pace: Pace, log, stage) -> dict:

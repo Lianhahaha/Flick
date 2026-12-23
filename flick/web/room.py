@@ -14,7 +14,7 @@ import threading
 import time
 from pathlib import Path
 
-from flick import director, formats, llm, produce, screenplay, settings, study, tale
+from flick import cast, director, formats, llm, produce, screenplay, settings, study, tale, voice
 from flick.llm import ROOT, Agent, AgentError, Event, Interrupted
 from flick.progress import Heartbeat, Progress, Step
 
@@ -87,7 +87,8 @@ class Room:
         self.lock = threading.RLock()
         self.ready = threading.Condition(self.lock)
         kept = settings.load()
-        self.options = {"format": formats.DEFAULT, "aspect": "9:16", "look": "toy3d", "pace": "balanced", "seconds": None, "approve": False, **kept.get("film", {})}
+        self.booth = threading.Lock()
+        self.options = {"format": formats.DEFAULT, "aspect": "9:16", "look": "toy3d", "pace": "balanced", "seconds": None, "approve": False, "voice": None, **kept.get("film", {})}
         self.connectors: list[str] = kept.get("connectors", [])
         self.prefs = {**PREFS, **{k: v for k, v in kept.get("web", {}).items() if k in PREFS}}
         self.limits: dict = settings.read("limits.json", {})
@@ -324,7 +325,16 @@ class Room:
     def choices() -> dict:
         return {"formats": [{"id": f.name, "label": f.label, "about": f.about, "seconds": f.seconds, "facts": f.facts} for f in formats.FORMATS.values()], "aspects": [{"id": k, "label": v} for k, v in ASPECTS.items()],
                 "looks": [{"id": k, "label": a, "about": b} for k, (a, b) in LOOKS.items()], "paces": [{"id": k, "label": a, "about": b} for k, (a, b) in PACES.items()],
-                "emotions": sorted(screenplay.EMOTIONS), "backends": llm.BACKENDS, "backdrops": list(BACKDROPS)}
+                "voices": [{"id": k, "label": cast.name(k), "about": v} for k, v in cast.VOICES.items()], "emotions": sorted(screenplay.EMOTIONS), "backends": llm.BACKENDS, "backdrops": list(BACKDROPS)}
+
+    def sample(self, ref: str) -> Path:
+        if ref not in cast.VOICES:
+            raise Refused("there is no such voice")
+        with self.booth:
+            try:
+                return voice.sample(ref)
+            except voice.VoiceError as e:
+                raise Refused(str(e)) from None
 
     # ---------------------------------------------------------- settings
 
@@ -338,6 +348,9 @@ class Room:
             elif k == "seconds":
                 if v is not None and (isinstance(v, bool) or not isinstance(v, int) or not 5 <= v <= 300):
                     raise Refused("a film can be 5 to 300 seconds long")
+            elif k == "voice":
+                if v is not None and v not in cast.VOICES:
+                    raise Refused("there is no such voice")
             elif k == "approve":
                 if not isinstance(v, bool):
                     raise Refused("approve is yes or no")

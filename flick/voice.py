@@ -642,6 +642,19 @@ _ready: tuple | None = None
 _loading = threading.Lock()
 
 
+def sample(ref: str) -> Path:
+    """A voice saying one line of a story, to choose it by ear. Made once and kept beside the models."""
+    path = MODELS / "samples" / f"{ref}.wav"
+    if not path.exists():
+        if not Kokoro.available():
+            raise VoiceError("the voices are not installed; run: python -m flick setup")
+        path.parent.mkdir(parents=True, exist_ok=True)
+        rough = path.with_suffix(".part.wav")
+        write_wav(rough, level(trim(Kokoro().say("In my town, nobody is allowed to finish a song. I finished one. By accident!", ref, 1.12)), -18))
+        rough.replace(path)
+    return path
+
+
 def equipment() -> tuple:
     """The models, loaded once per process. Call early from a thread: it takes a few seconds."""
     global _ready

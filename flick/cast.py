@@ -38,3 +38,29 @@ VOICES = {
 def menu() -> str:
     """The voice list as the writer reads it."""
     return "\n".join(f"- {ref}: {note}" for ref, note in VOICES.items())
+
+
+def name(ref: str) -> str:
+    return ref.split("_")[1].capitalize()
+
+
+def wish(ref: str | None) -> str:
+    """What the writer is told when the person has already picked who tells it."""
+    return f"\nThe person has already cast the narrator: {ref} ({VOICES[ref]}). Write the narrator as somebody who sounds like that, and give this voice to nobody else." if ref else ""
+
+
+def narrate(play: dict, ref: str | None) -> dict:
+    """Whoever tells the film gets the voice that was picked, as it was heard; anybody else who had it takes the narrator's old one."""
+    people = play.get("characters") or {}
+    if not ref or not people:
+        return play
+    said = [line.get("speaker") for shot in play.get("shots", []) for line in shot.get("lines", [])]
+    teller = next((k for k, c in people.items() if c.get("narrator")), None) or max(people, key=said.count)
+    old = (people[teller].get("voice") or {}).get("ref")
+    if old != ref:
+        spare = old or next(v for v in VOICES if v != ref and v[:2] == ref[:2])
+        for c in people.values():
+            if (c.get("voice") or {}).get("ref") == ref:
+                c["voice"]["ref"] = spare
+    people[teller]["voice"] = {"ref": ref}
+    return play

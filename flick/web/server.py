@@ -27,7 +27,7 @@ from flick.web.room import Refused, Room
 
 APP = Path(__file__).resolve().parent / "app"
 POLICY = "default-src 'self'; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"
-TYPES = {".js": "text/javascript", ".css": "text/css", ".html": "text/html", ".woff2": "font/woff2", ".webm": "video/webm", ".webp": "image/webp", ".svg": "image/svg+xml", ".mp4": "video/mp4", ".jpg": "image/jpeg"}
+TYPES = {".js": "text/javascript", ".css": "text/css", ".html": "text/html", ".woff2": "font/woff2", ".webm": "video/webm", ".webp": "image/webp", ".svg": "image/svg+xml", ".mp4": "video/mp4", ".jpg": "image/jpeg", ".wav": "audio/wav"}
 
 
 class Hub:
@@ -215,6 +215,8 @@ class Page(BaseHTTPRequestHandler):
                 return self.json(GET[path[5:]](self.server, query))
             if path.startswith("/film/"):
                 return self.media(path[6:].split("/"), query)
+            if path.startswith("/voice/"):
+                return self.file(self.server.room.sample(path[7:]), keep=True)
             if path.startswith("/app/"):
                 file = (APP / path[5:]).resolve()
                 if file.is_relative_to(APP) and file.is_file() and file.suffix in TYPES and file.suffix != ".html":
