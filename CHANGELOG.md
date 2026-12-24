@@ -8,6 +8,8 @@ All notable changes to Flick are documented here. The format follows
 
 ### Added
 
+- World stories are told calmly: about 165 words a minute instead of 234, with pauses kept and a rest after a turn. Study a video and `--use` it if you want a racing teller
+- Every long line gets its second picture; before, only the first line of a film did
 - Voices tell a whole passage in one go instead of one sentence at a time, so sentences run into each other the way people talk
 - Cuts, falls and explosions land exactly on the spoken word, and the camera finds the face of someone who has fallen over
 - `python -m flick study` and "Seen a video you love?" in the studio: measures how fast a video talks, cuts and moves, and gives new world stories that pace

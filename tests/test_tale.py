@@ -23,7 +23,8 @@ def test_a_tale_becomes_a_screenplay_with_one_picture_for_every_line():
     assert [x["speaker"] for x in said if not x.get("over")] == ["tom"]
     clock = timeline.compile_timeline(play)
     gaps = [b["start"] - a["end"] for a, b in zip(clock["lines"], clock["lines"][1:])]
-    assert max(gaps[:3]) < 0.1 and gaps[4 - 0] > 0.55  # it does not wait, except where it was told to
+    assert max(gaps[:3]) <= tale.REST + .04 and gaps[4 - 0] > 0.55  # a breath, a rest where the story turns, and longer only where it was told to
+    assert all(x["pace"] == 2.75 for x in said)
     moods = [s["mood"] for s in play["shots"]]
     assert sum(a != b for a, b in zip(moods, moods[1:])) <= 2  # the music does not change with every sentence
 
@@ -46,8 +47,10 @@ def test_a_story_told_at_speed_keeps_its_sound_and_loses_its_pauses():
     t = np.arange(voice.SR) / voice.SR
     tone = (0.3 * np.sin(2 * np.pi * 220 * t)).astype(np.float32)
     slow = np.concatenate([tone, np.zeros(voice.SR, np.float32), tone])
-    fast = voice.hurry(slow, "one two three four five", 3.1)
+    fast = voice.hurry(slow, "one two three four five", 3.9)
     assert len(fast) < 0.62 * len(slow)
+    calm = voice.hurry(slow, "one two three four five", 2.75)   # somebody calm keeps the pause, and is hardly stretched
+    assert .55 * len(slow) < len(calm) and len(calm) > 1.2 * len(fast)
     spectrum = np.abs(np.fft.rfft(fast))
     assert abs(np.argmax(spectrum) * voice.SR / len(fast) - 220) < 4
     assert json.dumps(director.formats.get(None).name) == '"world"'

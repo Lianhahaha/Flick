@@ -1,6 +1,6 @@
 # Telling a world story
 
-One person who lives there tells us about a place with one impossible rule, fast, plainly, as if it were ordinary. Every sentence is one picture.
+One person who lives there tells us about a place with one impossible rule, calmly, plainly, as if it were ordinary. Every sentence is one picture.
 People watch to the end because each sentence is easy, each one is stranger than the last, and something is going to go wrong.
 
 ## The idea
@@ -35,10 +35,10 @@ who explains himself. If the ending would work in a film with another rule, it i
   The teller never knows they are being funny. The joke is in the fact, not in the wording; no puns, no "literally", no winks.
 - **Exact things**: 47 refrigerators, eleven years, a left shoe, the blue bucket. Never "many", "strange", "some kind of", "everything changed".
 - Names for people: ordinary ones, from anywhere, all different. Jobs for people: ferry clerk, wig maker, the man who paints the lines.
-- **Join the steps.** Every line follows from the one before: because, so, but, until, which is why. A listener hears it once, at speed, and cannot go back. Say who "he" is,
+- **Join the steps.** Every line follows from the one before: because, so, but, until, which is why. A listener hears it once and cannot go back. Say who "he" is,
   say why it matters, say what the thing does. Two clear lines beat one clever one. An aside that needs a second to work out is a hole.
 - Say the thing itself. If a stranger would ask "wait, what?" and not get the answer in the next line, rewrite it.
-- It is told at 230 words a minute without a pause, so every word has to be one that is understood at once. Long names, abstract words and clauses inside clauses are lost.
+- It is told calmly, about 165 words a minute, with a breath where a person would take one. Commas and full stops are those breaths: put them where you would stop. Every word has to be one that is understood at once. Long names, abstract words and clauses inside clauses are lost.
 - Vary how lines begin. A long one, then a very short one. A three-word line is the strongest thing you have; use three of them.
 - Other people speak out loud three to six times, in eight words or fewer, only when it is the best line in the scene. The rest is told.
 - Never: "little did I know", "here's the thing", "but here's the catch", "what if I told you", "that's when I realised", "turns out" more than once, "it wasn't X, it was Y".

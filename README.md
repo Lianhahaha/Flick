@@ -68,7 +68,7 @@ Measured on a laptop (Ryzen 7 4800H, RTX 3050) with Claude Opus, one run each: a
 **4m 05s**, and a 33-second researched explainer at `balanced` took **8m 20s**. The percentage was off by 3 to 4 points on
 average, and the time left by 12 to 15% of the run, with little or no history to learn from.
 
-- **World stories, by default.** Somebody who lives there tells us, fast and plainly, about a place with one impossible rule: how people live with it, what
+- **World stories, by default.** Somebody who lives there tells us, calmly and plainly, about a place with one impossible rule: how people live with it, what
   happened last night, and what the rule is really for. One line, one picture, a cut about every two seconds, captions one word at a time.
   [How they are told](flick/guides/tale.md). The other nine formats are a `--format` away.
 - **A toy world as big as the story.** Block figures with printed cartoon faces that go from nothing to panic in a frame, whole towns that light up at

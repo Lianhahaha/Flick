@@ -13,8 +13,9 @@ from flick import study
 from flick.screenplay import CLICHES, EMOTIONS, MOODS, Note, content, sentences, spoken
 
 NAME = "world"
-PACE = 3.9       # words a second while somebody is telling: 234 a minute. The ones people finish run at 240 to 280
-BREATH = 0.02    # seconds between lines: the next sentence is already coming
+PACE = 2.75      # words a second while somebody is telling: 165 a minute, a person talking to a friend and not racing
+BREATH = 0.12    # seconds added between two lines, on top of the pause the teller makes
+REST = 0.4       # and before a new part of the story, or after a line that turns it: time to take it in
 PARTS = ("rule", "life", "me", "change", "look", "truth", "choice", "after")
 NUMBER = re.compile(r"\d|\b(?:two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen|eighteen|nineteen|twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety|hundred|thousand|million|dozen)\b", re.I)
 VAGUE = re.compile(r"\b(?:something strange|something was wrong|some kind of|strange things|everything changed|weird stuff|a feeling that|for some reason|mysterious|nothing would ever be|never be the same|secrets?\b.{0,12}\bkept)\b", re.I)
@@ -62,8 +63,8 @@ def draft_task(idea, brief: str, words: int) -> str:
     return f"""# Now write it
 {json.dumps(idea, ensure_ascii=False)}
 
-Write the whole film in the voice and the shape of the guide: about {words} words, {round(words / 8.6)} to {round(words / 6.8)} lines. Say every line out loud in your head at the speed of somebody who is telling
-this to a friend on the way to school. If it stumbles, shorten it. The brief again, which wins over everything: {brief!r}
+Write the whole film in the voice and the shape of the guide: about {words} words, {round(words / 8.6)} to {round(words / 6.8)} lines. Say every line out loud in your head as somebody who is calmly telling
+this to a friend. If it stumbles, shorten it. The brief again, which wins over everything: {brief!r}
 
 Return only this JSON:
 {{"title": "2 to 5 words", "logline": "one sentence", "turn": "what we believed, and what is so instead",
@@ -118,6 +119,9 @@ def compile_play(tale: dict, options: dict) -> dict:
         shots.append({"id": f"s{n:02d}", "place": str(place or "here"), "outside": outside, "part": x.get("part"), "twist": bool(x.get("twist")), "mood": mood, "action": str(x.get("see") or ""), "beats": beats})
         if x.get("sfx"):
             sfx.append({"at": f"s{n:02d}", "sound": str(x["sfx"])})
+    for shot, following in zip(shots, shots[1:]):
+        if shot["twist"] or shot["part"] != following["part"]:
+            shot["beats"][0]["line"]["after"] = REST
     if shots:
         shots[-1]["beats"].append({"hold": 0.7})
     return {"title": tale.get("title"), "logline": tale.get("logline"), **({"post": post} if (post := posting(tale.get("post"))) else {}), "turn": tale.get("turn"), "format": NAME, "aspect": options.get("aspect", "9:16"), "look": options.get("look"), "fps": 30, **({"picture": picture} if picture else {}),
