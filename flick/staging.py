@@ -337,8 +337,8 @@ def lint_pictures(plan: dict, play: dict) -> list[Note]:
     return out
 
 
-LONG = 1.9     # seconds one picture may last in a told film; the ones people finish change every 1.3
-PICTURE = 1.35 # what it is cut down to
+LONG = 2.8     # seconds one picture may last in a told film
+PICTURE = 2.0  # what it is cut down to: a calm teller, and pictures one has time to look at
 JOIN = {"and", "but", "so", "because", "until", "when", "while", "then", "or", "with", "for", "in", "on", "to"}
 CLOSER = {"wide": "medium", "full": "medium", "medium": "close", "close": "medium", "face": "medium", "insert": "medium", "vast": "full", "aerial": "full"}
 
@@ -364,7 +364,7 @@ def keep_cutting(plan: dict, play: dict) -> dict:
             continue
         words, seen, at = line["words"], set(), []
         for i, w in enumerate(words):
-            t, name = w["start"] - s["start"], bare(w["w"])
+            t, name = line["start"] + w["start"] - s["start"], bare(w["w"])
             if name and name not in seen and .75 <= t <= length - .8:
                 at.append((t, name, i and (words[i - 1]["w"][-1] in ",;:.!?" or name in JOIN)))
             seen.add(name)
