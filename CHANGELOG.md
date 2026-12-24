@@ -8,6 +8,8 @@ All notable changes to Flick are documented here. The format follows
 
 ### Added
 
+- Voices tell a whole passage in one go instead of one sentence at a time, so sentences run into each other the way people talk
+- Cuts, falls and explosions land exactly on the spoken word, and the camera finds the face of someone who has fallen over
 - `python -m flick study` and "Seen a video you love?" in the studio: measures how fast a video talks, cuts and moves, and gives new world stories that pace
 - Cuts, actors and props can wait for a spoken word (`"at": "l04:river"`), and a long line gets a second picture by itself
 - Pictures that cannot go wrong the old way: no camera inside a mountain, big things fill the frame, people stand on stairs and slopes, and close-ups show faces

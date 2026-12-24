@@ -100,5 +100,5 @@ def cue_time(timeline: dict, name: str) -> float:
         if item["id"] == line and word:
             for w in item["words"]:
                 if bare(w["w"]) == bare(word):
-                    return w["start"]
+                    return round(item["start"] + w["start"], 4)   # words are timed from the start of their line
     raise KeyError(f"no mark, line or shot called '{name}'")

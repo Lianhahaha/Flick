@@ -108,6 +108,8 @@ def test_a_cut_can_wait_for_a_word():
     clock = timeline.compile_timeline(play)
     word = next(w for w in clock["lines"][0]["words"] if w["w"] == "finish")
     assert timeline.cue_time(clock, "l01:Finish") == word["start"] == director.when(clock, clock["shots"][0], "l01:finish")
+    later = next(l for l in clock["lines"] if l["start"] > 1)   # a word is timed from the start of its line, a film from its first picture
+    assert timeline.cue_time(clock, f"{later['id']}:{later['words'][0]['w']}") == pytest.approx(later["start"] + later["words"][0]["start"], abs=1e-3)
     plan["shots"]["s01"]["camera"][1]["at"] = "l01:begin"
     assert "'begin' is not in l01" in str(staging.validate(plan, play)[0])
 
