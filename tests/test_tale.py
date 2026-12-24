@@ -135,3 +135,8 @@ def test_a_film_comes_with_the_words_to_post_it_with():
     raw = {**a_tale(), "post": {"title": "Nobody May Finish A Song\n 🎵", "about": "x", "tags": ["#short film", "songs", "songs", 4, "  "]}}
     assert tale.compile_play(raw, {})["post"] == {"title": "Nobody May Finish A Song 🎵", "about": "x", "tags": ["shortfilm", "songs"]}
     assert "post" not in tale.compile_play({**raw, "post": "no"}, {})
+
+
+def test_words_that_captions_turn_into_slurs_are_sent_back():
+    play = tale.compile_play({**a_tale(), "lines": [*a_tale()["lines"], {"id": "l9", "part": "after", "text": "And the mountain sniggers.", "emotion": "deadpan", "see": "x", "place": "town"}]}, {"look": "toy3d"})
+    assert any("captions" in n.message for n in tale.lint(play))

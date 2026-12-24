@@ -36,8 +36,8 @@ SR = 24000
 # Two lines are read at once. Memory bandwidth, not cores, is the limit: more readers or threads gain nothing.
 READERS = 2
 THREADS = max(2, min(4, (os.cpu_count() or 4) // 2))
-VERSION = 6  # bump when the sound of a take would change, to drop cached takes
-KEPT = 5     # takes from this version still stand, so that changing one line of an old film leaves its other voices alone
+VERSION = 7  # bump when the sound of a take would change, to drop cached takes
+KEPT = 6     # takes from this version still stand, so that changing one line of an old film leaves its other voices alone
 
 # How each feeling is played. `speed`/`pitch`/`range` shape the reference read;
 # `temp` is how far the actor may wander; `gain` is in dB; `read` is spoken in
@@ -450,6 +450,56 @@ def align(text: str, heard: list[dict], length: float) -> list[dict]:
     return [{"w": w, "start": h["start"], "end": min(h["end"], length)} for w, h in zip(words, heard)]
 
 
+def cut_up(audio: np.ndarray, texts: list[str], heard: list[dict]) -> list[tuple[np.ndarray, list[dict]]] | None:
+    """One recording into its lines: [(sound, words with times)]. None if any line was not said as it was written."""
+    ends, at, slipped = [], 0, 0.0
+    for text in texts:  # the words heard are shared out in order; a name written another way may be one word more or less
+        want, best = len(text.split()), None
+        for n in {max(1, want + d) for d in range(-2, 3)}:
+            slips = word_errors(text, " ".join(w["w"] for w in heard[at:at + n]))
+            if best is None or (slips, abs(n - want)) < best[:2]:
+                best = (slips, abs(n - want), n)
+        slipped += best[0] * want
+        if best[0] > 0.25 or at + best[2] > len(heard):
+            return None
+        at += best[2]
+        ends.append(at)
+    if at != len(heard) or slipped > 0.08 * at:
+        return None  # something was said that nobody wrote
+    window, cuts = SR // 200, [0]
+    for e in ends[:-1]:
+        a, b = int(max(0, heard[e - 1]["end"] - .12) * SR), int((heard[e]["start"] + .12) * SR)
+        spots = np.arange(a, max(a + window, b - window), window)
+        loud = [float(np.sqrt(np.mean(audio[s:s + window * 2] ** 2))) for s in spots]
+        quiet = np.flatnonzero(np.array(loud) <= min(loud) * 1.6 + 1e-5)
+        cuts.append(int(spots[quiet[-1]]) + window // 2)   # the pause and the breath after it: keep the pause with what was said, the start with what comes
+    cuts.append(len(audio))
+    if any(b - a < SR * .15 for a, b in zip(cuts, cuts[1:])):
+        return None
+    out = []
+    for a, b, first, last in zip(cuts, cuts[1:], [0, *ends], ends):
+        piece, edge = audio[a:b].copy(), min(60, (b - a) // 4)
+        piece[:edge] *= np.linspace(0, 1, edge)
+        piece[-edge:] *= np.linspace(1, 0, edge)
+        out.append((piece, [{**w, "start": round(max(0, w["start"] - a / SR), 3), "end": round(min((b - a) / SR, max(0, w["end"] - a / SR)), 3)} for w in heard[first:last]]))
+    return out
+
+
+def passages(said: list[dict]) -> list[list[dict]]:
+    """Which lines are told in one go: the same person, straight on, in feelings that are close, up to about fifteen seconds."""
+    runs: list[list[dict]] = []
+    for line in said:
+        run = runs[-1] if runs else None
+        a, b = (TONE[x.get("emotion", "neutral")] for x in (run[-1], line)) if run else (None, None)
+        near = run and None not in (a[0], b[0]) and abs(a[0] - b[0]) <= 2.2 and abs(a[2] - b[2]) <= .2
+        if near and line.get("pace") and run[-1]["speaker"] == line["speaker"] and "[" not in line["text"] + run[-1]["text"] and not line.get("seed") \
+                and len(run) < 5 and sum(len(x["text"].split()) for x in run) + len(line["text"].split()) <= 48:
+            run.append(line)
+        else:
+            runs.append([line])
+    return runs
+
+
 # ---------------------------------------------------------------- the booth
 
 def liven(audio: np.ndarray, by: float) -> np.ndarray:
@@ -537,7 +587,7 @@ class Booth:
         # The actor gets a natural voice to follow. Shifting the reference to monster
         # depth makes it croak; the character's size is added to the finished read.
         pitch = how["pitch"] * 0.5
-        tag = hashlib.sha1(json.dumps([voice, pitch, cast.get("speed", 1), how, KEPT], sort_keys=True).encode()).hexdigest()[:10]
+        tag = hashlib.sha1(json.dumps([voice, pitch, cast.get("speed", 1), how, 5], sort_keys=True).encode()).hexdigest()[:10]
         # Kept beside the models, not in the film: the next film with this voice starts with it ready.
         path = MODELS / "refs" / f"{voice}-{emotion}-{tag}.wav"
         with self.desk:
@@ -556,19 +606,59 @@ class Booth:
             self.prints[character] = voiceprint(audio, DIRECTION["neutral"]["read"])
         return self.prints[character]
 
+    def key(self, line: dict, version: int) -> str:
+        emotion = line.get("emotion", "neutral")
+        return hashlib.sha1(json.dumps([line.get("say", line["text"]), emotion, self.play["characters"][line["speaker"]].get("voice", {}), DIRECTION[emotion], (self.actor or self.kokoro).name, self.takes, bool(self.ear),
+                                        line.get("seed", 0), version, *([line["pace"]] if line.get("pace") else []), *([line["lively"]] if line.get("lively") else [])], sort_keys=True).encode()).hexdigest()[:12]
+
+    def recorded(self, line: dict) -> dict | None:
+        final, meta = self.folder / f"{line['id']}.wav", self.folder / f"{line['id']}.json"
+        if meta.exists() and final.exists():
+            saved = json.loads(meta.read_text(encoding="utf-8"))
+            if saved.get("key") in (self.key(line, VERSION), self.key(line, KEPT)):
+                return saved
+        return None
+
+    def passage(self, run: list[dict]) -> list[dict]:
+        """Lines that follow each other, told in one go, as a person would: one breath leads to the next sentence. Every word is
+        checked, and the recording is cut where it is quietest. A passage that goes wrong is told in halves, and then line by line."""
+        if len(run) < 2 or not self.actor or not self.ear or any(self.recorded(x) for x in run):
+            return [self.perform(x) for x in run]
+        texts = [spoken(x.get("say", x["text"])) for x in run]
+        lead = max(run, key=lambda x: abs(TONE[x.get("emotion", "neutral")][0] or 0) + len(x["text"]) / 40).get("emotion", "neutral")
+        cast, how = self.play["characters"][run[0]["speaker"]].get("voice", {}), DIRECTION[lead]
+        for n in range(2):
+            audio = trim(self.actor.say(" ".join(texts), self.reference(run[0]["speaker"], lead), how["temp"], run[0].get("seed", 0) * 100 + 50 + n))
+            audio = level(shift_pitch(audio, cast.get("pitch", 0)), -20)
+            if run[0].get("pace"):
+                audio = hurry(audio, " ".join(texts), run[0]["pace"])
+            whole = self.folder / "takes" / f"{run[0]['id']}-{run[-1]['id']}-{n}.wav"
+            write_wav(whole, audio)
+            parts = cut_up(audio, texts, self.ear.words(whole))
+            if not parts:
+                continue
+            out = []
+            for line, text, (piece, words) in zip(run, texts, parts):
+                write_wav(self.folder / f"{line['id']}.wav", piece)
+                length = len(piece) / SR
+                take = dict(key=self.key(line, VERSION), engine=self.actor.name, take=n, wav=f"{line['id']}.wav", duration=round(length, 4), errors=0.0, passage=run[0]["id"],
+                            rate=round(len(normal(text)) / max(length, .1), 2), heard=" ".join(w["w"] for w in words), words=align(text, words, length))
+                (self.folder / f"{line['id']}.json").write_text(json.dumps(take, indent=1), encoding="utf-8")
+                out.append(take)
+            self.log(f"  {run[0]['id']}-{run[-1]['id']} told in one go, {len(audio) / SR:.1f}s")
+            return out
+        half = len(run) // 2
+        return [*self.passage(run[:half]), *self.passage(run[half:])]
+
     def perform(self, line: dict) -> dict:
         emotion = line.get("emotion", "neutral")
         how = DIRECTION[emotion]
         cast = self.play["characters"][line["speaker"]].get("voice", {})
         text = line.get("say", line["text"])
         engine = self.actor.name if self.actor else self.kokoro.name
-        key, kept = (hashlib.sha1(json.dumps([text, emotion, cast, how, engine, self.takes, bool(self.ear),
-                                              line.get("seed", 0), v, *([line["pace"]] if line.get("pace") else []), *([line["lively"]] if line.get("lively") else [])], sort_keys=True).encode()).hexdigest()[:12] for v in (VERSION, KEPT))
-        final, meta = self.folder / f"{line['id']}.wav", self.folder / f"{line['id']}.json"
-        if meta.exists() and final.exists():
-            saved = json.loads(meta.read_text(encoding="utf-8"))
-            if saved.get("key") in (key, kept):
-                return saved
+        key, final, meta = self.key(line, VERSION), self.folder / f"{line['id']}.wav", self.folder / f"{line['id']}.json"
+        if saved := self.recorded(line):
+            return saved
         best, still = None, self.calm(line["speaker"])
         cue = CUE.get(emotion) if "[" not in text else None  # a written sound is direction enough
         before: list[str] | None = None
@@ -678,8 +768,9 @@ def record(play: dict, folder: Path, takes: int = 3, log=print, patient: bool = 
 
     # Finishing a line uses other cores than reading one, so the next read starts at once.
     with ThreadPoolExecutor(READERS) as readers, ThreadPoolExecutor(3) as finishers:
-        taken = [readers.submit(booth.perform, line) for line in said]
-        done = [finishers.submit(lambda f=f, line=line: heard(f.result(), line)) for f, line in zip(taken, said)] if heard else []
+        runs = passages(said)
+        taken = [readers.submit(booth.passage, run) for run in runs]
+        done = [finishers.submit(lambda f=f, line=line, i=i: heard(f.result()[i], line)) for f, run in zip(taken, runs) for i, line in enumerate(run)] if heard else []
         for f in done:
             f.result()
-        return {line["id"]: f.result() for line, f in zip(said, taken)}
+        return {line["id"]: take for run, f in zip(runs, taken) for line, take in zip(run, f.result())}

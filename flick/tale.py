@@ -15,7 +15,6 @@ from flick.screenplay import CLICHES, EMOTIONS, MOODS, Note, content, sentences,
 NAME = "world"
 PACE = 3.9       # words a second while somebody is telling: 234 a minute. The ones people finish run at 240 to 280
 BREATH = 0.02    # seconds between lines: the next sentence is already coming
-LIVELY = 1.3     # how much further up and down the voice goes than the actor took it
 PARTS = ("rule", "life", "me", "change", "look", "truth", "choice", "after")
 NUMBER = re.compile(r"\d|\b(?:two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen|eighteen|nineteen|twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety|hundred|thousand|million|dozen)\b", re.I)
 VAGUE = re.compile(r"\b(?:something strange|something was wrong|some kind of|strange things|everything changed|weird stuff|a feeling that|for some reason|mysterious|nothing would ever be|never be the same|secrets?\b.{0,12}\bkept)\b", re.I)
@@ -109,7 +108,7 @@ def compile_play(tale: dict, options: dict) -> dict:
         if x.get("place") and x["place"] != place:
             place, outside = x["place"], bool(x.get("outside"))
         outside = bool(x["outside"]) if "outside" in x else outside
-        line = {"id": f"l{n:02d}", "speaker": x["who"] if x.get("who") in chars else teller, "text": str(x["text"]).strip().strip("|").strip(), "emotion": x["emotion"] if x.get("emotion") in EMOTIONS else "neutral", "after": BREATH, "pace": round(pace, 2), "lively": LIVELY}
+        line = {"id": f"l{n:02d}", "speaker": x["who"] if x.get("who") in chars else teller, "text": str(x["text"]).strip().strip("|").strip(), "emotion": x["emotion"] if x.get("emotion") in EMOTIONS else "neutral", "after": BREATH, "pace": round(pace, 2)}
         if x.get("who") not in chars:
             line["over"] = True
         beats = [{"line": line}]
@@ -141,6 +140,10 @@ def told(play: dict) -> list[dict]:
 
 # ---------------------------------------------------------------- what can be counted
 
+# Innocent words that speech recognisers turn into something else.
+MISHEARD = re.compile(r"\b(?:snigger\w*|niggl\w*|niggard\w*|chink\w*|rapeseed|cockerel|titter\w*)\b", re.I)
+
+
 def lint(play: dict) -> list[Note]:
     out: list[Note] = []
 
@@ -166,6 +169,8 @@ def lint(play: dict) -> list[Note]:
     if words / len(said) > 10.5:
         warn("sentences", f"{words / len(said):.1f} words a line on average; it should be 6 to 9, because every line is one picture and lasts as long as its words")
     for k, t in texts.items():
+        if m := MISHEARD.search(t):
+            warn(k, f"'{m[0]}' is written down as a slur or a crude word by automatic captions, and films get flagged for it; use another word")
         if max((len(s.split()) for s in sentences(t)), default=0) > 19 or size[k] > 22:
             warn(k, f"{size[k]} words in one picture; make it two lines, or shorter")
         for phrase in CLICHES:

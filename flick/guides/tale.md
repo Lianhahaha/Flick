@@ -78,6 +78,8 @@ Weddings are still very tense.
 Why it works: the rule in one line, the cost in two. Every fact follows from the rule. The jokes are flat and short. The shoe is funny, and then it is not. The scream
 was there from the start. The last line is an early joke that means something else now.
 
+Every word is also read by machines that write captions. Never use one that sounds like a slur ("snigger": say giggle, snort or chuckle).
+
 ## What we see
 Each line has its own picture, in "see": **exactly what the words say, happening**, with who is in it and what they do. If the line says 47 refrigerators, we see
 47 refrigerators in the street. Never a person standing and talking. Go from very wide (the whole town, the huge thing) to very close (a face, a shoe) and back.

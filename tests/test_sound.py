@@ -116,3 +116,17 @@ def test_a_told_film_makes_its_own_noises_on_the_word():
     assert {("s4", "riser"), ("s4", "impact")} <= set(mine)
     assert [b["sound"] for b in clock["beds"]] == ["sea"] and clock["beds"][0]["end"] == clock["duration"]
     assert "beds" not in compile_timeline({**play, "format": "story"})
+
+
+def test_a_passage_is_cut_where_it_is_quiet_and_only_if_every_word_is_there():
+    from flick.voice import SR, cut_up, passages
+    talk = lambda s: (np.sin(np.arange(int(s * SR)) * .05) * .3).astype(np.float32)
+    hush = lambda s: np.zeros(int(s * SR), np.float32)
+    audio = np.concatenate([talk(1), hush(.3), talk(1)])
+    words = [{"w": w, "start": t, "end": t + .3} for w, t in (("My", 0), ("name", .3), ("is", .5), ("Ida.", .7), ("I", 1.3), ("clean", 1.5), ("windows.", 1.9))]
+    parts = cut_up(audio, ["My name is Ida.", "I clean windows."], words)
+    assert parts and 1.0 <= len(parts[0][0]) / SR <= 1.3 and sum(len(p) for p, _ in parts) == len(audio)
+    assert parts[1][1][0]["w"] == "I" and parts[1][1][0]["start"] < .3
+    assert cut_up(audio, ["My name is Ida.", "I clean the boats and sing."], words) is None
+    line = lambda who, how, text="One two three four.": {"speaker": who, "emotion": how, "text": text, "pace": 3.9}
+    assert [len(r) for r in passages([line("a", "neutral"), line("a", "deadpan"), line("b", "neutral"), line("a", "panic"), line("a", "resigned")])] == [2, 1, 1, 1]
