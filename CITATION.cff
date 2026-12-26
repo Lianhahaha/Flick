@@ -1,7 +1,7 @@
 cff-version: 1.2.0
 message: "If you use this demo in your work, please cite it as below."
 title: Flick
-abstract: "A working prototype of an AI 2D animation agent: local TTS, Rhubarb lip-sync, and a ReelMimic anime-cel scene."
+abstract: "An agent that turns a brief into a finished animated short: script, voices, staging, music and picture, drawn in code on your own computer."
 type: software
 authors:
   - name: "Lianhahaha"
@@ -11,10 +11,9 @@ license: MIT
 version: 0.8.0
 date-released: 2026-11-29
 keywords:
-  - 2d-animation
+  - animation
   - ai-agents
   - text-to-speech
   - lip-sync
-  - reelmimic
   - skeletal-animation
   - rigging

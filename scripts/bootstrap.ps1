@@ -1,13 +1,10 @@
 <#
 .SYNOPSIS
-  Fetch the upstream 2D animation repos and the local voice tools.
+  Fetch the local voice tools for the older 2D demos. Flick's films do not need them.
 
 .DESCRIPTION
-  Clones ReelMimic (MIT) and, optionally, Toonflow (MIT). Downloads the Windows
-  Piper + Rhubarb binaries and the English voice model used by the demo.
-
-  This does not install ReelMimic's Python/npm dependencies. Do that with
-  reelmimic\install.bat after this script finishes.
+  Downloads the Windows Piper + Rhubarb binaries and an English voice model.
+  Optionally installs Bun for the rig demo and clones Toonflow (MIT) as a reference.
 
 .EXAMPLE
   powershell -ExecutionPolicy Bypass -File scripts/bootstrap.ps1
@@ -16,17 +13,12 @@
   powershell -ExecutionPolicy Bypass -File scripts/bootstrap.ps1 -WithToonflow
 
 .EXAMPLE
-  powershell -ExecutionPolicy Bypass -File scripts/bootstrap.ps1 -WithOpenCode
-
-.EXAMPLE
-  powershell -ExecutionPolicy Bypass -File scripts/bootstrap.ps1 -WithOpenCode -WithRig
+  powershell -ExecutionPolicy Bypass -File scripts/bootstrap.ps1 -WithRig
 #>
 
 param(
   [switch]$WithToonflow,
-  [switch]$WithOpenCode,
-  [switch]$WithRig,
-  [switch]$SkipReelMimic
+  [switch]$WithRig
 )
 
 $ErrorActionPreference = "Stop"
@@ -63,38 +55,6 @@ foreach ($d in @("voice\bin", "voice\models", "voice\downloads")) {
   New-Item -ItemType Directory -Force -Path (Join-Path $Root $d) | Out-Null
 }
 
-if (-not $SkipReelMimic) {
-  Write-Step "ReelMimic"
-  if (Test-Path (Join-Path $Root "reelmimic\.git")) {
-    Write-Host "  exists: reelmimic"
-  } else {
-    & git -c core.eol=lf clone --depth 1 https://github.com/edenfunf/reelmimic.git (Join-Path $Root "reelmimic")
-    if ($LASTEXITCODE -ne 0) { throw "git clone reelmimic failed" }
-  }
-}
-
-if ($WithOpenCode) {
-  Write-Step "OpenCode director patch"
-  $reel = Join-Path $Root "reelmimic"
-  $patch = Join-Path $Root "patches\reelmimic-opencode-agent.patch"
-  if (-not (Test-Path (Join-Path $reel ".git"))) {
-    Write-Warning "reelmimic is not present; run without -SkipReelMimic first"
-  } elseif (-not (Test-Path $patch)) {
-    Write-Warning "patch not found: $patch"
-  } elseif (Select-String -Path (Join-Path $reel "app\shared\types.ts") -Pattern "opencode" -Quiet) {
-    Write-Host "  already applied"
-  } else {
-    & git -C $reel apply --check $patch
-    if ($LASTEXITCODE -eq 0) {
-      & git -C $reel apply $patch
-      if ($LASTEXITCODE -ne 0) { throw "git apply failed" }
-      Write-Host "  applied: $patch"
-    } else {
-      Write-Warning "patch does not apply cleanly; try: git -C reelmimic apply -3 ..\patches\reelmimic-opencode-agent.patch"
-    }
-  }
-}
-
 if ($WithRig) {
   Write-Step "Bun + rig-c"
   if (Get-Command bun -ErrorAction SilentlyContinue) {
@@ -107,29 +67,6 @@ if ($WithRig) {
     Write-Warning "Bun is missing. Install Node.js first, then: npm install -g bun"
   }
 
-  $reel = Join-Path $Root "reelmimic"
-  $combined = Join-Path $Root "patches\reelmimic-rig-art.diff"
-  $artPatch = Join-Path $Root "patches\reelmimic-art-direction.diff"
-  if (-not (Test-Path (Join-Path $reel ".git"))) {
-    Write-Warning "reelmimic is not present; run without -SkipReelMimic first"
-  } elseif ((Test-Path (Join-Path $reel "app\server\rig.ts")) -and (Test-Path (Join-Path $reel "app\server\style.ts"))) {
-    Write-Host "  rig-c + art-direction patches already applied"
-  } else {
-    # A fresh checkout needs the combined diff; a checkout that already has the
-    # rig patch only needs the art-direction diff.
-    $patch = if (Test-Path (Join-Path $reel "app\server\rig.ts")) { $artPatch } else { $combined }
-    if (-not (Test-Path $patch)) {
-      Write-Warning "patch not found: $patch"
-    } else {
-      & git -C $reel apply $patch
-      if ($LASTEXITCODE -ne 0) { & git -C $reel apply --3way $patch }
-      if ($LASTEXITCODE -ne 0) {
-        Write-Warning "patch did not apply; inspect: git -C reelmimic apply --3way $patch"
-      } else {
-        Write-Host "  applied: $patch"
-      }
-    }
-  }
   Write-Host "  rig demo: cd rig-demo\walk; .\build.ps1"
   Write-Host "  art check: python scripts\art_check.py --comfy http://127.0.0.1:8188"
 }
@@ -166,13 +103,10 @@ Download "$voiceBase/en_US-lessac-medium.onnx.json" (Join-Path $Root "voice\mode
 Write-Step "Done"
 Write-Host @"
 Next:
-  1. Install ReelMimic:
-       cd reelmimic
-       install.bat
-  2. Build the skeletal rig demo:
+  1. Build the skeletal rig demo:
        cd rig-demo\walk
        .\build.ps1
-  3. Generate a voice line:
+  2. Generate a voice line:
        cd voice
        python tts_lipsync.py "Your line here" --out out/line1
 "@ -ForegroundColor Green

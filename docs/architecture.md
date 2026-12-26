@@ -1,6 +1,7 @@
 # Architecture
 
-Flick is two pipelines that share one production system.
+How the film engine works is in the [README](../README.md) and in its guides (`flick/guides/`). This page is about the two older 2D tools
+next to it: a voice line with mouth shapes, and a skeleton that walks.
 
 ## Voice and lip-sync
 
@@ -13,27 +14,21 @@ Piper TTS ──────────────► voice.wav
      ▼
 Rhubarb Lip Sync ───────► mouth.json  (A–H cues)
      │
-     ├── mouth_map.py ──► a / i / u / e / o / n   (code-drawn mouths)
-     └── mouth_motion.mjs ─► jaw rotation track   (rig-c skeleton)
+     ├── voice/mouth_map.py ──────► a / i / u / e / o / n   (code-drawn mouths)
+     └── scripts/mouth_motion.mjs ► jaw rotation track      (rig-c skeleton)
 ```
 
 The cue consumer is the only project-specific part. The voice tools are
 agent-agnostic and run offline.
 
-## Character animation
+## Skeletal characters
 
 ```text
-art plates / code-drawn cast
+layered art + rig.json + motion.json
      │
-     ├── anime-cel scene ──► render.mjs ──► frames ──► FFmpeg ──► MP4
-     └── rig-c skeleton ──► rigc build ──► rigc render ──► transparent frames
-                                                    │
-                                                    ▼
-                                      anime-cel scene + RIG.draw ──► MP4
+     ▼
+rigc build ──► rigc render ──► sprite page ──► scripts/rig_sheet.py ──► transparent frames + manifest
 ```
-
-Both paths use ReelMimic's deterministic frame contract: a frame depends only on
-time, so shots render in parallel and review out of order.
 
 ## Components
 
@@ -66,47 +61,12 @@ time, so shots render in parallel and review out of order.
 
 For rig-c, `mouth_motion.mjs` turns the same cues into a `jaw` rotation track.
 
-### 4. Anime-cel
+### 4. rig-c
 
-The code-drawn engine provides character rigs, walk/run cycles, gestures, props,
-painted sets, camera moves, impact frames, subtitles and a deterministic
-`renderAt(t)` contract. The built-in cast is a starting point, not a required
-look.
+Builds a checked Spine 4.3 skeleton from layered parts and renders transparent frames. See [`rig-c.md`](rig-c.md).
 
-### 5. rig-c
+## Limits
 
-`rigged-2d` builds a verified Spine 4.3 skeleton from layered parts, renders
-transparent frames, and exposes `RIG.draw()` inside an anime-cel scene. See
-[`rig-c.md`](rig-c.md).
-
-### 6. Art direction and layout
-
-The reference video drives motion, camera, cutting and pacing. The drawing
-language comes from a locked preset: cinematic anime cel, painterly storybook, or
-graphic novel. Each writes `style/STYLE_BIBLE.md` and `layout/shotcards.json`
-before the plan. See [`ART-PIPELINE.md`](ART-PIPELINE.md).
-
-## Agent layer
-
-The full ReelMimic app sends prompts to Claude Code, Codex, or OpenCode; the
-agent writes files following `CONTRACT.md`. Upstream supports Claude Code and
-Codex. This repo adds OpenCode through a patch, so a local model can act as the
-director. The voice and rig tools do not need an agent.
-
-## Integration points
-
-1. **Screenplay schema** — scenes, beats, dialogue, character IDs, emotions,
-   voice IDs.
-2. **Voice casting** — one TTS voice per character; one WAV per line; a manifest.
-3. **Mouth tracks** — Rhubarb per line, mapped to the engine or a jaw track.
-4. **Shot assembly** — ReelMimic builds shots; the voice track is another input.
-5. **Review** — lip-sync, character consistency, layout and style-bible checks.
-
-## Current limits
-
-- No bundled sample character; bring your own art or generate plates.
-- No multi-character conversation schema yet.
-- No visual timeline editor.
-- The English Piper voice is serviceable, not studio quality.
+- No bundled sample character beyond the walk demo; bring your own art.
+- The English Piper voice is serviceable, not studio quality. The film engine has its own voices.
 - Rhubarb's phonetic mode is approximate for non-English languages.
-- 3D character animation is a separate Blender track.

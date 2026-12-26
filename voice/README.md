@@ -1,6 +1,6 @@
 # Voice pipeline
 
-Piper TTS → WAV → Rhubarb Lip Sync → mouth cues → ReelMimic mouth names or a
+Piper TTS → WAV → Rhubarb Lip Sync → mouth cues → mouth names for a drawn face, or a
 rig-c jaw track.
 
 No sample character is bundled. Generate a line from your own script.
@@ -27,13 +27,13 @@ than the English recognizer, but it works for other languages.
 
 ## Use the cues
 
-**Anime-cel / code-drawn mouths:** map Rhubarb A–H with
+**Mouths drawn in code:** map Rhubarb A–H with
 [`mouth_map.py`](mouth_map.py) to `a/i/u/e/o/n`.
 
 **rig-c skeleton:** turn the cues into a jaw rotation track:
 
 ```powershell
-node .claude/skills/rigged-2d/scripts/mouth_motion.mjs `
+node ../scripts/mouth_motion.mjs `
   out/line1.json build/rig/motion.json --bone jaw --max 12
 ```
 
@@ -44,7 +44,7 @@ The rig must declare a `jaw` bone.
 | Path | Purpose |
 |---|---|
 | `tts_lipsync.py` | Wraps Piper + Rhubarb |
-| `mouth_map.py` | Rhubarb A–H → ReelMimic mouth names |
+| `mouth_map.py` | Rhubarb A–H → `a/i/u/e/o/n` |
 
 ## License note
 

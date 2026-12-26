@@ -10,7 +10,6 @@ where needed, references and scripts.
 | Skill | Upstream | Licence | Used for |
 |---|---|---|---|
 | `skills/rigc`, `rigc-face`, `rigc-ingest`, `rigc-motion`, `rigc-rigging` | [rig-c/core](https://github.com/rig-c/core) | MIT | Authoring, validating and rendering 2D skeletons. See [rig-c.md](rig-c.md). |
-| `rigged-2d` (inside the ReelMimic patch; not in this `skills/` folder) | this repo | MIT | The ReelMimic engine that composites rig frames in an anime-cel shot. |
 
 ## Motion design and polish
 
@@ -78,8 +77,7 @@ have in common; no passage, line or example is taken from any of them.
 
 ## Compatibility
 
-- **ReelMimic / anime-cel / painted-animation**: all of the principles skills
-  apply directly; `rigc*` and `rigged-2d` need Bun 1.4+ and Python + Pillow.
+- **The principles skills** hold for any renderer; `rigc*` needs Bun 1.4+ and Python + Pillow.
 - **HyperFrames**: `motion-design`, `gsap-*`, `beat-sync-editing` and
   `shot-composition` fit its HTML/GSAP renderer.
 - **GSAP licensing**: the skills are MIT, but shipping the GSAP library in a
@@ -92,6 +90,4 @@ have in common; no passage, line or example is taken from any of them.
 Copy-Item -Recurse skills\* <checkout>\.claude\skills\
 ```
 
-The `rigc*` skills expect `bun` on PATH; `rigged-2d` expects the ReelMimic patch
-in `patches/reelmimic-rig-art.diff` to be applied (the split patch series is
-`reelmimic-rig-c.patch` + `reelmimic-art-direction.patch`).
+The `rigc*` skills expect `bun` on PATH.

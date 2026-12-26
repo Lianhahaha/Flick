@@ -40,6 +40,3 @@ blocky art style, not an official Minecraft product.
 - `FogExp2` + seeded bokeh spheres for depth.
 - `renderAt(time)` is a pure function of time; HyperFrames sends `hf-seek`.
 - `data-duration="4"` and `data-no-timeline` on the root.
-
-See the ReelMimic skill at `.claude/skills/minecraft-3d/` after applying the
-patch.

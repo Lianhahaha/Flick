@@ -5,7 +5,7 @@ MIT-licensed projects. Keep their notices when redistributing.
 
 | Component | Upstream | License | Used for |
 |---|---|---|---|
-| ReelMimic | https://github.com/edenfunf/reelmimic | MIT | Anime-cel engine, template, character rigs, render contract |
+| ReelMimic | https://github.com/edenfunf/reelmimic | MIT | The street behind the walk in `rig-demo/rig-walk.mp4` and `docs/assets/rig-c-scene.jpg` |
 | rig-c | https://github.com/rig-c/core | MIT | Verified 2D skeletons and the walk demo art |
 | LottieFiles motion-design-skill | https://github.com/LottieFiles/motion-design-skill | MIT | Motion-design principles |
 | iart-ai motion-design-skills | https://github.com/iart-ai/motion-design-skills | MIT | Composition, colour, animation principles |

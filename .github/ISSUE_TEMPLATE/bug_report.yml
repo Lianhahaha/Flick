@@ -35,9 +35,9 @@ body:
       label: Area
       options:
         - Voice pipeline (Piper/Rhubarb)
-        - Anime-cel render
-        - ReelMimic app
-        - OpenCode adapter
+        - Film engine (picture, voices, sound)
+        - Studio (web or terminal)
+        - Agents and models
         - Bootstrap/scripts
         - Docs
         - Other
@@ -54,7 +54,7 @@ body:
     id: versions
     attributes:
       label: Versions
-      description: Node, Python, FFmpeg, Chrome, ReelMimic agent
+      description: Node, Python, FFmpeg, Chrome, and the agent you use
       placeholder: Node 22.18, Python 3.12, FFmpeg 7, Chrome 140, OpenCode v2.2.6
   - type: textarea
     id: logs

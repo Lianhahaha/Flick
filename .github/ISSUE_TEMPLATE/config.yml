@@ -3,6 +3,3 @@ contact_links:
   - name: Security report
     url: https://github.com/Lianhahaha/Flick/security/advisories/new
     about: Please report vulnerabilities privately.
-  - name: Upstream ReelMimic
-    url: https://github.com/edenfunf/reelmimic/issues
-    about: Bugs in the ReelMimic app itself may belong upstream.

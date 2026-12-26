@@ -21,9 +21,10 @@ body:
       label: Area
       options:
         - Voice/lip-sync
-        - Anime-cel rendering
-        - ReelMimic integration
-        - OpenCode adapter
+        - Scripts and stories
+        - Picture and camera
+        - Studio (web or terminal)
+        - Agents and models
         - Docs/developer experience
         - Other
     validations:

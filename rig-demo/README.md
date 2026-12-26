@@ -7,7 +7,7 @@ rig-c gallery and covered by rig-c's MIT licence.
 ![Rigby walk contact sheet](contact.png)
 
 [Watch the 4-second composited clip](rig-walk.mp4) — two instances of the same
-rig walking over ReelMimic's anime-cel street set.
+rig walking over a street set from [ReelMimic](https://github.com/edenfunf/reelmimic) (MIT).
 
 ## What it proves
 

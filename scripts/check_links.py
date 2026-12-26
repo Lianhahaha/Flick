@@ -10,7 +10,7 @@ ROOT = Path(__file__).resolve().parent.parent
 LINK = re.compile(r"!?\[[^\]]*\]\(([^)]+)\)")
 SKIP = ("http://", "https://", "mailto:", "#")
 SKIP_DIRS = {".git", "node_modules", "bin", "models", "downloads", "out", "__pycache__",
-             ".venv", "reelmimic", "toonflow", "tools"}
+             ".venv", "toonflow", "tools"}
 
 
 def main() -> int:

@@ -5,7 +5,7 @@ MIT-licensed tools. Keep these notices when redistributing.
 
 | File | Upstream | License |
 |---|---|---|
-| `reelmimic-LICENSE.txt` | https://github.com/edenfunf/reelmimic | MIT |
+| `reelmimic-LICENSE.txt` | https://github.com/edenfunf/reelmimic | MIT (the street behind the walk demo) |
 | `piper-LICENSE.md` | https://github.com/rhasspy/piper | MIT |
 | `rhubarb-LICENSE.md` | https://github.com/DanielSWolf/rhubarb-lip-sync | MIT |
 | `rig-c-LICENSE.md` | https://github.com/rig-c/core | MIT |
@@ -18,8 +18,6 @@ Not included:
 
 - **Toonflow** — MIT, but used as a reference only; not vendored.
 - **Piper voice model** — separate model/dataset terms; not vendored.
-- **Fonts** — the anime-cel engine loads Google Fonts at runtime; check their
-  licenses for commercial output.
 
 If you add another upstream project, add its license here and to
 [`../NOTICE.md`](../NOTICE.md).

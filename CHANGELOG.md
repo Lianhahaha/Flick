@@ -112,6 +112,10 @@ All notable changes to Flick are documented here. The format follows
 - `voice/tts_lipsync.py` finds Piper and Rhubarb on Linux and macOS
 - `scripts/check_links.py` no longer scans virtual environments and upstream clones
 
+### Removed
+
+- ReelMimic, the older way to redraw a reference video in 2D: its patches, launcher, setup steps and pages. Flick's films never used it. It is in the history up to `2f3f3b9`, and `rig-demo/` still credits it for a street
+
 ## [0.8.0] - 2026-12-01
 
 ### Added

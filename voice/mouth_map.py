@@ -1,8 +1,8 @@
-"""Map Rhubarb Lip Sync mouth shapes to ReelMimic anime-cel mouth names."""
+"""Map Rhubarb Lip Sync mouth shapes to the names of mouths drawn in code."""
 
 from __future__ import annotations
 
-# Rhubarb A-H -> anime-cel mouth names (a i u e o n + expression mouths).
+# Rhubarb A-H -> mouth names (a i u e o n + expression mouths).
 MAP = {
     "X": "n",
     "A": "n",
@@ -17,5 +17,5 @@ MAP = {
 
 
 def map_rhubarb(value: str) -> str:
-    """Return the anime-cel mouth for a Rhubarb shape; unknown values close."""
+    """Return the mouth for a Rhubarb shape; unknown values close."""
     return MAP.get(value, "n")

@@ -9,7 +9,7 @@ it, provided you keep the copyright notice.
 
 | Component | License | Notes |
 |---|---|---|
-| ReelMimic anime-cel engine/template | MIT | Keep the ReelMimic notice |
+| ReelMimic | MIT | Only the street behind the walk in `rig-demo/rig-walk.mp4` and `docs/assets/rig-c-scene.jpg`; keep its notice |
 | rig-c core, skills, and gallery art | MIT | Keep `third_party/rig-c-LICENSE.md`; see the Spine note below |
 | LottieFiles / iart / claude-motion / GSAP skills | MIT | Skill text only; GSAP's library has its own licence |
 | `render.mjs` (ClaudeAnimationBase / painted-animation) | MIT | Keep `LICENSE-render.mjs.txt` |
@@ -33,10 +33,6 @@ License texts are in [`third_party/`](../third_party/).
   here and must not be used in commercial work.
 - The GSAP **skills** are MIT, but the GSAP **library** has its own licence.
   Shipping GSAP in a product is a separate decision from copying the skill text.
-- The GPU art tools documented in [ART-PIPELINE.md](ART-PIPELINE.md) are not
-  bundled. ComfyUI and Krita AI Diffusion are GPL-3.0, See-through, IP-Adapter
-  and IC-Light are Apache-2.0, OpenToonz is BSD-3, Natron is GPL-2.0. Model
-  weights have separate licences; record them in `art/manifest.json`.
 
 ## Voice models
 
@@ -61,8 +57,7 @@ For client work, use a voice you have rights to:
 
 - Music must be supplied by the client or licensed.
 - Fonts need a web/embedding license for commercial output.
-- Stock images/SFX need a license record. ReelMimic's asset fetcher writes
-  `ASSETS.md` for this reason.
+- Stock images/SFX need a license record.
 
 ## Client checklist
 

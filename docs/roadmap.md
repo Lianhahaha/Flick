@@ -4,14 +4,11 @@
 
 - [x] Local Piper TTS → WAV
 - [x] Rhubarb Lip Sync → mouth cues
-- [x] Rhubarb A–H → ReelMimic `a/i/u/e/o/n`
-- [x] Anime-cel engine with a deterministic render contract
+- [x] Rhubarb A–H → `a/i/u/e/o/n`
 - [x] Generic voice + lip-sync pipeline (no bundled sample character)
 - [x] Windows launchers
-- [x] Bootstrap script for upstream clones and voice tools
-- [x] OpenCode director adapter (DeepSeek V4.1 Flash)
+- [x] Bootstrap script for the voice tools
 - [x] rig-c skeleton path: rig spec → verified Spine 4.3 → transparent frames
-- [x] `RIG.draw()` compositing inside an anime-cel shot
 - [x] Rhubarb cues → jaw rotation track
 - [x] Public repo docs, CI, templates, and checks
 
@@ -56,8 +53,7 @@
   and editor are a separate licence. Decide before client delivery.
 - **Lip-sync** is only as good as the voice timing and the mouth set. More mouth
   shapes and a viseme map would improve it.
-- **Cost/time**: ReelMimic's full production is heavy; a 30–60 s film can take
-  1–3.5 hours. The voice pipeline itself is fast.
+- **Cost/time**: a longer film means more calls to a model and more frames to draw. See the measured times in the [README](../README.md).
 - **Licensing**: voice models, music, fonts, and reference styles each have
   their own terms. See [licensing.md](licensing.md).
 - **Scope**: "everything a 2D animation could have" is unbounded. Ship one

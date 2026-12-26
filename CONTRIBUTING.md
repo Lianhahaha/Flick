@@ -5,34 +5,18 @@ are small, tested improvements — not giant rewrites.
 
 ## What this repo is
 
-Flick is a working demo of a 2D animation agent:
-
-- Piper TTS → local voice
-- Rhubarb Lip Sync → mouth cues
-- ReelMimic anime-cel → 2D frames
-- FFmpeg → MP4
-
-The upstream ReelMimic app and the voice tools are fetched by
-`scripts/bootstrap.ps1`; they are not vendored here.
+An agent that makes animated shorts. `flick/` is all of it: the writing and directing (Python), the voices and the mix (Python), and the stage
+that draws the frames (three.js, in `flick/stage/`). `rig-demo/`, `minecraft-demo/` and `voice/` are older, separate demos.
 
 ## Setup
 
-```powershell
+```bash
 git clone https://github.com/Lianhahaha/Flick.git
 cd Flick
-powershell -ExecutionPolicy Bypass -File scripts/bootstrap.ps1 -WithOpenCode
-cd reelmimic
-install.bat
+pip install -r requirements.txt -r requirements-dev.txt
+python -m flick setup
+python -m flick doctor
 ```
-
-Then:
-
-```powershell
-cd ..
-start.bat
-```
-
-Open <http://localhost:4318>.
 
 ## Run the checks
 
@@ -75,8 +59,6 @@ or a short clip in the PR.
 
 ## Code guidelines
 
-- TypeScript in the ReelMimic patch is strict; run `npm run typecheck` if you
-  change it.
 - Python scripts should stay dependency-light (stdlib unless there is a strong
   reason).
 - Do not commit:

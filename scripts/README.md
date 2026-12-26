@@ -13,7 +13,7 @@ files, relative Markdown links, and the bootstrap script's PowerShell syntax.
 
 ## `bootstrap.ps1`
 
-Fetches the upstream repos and local voice tools.
+Fetches the local voice tools for the older 2D demos.
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File scripts/bootstrap.ps1
@@ -24,15 +24,14 @@ Options:
 | Flag | Effect |
 |---|---|
 | `-WithToonflow` | Also clone Toonflow (reference only) |
-| `-WithOpenCode` | Apply the OpenCode director patch to ReelMimic |
-| `-SkipReelMimic` | Do not clone ReelMimic |
+| `-WithRig` | Install Bun, for the rig demo |
 
 What it downloads:
 
-- ReelMimic (git clone, depth 1)
 - Piper Windows binary 2023.11.14-2
 - Rhubarb Lip Sync 1.14.0 Windows binary
 - `en_US-lessac-medium` Piper voice model
 
-It does **not** run `pip install` or `npm install`. Those are separate steps so
-you can see what is being installed.
+## `mouth_motion.mjs`
+
+Turns Rhubarb's mouth cues into a jaw track for a rig-c character. See [rig-c](../docs/rig-c.md).

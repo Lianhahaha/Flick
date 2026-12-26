@@ -36,8 +36,4 @@ npx hyperframes@latest render . --fps=24 --workers=2 -o minecraft-3d.mp4
 
 The 4 s clip rendered in ~31 s on this machine with software WebGL.
 
-## In ReelMimic
-
-Choose **Minecraft 3D** in the composer's Art picker. The `minecraft-3d` style
-routes to HyperFrames and the `minecraft-3d` skill; `data-duration` and
-`data-no-timeline` are required on the composition root.
+`--look blocks3d` makes whole films with square, blocky people in Flick's own engine.

@@ -12,17 +12,16 @@ that must walk, turn, gesture or talk consistently across shots.
 
 ![Rigby frames composited into an anime-cel street shot](assets/rig-c-scene.jpg)
 
-*Two instances of the same rig-c walk, composited by `RIG.draw` over ReelMimic's
-anime-cel street set. This is an actual rendered still, not a mockup.*
+*Two instances of the same rig-c walk over a street set from [ReelMimic](https://github.com/edenfunf/reelmimic) (MIT). An actual rendered still, not a mockup.*
 
 [Watch the 4-second clip](../rig-demo/rig-walk.mp4) · [Build the rig](../rig-demo/README.md)
 
 ## Why it is here
 
-ReelMimic's anime-cel engine draws characters in code. That is excellent for a
-single shot, but a walk cycle or a dialogue scene needs one body that stays
-consistent. rig-c provides the skeleton and the verified output; Flick provides
-the compositing path.
+A flat drawing that is made again for every shot does not stay the same person. A
+walk or a talk needs one body. rig-c provides the skeleton and the checked output;
+the scripts here cut it into frames any 2D shot can use. Flick's film engine has its
+own 3D characters and does not need it.
 
 ```text
 layered parts + rig.json + motion.json
@@ -35,9 +34,9 @@ transparent sprite page
         │  python scripts/rig_sheet.py
         ▼
 frames/<anim>/f0000.png + manifest.json
-        │  RIG.draw(ctx, 'walk', t, x, groundY, scale)
+        │  draw them where you like: the manifest has fps, size and pivot
         ▼
-anime-cel shot → MP4
+your 2D shot → MP4
 ```
 
 ## Run the demo
@@ -59,16 +58,12 @@ cuts transparent frames, and writes `frames/manifest.json`. See
 | Python 3.10+ with Pillow | Cuts the transparent sprite sheet into frames. |
 | FFmpeg | Encodes the final video. |
 
-The ReelMimic app checks Bun and Python at `GET /api/rig`. A project can run the
-whole chain with `POST /api/projects/<id>/rig` and
-`{ "action": "pipeline", "fps": 24, "hide": ["plate"] }`.
-
 ## Talking
 
 Rhubarb's mouth cues map to a jaw rotation track:
 
 ```bash
-node .claude/skills/rigged-2d/scripts/mouth_motion.mjs \
+node scripts/mouth_motion.mjs \
   mouth.json build/rig/motion.json --bone jaw --max 12
 ```
 
@@ -88,7 +83,5 @@ should cut to a close-up rather than over-open the jaw.
 
 - rig-c does not draw or generate art. Parts come from the user, an image model,
   or `@rig-c/parts` (See-through layers), which is not bundled.
-- The current bridge renders PNG frames. A live `@rig-c/play` browser path is
-  possible but not wired into ReelMimic's shot renderer yet.
-- 3D character animation is still a separate Blender track; none of these tools
-  cover it.
+- The scripts here give PNG frames. A live `@rig-c/play` browser path is possible.
+- It is 2D only. For 3D characters use the film engine.
