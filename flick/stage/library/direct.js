@@ -10,6 +10,7 @@ import { through, room, HOUSES, TREES, GROUNDS, SURFACES, BACKS } from './land.j
 import { DOING } from './crowd.js';
 import { SHAPES, MATERIALS } from './model.js';
 import { inside, footing } from './solid.js';
+import { fetchAssets } from './assets.js';
 
 const RAD = Math.PI / 180, list = x => x === undefined || x === null ? [] : Array.isArray(x) ? x : [x], near = (a, b) => Math.atan2(Math.sin(b - a), Math.cos(b - a));
 export const SIZES = ['insert', 'face', 'close', 'medium', 'full', 'wide', 'vast', 'aerial'], HEIGHTS = { worm: -16, low: -7, eye: 3, high: 20, bird: 34, top: 58 }, MOVES = ['static', 'push', 'pull', 'orbit', 'drift', 'rise', 'crash', 'whip', 'jolt', 'vertigo', 'rack'];
@@ -19,6 +20,7 @@ export function direct(extra = {}) {
   return async ctx => {
     const plan = extra.plan || await (await fetch('/film/staging.json')).json(), { scene, camera, T, grade, cuts } = ctx, tallFrame = T.height > T.width, aspect = T.width / T.height;
     const actors = {}, sets = {}, marks = {}, stage = { ...ctx, plan, actors, sets, props: {}, feel };
+    await fetchAssets(Object.values(plan.sets || {}).flatMap(o => (o.props || []).map(p => p.kind)).filter(k => k && !PROP_NAMES.includes(k)));
     for (const [id, o] of Object.entries(plan.cast || {})) { const a = typeof o.build === 'function' ? o.build(stage) : actor(o); a.name = id; a.visible = false; a.traverse(m => { m.owner = id; }); scene.add(a); actors[id] = a; }
     for (const [id, o] of Object.entries(plan.sets || {})) { sets[id] = world(scene, o); sets[id].show(false); for (const [k, p] of Object.entries(sets[id].props)) p.traverse(m => { m.owner = 'prop:' + k; }); }
     const fx = powers(scene); stage.powers = fx;
@@ -38,11 +40,11 @@ export function direct(extra = {}) {
     const last = (track, t) => { let i = 0; while (i + 1 < track.length && track[i + 1].t <= t + 1e-6) i++; return i; };
     const bodyOf = id => { const a = actors[id]; return a && { tall: a.tall, R: a.plan.R * (a.plan.snug || 1) * a.scale.x, headY: a.plan.headY * a.scale.x, thing: a.plan.kind === 'thing', hip: a.plan.hip * a.scale.x, torso: a.plan.torso * a.scale.x, wide: a.plan.kind === 'thing' ? a.plan.torso * 2 * a.scale.x : Math.max(a.plan.wide * 2.5, a.plan.R * 2) * a.scale.x }; };
     // ---------------------------------------------------------- nobody stands inside the furniture
-    const SEATS = ['chair', 'stool', 'armchair', 'sofa', 'bed', 'bench', 'box', 'crate', 'rock', 'gift', 'books'], OPEN = ['door', 'car', 'rocket', 'house', 'building', 'shop', 'bush', 'cloud', 'sun', 'moon', 'planet'];
+    const SEATED = /chair|couch|sofa|bench|stool|throne|(^|_)bed(_|$)/, SEATS = ['chair', 'stool', 'armchair', 'sofa', 'bed', 'bench', 'box', 'crate', 'rock', 'gift', 'books'], OPEN = ['door', 'car', 'rocket', 'house', 'building', 'shop', 'bush', 'cloud', 'sun', 'moon', 'planet'];
     /** The nearest free place to the one that was asked for. `through: true` on a cue leaves it alone. */
     function free(pos, id, S, pose, t, jump, seat) {
       const b = bodyOf(id), sits = pose === 'sit' || pose === 'lie', y = (pos.length > 2 ? pos[1] : 0) + (sits && seat ? seat : 0), r = b.wide * (b.thing ? .46 : sits ? .55 : .26), back = (S.set.back ?? -Infinity) + r; let x = pos[0], z = pos.at(-1);
-      const solid = Object.entries(S.set.props).filter(([k, g]) => { const told = list(S.p.props?.[k]).flat(Infinity), hidden = S.hidden.has(k); return g.box && !g.flat && !(g.body?.parts && Math.max(g.box.max.x - g.box.min.x, g.box.max.z - g.box.min.z) > 4) && !OPEN.includes(g.kind) && !(sits && SEATS.includes(g.kind)) && g.box.min.y < .5 && g.box.max.y > y + .12 && !told.some(c => c.held !== undefined || c.pos || c.to) && (!hidden || told.some(c => c.show)); }).map(([, g]) => g.box);
+      const solid = Object.entries(S.set.props).filter(([k, g]) => { const told = list(S.p.props?.[k]).flat(Infinity), hidden = S.hidden.has(k); return g.box && !g.flat && !(g.body?.parts && Math.max(g.box.max.x - g.box.min.x, g.box.max.z - g.box.min.z) > 4) && !OPEN.includes(g.kind) && !(sits && (SEATS.includes(g.kind) || SEATED.test(g.kind))) && g.box.min.y < .5 && g.box.max.y > y + .12 && !told.some(c => c.held !== undefined || c.pos || c.to) && (!hidden || told.some(c => c.show)); }).map(([, g]) => g.box);
       const hits = (X, Z) => solid.filter(B => X > B.min.x - r + .01 && X < B.max.x + r - .01 && Z > B.min.z - r + .01 && Z < B.max.z + r - .01);
       if (hits(x, z).length) {
         const ways = [[x, z]]; for (const B of solid) for (const X of [B.min.x - r, x, B.max.x + r]) for (const Z of [B.min.z - r, z, B.max.z + r]) ways.push([X, Z]);

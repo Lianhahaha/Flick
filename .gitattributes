@@ -6,3 +6,4 @@
 *.png binary
 *.wav binary
 *.onnx binary
+*.gz binary

@@ -22,7 +22,7 @@ from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
 from pathlib import Path
 
-from flick import formats, produce, screenplay, score, settings, staging, tale, timeline, writers
+from flick import assets, formats, produce, screenplay, score, settings, staging, tale, timeline, writers
 from flick.llm import ROOT, Agent, AgentError, Session, parse_json
 from flick import cast
 from flick.progress import Heartbeat, Progress, Step
@@ -83,7 +83,8 @@ def tale_guide() -> str:
 
 
 def staging_guide(play: dict) -> str:
-    return guide("blocking", play.get("look")) + "\n" + (GUIDES / "shots.md").read_text(encoding="utf-8") + ("\n" + (GUIDES / "pictures.md").read_text(encoding="utf-8") + "\n" + better("director") if play.get("format") == tale.NAME else "")
+    ready = assets.shelf(play)
+    return guide("blocking", play.get("look")) + "\n" + (GUIDES / "shots.md").read_text(encoding="utf-8") + ("\n" + (GUIDES / "pictures.md").read_text(encoding="utf-8") + "\n" + better("director") if play.get("format") == tale.NAME else "") + (f"\n### Ready-made models that fit this story (name, height in metres, parts that move)\n{ready}\n" if ready else "")
 
 
 def slug(title: str) -> str:

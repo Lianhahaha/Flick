@@ -13,6 +13,7 @@ it, provided you keep the copyright notice.
 | rig-c core, skills, and gallery art | MIT | Keep `third_party/rig-c-LICENSE.md`; see the Spine note below |
 | LottieFiles / iart / claude-motion / GSAP skills | MIT | Skill text only; GSAP's library has its own licence |
 | `render.mjs` (ClaudeAnimationBase / painted-animation) | MIT | Keep `LICENSE-render.mjs.txt` |
+| 3D models in `flick/stage/assets/` (KayKit, Quaternius) | CC0-1.0 | Free for commercial films, no credit needed. Pages and commits are in `scripts/asset_packs.json`. Newer Quaternius packs come under another licence that does not allow passing the files on: do not add those |
 | Piper | MIT | Keep the Piper license |
 | Rhubarb Lip Sync | MIT | Keep the Rhubarb license |
 | Toonflow | MIT | Reference only; not vendored here |

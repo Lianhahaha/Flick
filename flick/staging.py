@@ -10,6 +10,7 @@ import json
 import re
 from pathlib import Path
 
+from flick import assets
 from flick.screenplay import Note, spoken
 from flick.timeline import bare, compile_timeline
 
@@ -113,8 +114,14 @@ def check(plan: dict, play: dict) -> list[Note]:
             word(f"sets.{name}", "backs", s.get("back"))
         seen = set()
         for p in items(s.get("props")):
-            if not p.get("build"):
-                word(f"sets.{name}.{p.get('id')}", "props", p.get("kind"))
+            if not p.get("build") and not assets.exists(p.get("kind")):
+                like = assets.near(p.get("kind")) if p.get("kind") not in WORDS["props"] else []
+                if like:
+                    err(f"sets.{name}.{p.get('id')}", f"there is no model '{p.get('kind')}'; near it are: {', '.join(like)}")
+                else:
+                    word(f"sets.{name}.{p.get('id')}", "props", p.get("kind"))
+            if p.get("repeat") and p.get("kind") != "model" and not isinstance(p["repeat"], dict):
+                err(f"sets.{name}.{p.get('id')}", "'repeat' is {\"count\": 5, \"step\": [x, z]}")
             if not p.get("id") or p["id"] in seen:
                 err(f"sets.{name}", f"every prop needs its own id ({p.get('id') or p.get('kind')})")
             seen.add(p.get("id"))
@@ -147,6 +154,8 @@ def check(plan: dict, play: dict) -> list[Note]:
                 return
             if part and (made.get(base) or {}).get("kind") == "model" and part not in {q.get("name") for q in items(made[base].get("parts"))}:
                 err(where, f"'{base}' has no part named '{part}'")
+            if part and assets.exists((made.get(base) or {}).get("kind")) and part not in assets.parts(made[base]["kind"]):
+                err(where, f"'{base}' has no part named '{part}'; it has: {', '.join(assets.parts(made[base]['kind']))}")
             if base not in props and base not in cast:
                 err(where, f"'{base}' is not an actor in this shot or a prop in set '{current}' (props: {', '.join(sorted(filter(None, props))) or 'none'})")
 
@@ -193,7 +202,7 @@ def check(plan: dict, play: dict) -> list[Note]:
                     err(where, "'parts' in a cue is an object, {\"<part name>\": {\"turn\": [x, y, z], \"move\": [x, y, z]}}")
                     continue
                 for part in c.get("parts") or {}:
-                    if part not in {q.get("name") for q in items(what.get("parts"))}:
+                    if part not in (assets.parts(what["kind"]) if assets.exists(what.get("kind")) else {q.get("name") for q in items(what.get("parts"))}):
                         err(where, f"'{who}' has no part named '{part}'")
         for c in items(shot.get("camera")):
             where = f"{sid}.camera"

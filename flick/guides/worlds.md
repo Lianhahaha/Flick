@@ -34,6 +34,15 @@ surfaces: {surfaces}. colors {wall floor trim ceiling banner}. A narrow long one
 - doing: {doing}. face: "camera", an actor, a prop, degrees or [x, z]. mood: any mood.
 - They have to go round your actors: put the crowd behind them, or give it a gap.
 
+### Ready-made models: use them first
+A list at the end of this guide names the models that fit this story, out of more than a thousand; other names work too, and a wrong one comes back with what is near it. The name is the `kind`:
+{"id": "taxi", "kind": "car_taxi", "at": [3, -4], "turn": 90, "color": "#e0322f"}
+- They come at their real size; give "height" only to change it. "color" repaints what there is most of: one house gives a street of eight colours.
+- Many of one thing, cheaply: "count": 40, "area": [width, depth] strews them round "at" (never within "clear": 3.5 m of the middle, where people act); "repeat": {"count": 6, "step": [2, 0]} puts them in a row. Trees round a field, stones, crates, a fence, a row of shops.
+- The parts in brackets move by cues, as those of a model do: "props": {"chest": [{"at": "opens", "over": 0.5, "parts": {"lid": {"turn": [-70, 0, 0]}}}]}.
+- **A place looks lived in when it has three layers**: something large behind, something at the height of a person beside, and small things on the ground and on the tables. Ten to twenty of these a set, in groups, not one by one in a line.
+- Build with "model" only what no list has: the thing the film's strange rule is about.
+
 ### The prop "model": anything you can build from parts
 {"id": "lever", "kind": "model", "at": [0, -60], "parts": [
   {"shape": "box", "size": [8, 2, 8], "at": [0, 1, 0], "material": "stone", "color": "#8a8f9c"},

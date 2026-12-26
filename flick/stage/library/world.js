@@ -4,6 +4,7 @@ import { tint } from './actor.js';
 import { land, hall } from './land.js';
 import { crowd } from './crowd.js';
 import { model } from './model.js';
+import { asset, isAsset, roomOf } from './assets.js';
 import { voxels, facet, post, spike } from './blocks.js';
 
 // In the block world the same props come out square: posts for cylinders, cubes for balls, and eight sides for what has to roll.
@@ -103,9 +104,9 @@ export const PROP_NAMES = Object.keys(PROPS);
 
 /** prop({ kind, height?, color?, color2?, text?, seed? }) */
 export function prop(o) {
-  const made = PROPS[o.kind]; if (!made) throw new Error(`unknown prop "${o.kind}"; there are: ${PROP_NAMES.join(', ')}`);
+  const made = PROPS[o.kind] || isAsset(o.kind) && [null, 0, (g, c, d, o) => asset(g, o)]; if (!made) throw new Error(`unknown prop "${o.kind}"; there are: ${PROP_NAMES.join(', ')}, and everything in the asset library`);
   if (look.blocks && o.kind === 'sun') o = { height: 1, ...o }; // a square sun at full size reads as a wall
-  const g = new THREE.Group(), body = new THREE.Group(); g.add(body); made[2](body, o.color ?? made[1], o.color2, o); if (o.kind === 'crowd') delete o.height; const natural = made[0] ?? Math.max(.01, new THREE.Box3().setFromObject(body).getSize(new THREE.Vector3()).y); body.scale.setScalar(Math.min((o.height ?? natural) / natural, natural < .1 ? 6 : 999)); g.body = body; g.tall = o.height ?? natural;
+  const g = new THREE.Group(), body = new THREE.Group(); g.add(body); made[2](body, o.color ?? made[1], o.color2, o); if (o.kind === 'crowd' || body.many) o = { ...o, height: undefined }; const natural = made[0] ?? Math.max(.01, new THREE.Box3().setFromObject(body).getSize(new THREE.Vector3()).y); body.scale.setScalar(Math.min((o.height ?? natural) / natural, natural < .1 ? 6 : 999)); g.body = body; g.tall = o.height ?? natural;
   if (body.light && o.lit !== false) { const [x, y, z, c, k] = body.light, l = new THREE.PointLight(c, k * (g.tall / made[0]), 9, 1.8); l.position.set(x, y, z); body.add(l); g.lamp = l; l.full = l.intensity; }
   g.box = new THREE.Box3().setFromObject(g); return g;
 }
@@ -211,7 +212,7 @@ export function world(scene, o) {
   };
   W.tick = t => { motes?.drift(t); W.sea?.(t); W.flow?.(t); U.t.value = t; W.puffs?.forEach((p, i) => { p.position.x = p.home + t * (.7 + (i % 3) * .3); }); if (W.globe) W.globe.rotation.y = t * .05; W.clouds?.forEach((p, i) => { p.position.x = p.home + t * .06 * (1 + i * .3); }); for (const id in W.props) { const p = W.props[id].body; p?.tick?.(t); if (p?.flame && W.props[id].lamp) { p.flame.scale.x = 1 + .12 * noise(t * 9, 3); p.flame.scale.y = 1.8 + .3 * noise(t * 7, 4); } } };
   W.show = v => { g.visible = v; if (v) scene.fog = W.fog || null; };
-  for (const p of o.props || []) { const m = p.build ? p.build(p) : prop(p); W.props[p.id ?? `${p.kind}-${Object.keys(W.props).length}`] = m; const at = p.at || [0, 0]; m.position.set(at[0], at.length > 2 ? at[1] : p.y ?? 0, at.at(-1)); m.rotation.y = (p.turn ?? 0) * Math.PI / 180; m.home = { pos: m.position.clone(), turn: m.rotation.y, size: 1 }; m.updateMatrixWorld(true); m.box = new THREE.Box3().setFromObject(m); if (p.kind === 'crowd') m.box.set(new THREE.Vector3(m.position.x - m.body.space[0], 0, m.position.z - m.body.space[1]), new THREE.Vector3(m.position.x + m.body.space[0], 1.7, m.position.z + m.body.space[1])); m.flat = p.flat ?? ['rug', 'crumb', 'letter', 'crowd'].includes(p.kind); m.kind = p.kind; g.add(m); }
+  for (const p of o.props || []) { const m = p.build ? p.build(p) : prop(p.count > 1 ? { ...p, others: o.props.filter(q => q !== p && !(q.count > 1) && Array.isArray(q.at)).map(q => [q.at[0], q.at.at(-1), roomOf(q)]) } : p); W.props[p.id ?? `${p.kind}-${Object.keys(W.props).length}`] = m; const at = p.at || [0, 0]; m.position.set(at[0], at.length > 2 ? at[1] : p.y ?? 0, at.at(-1)); m.rotation.y = (p.turn ?? 0) * Math.PI / 180; m.home = { pos: m.position.clone(), turn: m.rotation.y, size: 1 }; m.updateMatrixWorld(true); m.box = new THREE.Box3().setFromObject(m); if (p.kind === 'crowd') m.box.set(new THREE.Vector3(m.position.x - m.body.space[0], 0, m.position.z - m.body.space[1]), new THREE.Vector3(m.position.x + m.body.space[0], 1.7, m.position.z + m.body.space[1])); m.flat = p.flat ?? (['rug', 'crumb', 'letter', 'crowd'].includes(p.kind) || !!m.body?.many || isAsset(p.kind) && m.tall < .1); m.kind = p.kind; g.add(m); }
   return W;
 }
 export const SETS = ['room', 'street', 'town', 'nature', 'space', 'studio', 'stage', 'sea', 'rooftop', 'void', 'land', 'hall'];

@@ -34,6 +34,7 @@ See [`third_party/`](third_party/) for the license texts we can redistribute.
 | [Kokoro 82M](https://huggingface.co/onnx-community/Kokoro-82M-v1.0-ONNX) | Apache-2.0 | Downloaded; also supplies the synthetic reference voices |
 | [Qwen3-TTS VoiceDesign 1.7B](https://huggingface.co/Qwen/Qwen3-TTS-12Hz-1.7B-VoiceDesign) | Apache-2.0 | Not included or downloaded. The people in `flick/voices/` were designed with it from written descriptions; they are nobody's voice |
 | [Whisper base.en](https://huggingface.co/Systran/faster-whisper-base.en) (CTranslate2) | MIT | Downloaded; checks takes |
+| [KayKit](https://kaylousberg.com) by Kay Lousberg (8 packs) and [Quaternius](https://quaternius.com) (21 packs) | CC0-1.0 | More than 1,300 models, repacked by `scripts/pack_assets.py` into `flick/stage/assets/`. Every pack, its page and the commit it came from: `scripts/asset_packs.json` |
 | espeak-ng | GPL-3.0 | Called as a separate program; not distributed |
 
 The voices in Flick's films are synthetic. No real person's voice is cloned. Flick does not add Resemble's

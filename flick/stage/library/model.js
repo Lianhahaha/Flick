@@ -54,6 +54,11 @@ export function model(g, parts) {
     for (let i = 0; i < Math.min(n, 200); i++) { const q = piece(p); q.position.set(...pivot.map(x => -x)); if (p.circle) { const a = i / n * TAU, R = p.circle.radius; q.position.set(Math.sin(a) * R, 0, Math.cos(a) * R); if (p.circle.up) q.position.set(Math.sin(a) * R, Math.cos(a) * R, 0); q.rotation[p.circle.up ? 'z' : 'y'] = p.circle.up ? -a : a; } else if (p.repeat) { const s = three(p.repeat.step); q.position.x += s[0] * i; q.position.y += s[1] * i; q.position.z += s[2] * i; q.rotation.y += (p.repeat.turn ?? 0) * RAD * i; } holder.add(q); }
     (p.on ? named[p.on] : g).add(holder); holder.own = three(p.size, 1); holder.rest = { at: holder.position.clone(), turn: holder.rotation.clone() }; if (p.name) named[p.name] = holder; if (p.spin || p.swing) moving.push([holder, three(p.spin), p.swing]);
   }
+  return movable(g, named, moving);
+}
+/** Gives a group with named parts its `pose(t, cues)`. Each part is a holder that knows how it rests and how large it is. */
+export function movable(g, named, moving = []) {
+  g.parts = named;
   /** cues: [{ u: 0..1 how far, part: { name: { move, turn, size, show } } }], told in order; each starts where the last one got to. */
   g.pose = (t, cues) => {
     const now = {}; for (const c of cues) for (const [name, to] of Object.entries(c.parts || {})) { if (!named[name]) throw new Error(`no part called "${name}"; there are: ${Object.keys(named).join(', ')}`); const s = now[name] ||= { move: [0, 0, 0], turn: [0, 0, 0], size: [1, 1, 1], show: true }; for (const k of ['move', 'turn']) if (to[k]) s[k] = s[k].map((x, i) => lerp(x, (k === 'turn' && !Array.isArray(to[k]) ? [0, to[k], 0] : three(to[k]))[i], c.u)); if (to.size !== undefined) { const goal = Array.isArray(to.size) ? to.size.map((x, i) => x / named[name].own[i]) : three(to.size); s.size = s.size.map((x, i) => lerp(x, goal[i], c.u)); } /* one number: times as big; three: metres */ if (to.show !== undefined) s.show = to.show; }

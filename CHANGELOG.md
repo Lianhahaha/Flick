@@ -8,6 +8,8 @@ All notable changes to Flick are documented here. The format follows
 
 ### Added
 
+- More than 1,300 ready-made 3D models in 14 MB, all CC0 by KayKit and Quaternius: towns, homes, kitchens, castles, forests in four seasons, animals, ships, robots, treasure. Real sizes, moving lids, doors and wheels, one word to repaint, one number to strew a forest
+- The director is shown the models that fit the story, and a wrong name comes back with what is near it
 - Scripts with somebody in them: `flick/guides/lively.md` (a teller with opinions, trouble that makes jokes by itself, talk that goes at things sideways, one place where it stops being funny) and an example of a climb
 - A last pass over every world script that hunts its dull lines, tries three others for each, and lets a reader who does not know which is new choose, line by line
 - Camera: "past" films somebody over a near shoulder, and the moves "jolt" (three knocks closer), "vertigo" (the world runs away behind them) and "rack" (from the near one to the far one). The director is told when too many cameras do the same thing
