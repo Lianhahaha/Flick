@@ -139,7 +139,6 @@ Two small demos from before the film engine. It does not need them, and they do 
 - **`rig-demo/`**: a runnable [rig-c](https://github.com/rig-c/core) character. One painting split into parts, a rig, a motion, and out come a checked
   skeleton and transparent walk frames: `cd rig-demo/walk && ./build.sh` (`.\build.ps1` on Windows). It needs Bun 1.4+ and Pillow.
   [How it works, and where Spine's licence begins](docs/rig-c.md).
-- **`minecraft-demo/`**: an original blocky character in three.js. [About the look](docs/minecraft-3d.md).
 - **`voice/`**: one line of text to a WAV and its mouth shapes, offline, with Piper and Rhubarb. [How](voice/README.md).
   On Windows `scripts/bootstrap.ps1` downloads both programs and an English voice.
 
@@ -151,7 +150,7 @@ films/night-shift/             the showcase film: screenplay, cast, room, direct
 skills/                        vendored agent skills with upstream licences
 docs/                          architecture, setup, the web studio, skills, licensing, roadmap, FAQ
 voice/                         Piper + Rhubarb on their own; Flick looks for Rhubarb in voice/bin
-rig-demo/  minecraft-demo/     the two demos above
+rig-demo/                      the demo above
 scripts/                       checks, voice downloads for Windows, sprite sheets and jaw tracks for rig-c
 third_party/                   licence texts
 ```

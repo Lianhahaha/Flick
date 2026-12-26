@@ -6,7 +6,7 @@ are small, tested improvements — not giant rewrites.
 ## What this repo is
 
 An agent that makes animated shorts. `flick/` is all of it: the writing and directing (Python), the voices and the mix (Python), and the stage
-that draws the frames (three.js, in `flick/stage/`). `rig-demo/`, `minecraft-demo/` and `voice/` are older, separate demos.
+that draws the frames (three.js, in `flick/stage/`). `rig-demo/` and `voice/` are older, separate demos.
 
 ## Setup
 
