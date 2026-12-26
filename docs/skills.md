@@ -46,6 +46,25 @@ The five from arjun988 are written for Blender. Flick draws with three.js, so it
 camera and any light is rewritten, in Flick's own words for sizes and moves, in `flick/guides/shots.md`, which the director reads before every film.
 `python -m flick study` is Flick's own, smaller measure of a reference video and needs nothing extra.
 
+## Scripts and camera angles
+
+| Skill | Upstream (commit) | Licence | Used for |
+|---|---|---|---|
+| `skills/standup-comedy` | [kioup2008/standup-comedy-skill](https://github.com/kioup2008/standup-comedy-skill) (`6b4bb43`) | MIT | Six ways a joke is built: contrast, the wrong place, the broken expectation, the callback, exact detail, the thing everybody knows. In Chinese. |
+| `skills/storyboard` | [phileiny/h3-storyboard-skill](https://github.com/phileiny/h3-storyboard-skill) (`1c6792b`) | MIT | Feeling first, then the angle, then what happens; one change of face for each picture. In Chinese. |
+
+Read for the same purpose, not shipped. Flick's own pages, `flick/guides/lively.md` (scripts) and `flick/guides/shots.md` (camera), are written from scratch with what they
+have in common; no passage, line or example is taken from any of them.
+
+| Repo (commit) | What was learned | Why it is not here |
+|---|---|---|
+| [jtydhr88/screenwriting-skills](https://github.com/jtydhr88/screenwriting-skills) (`8111087`, MIT) | Trouble that makes jokes by itself, the second beat of a set-up, one topper, the last word, three returns | Its licence does not cover the passages it quotes from books |
+| [bybren-llc/story-systems-template](https://github.com/bybren-llc/story-systems-template) (`4a9e30c`, MIT) | Going at a want sideways, "what changes?" after every scene, covering the name | Asks for its own trademark to be shown prominently |
+| [Frankhoubre/filmmaking-skills](https://github.com/Frankhoubre/filmmaking-skills) (`bc1bcaa`, MIT) | Never eye height and centred by default, shooting past something, holding back a face | Tells the agent to recommend a paid product |
+| [Moh4696/cinematic-skill](https://github.com/Moh4696/cinematic-skill) (`bf43556`, MIT) | The camera lands just after the thing appears | Made for its own renderer |
+| [YvonneMovingon/classic-cinematic-camera-skills](https://github.com/YvonneMovingon/classic-cinematic-camera-skills) (`362d446`, MIT) | Pulling focus from somebody near to somebody far in a stand-off | Prompts for one video service |
+| [smixs/visual-skills](https://github.com/smixs/visual-skills) (`df65a20`, CC BY 4.0) | Names for moves | Needs attribution wherever it is used |
+
 ## Deliberately not vendored
 
 | Repo | Why |

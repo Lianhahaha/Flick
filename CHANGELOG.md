@@ -8,6 +8,10 @@ All notable changes to Flick are documented here. The format follows
 
 ### Added
 
+- Scripts with somebody in them: `flick/guides/lively.md` (a teller with opinions, trouble that makes jokes by itself, talk that goes at things sideways, one place where it stops being funny) and an example of a climb
+- A last pass over every world script that hunts its dull lines, tries three others for each, and lets a reader who does not know which is new choose, line by line
+- Camera: "past" films somebody over a near shoulder, and the moves "jolt" (three knocks closer), "vertigo" (the world runs away behind them) and "rack" (from the near one to the far one). The director is told when too many cameras do the same thing
+- Two more skill packs, for jokes and for storyboard angles, and a list in [skills](docs/skills.md) of the others that were read
 - Water one can see: seas, waves and rivers built for a story have waves drawn on them and no longer vanish against the sky
 - Rooms with a character: a stained window, a glowing arch, a doorway or a furnace at the far end, torches, banners, beams and rubble
 - Series: "Make the next part" in the studio, or `--after <film>`: the same people, places and voices, what was won or owed, and what the last film left open

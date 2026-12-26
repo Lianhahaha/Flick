@@ -73,7 +73,7 @@ average, and the time left by 12 to 15% of the run, with little or no history to
   [How they are told](flick/guides/tale.md). The other nine formats are a `--format` away.
 - **Climbs, for bigger stories.** Somebody underrated has a plan, the plan fails one counted step at a time, people joke and haggle out loud in
   between, and the ending leaves a door open. "Make the next part" goes through it, with the same people, places and voices.
-  What such films have in common, for the writer and for the director: [Better films](flick/guides/better-films.md).
+  What such films have in common, for the writer and for the director: [Better films](flick/guides/better-films.md). How a script gets a person into it: [Not bland](flick/guides/lively.md).
 - **Things you can read at a glance.** Prices, health bars, counts, sounds in big letters and marks beside a face, all drawn on the word that needs them;
   rings and columns of light for powers.
 - **A toy world as big as the story.** Block figures with printed cartoon faces that go from nothing to panic in a frame, whole towns that light up at
