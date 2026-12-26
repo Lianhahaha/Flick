@@ -6,7 +6,7 @@ import { beatsOf, reachW, EARLY, LATE } from './arms.js';
 import { world, LIGHT, SETS, PROP_NAMES } from './world.js';
 import { drawGraphics, onScreen, GRAPHICS, EMOTES, TONES } from './graphics.js';
 import { powers, POWERS } from './powers.js';
-import { through, room, HOUSES, TREES, GROUNDS, SURFACES } from './land.js';
+import { through, room, HOUSES, TREES, GROUNDS, SURFACES, BACKS } from './land.js';
 import { DOING } from './crowd.js';
 import { SHAPES, MATERIALS } from './model.js';
 import { inside, footing } from './solid.js';
@@ -339,4 +339,4 @@ export function direct(extra = {}) {
   };
 }
 /** What a plan may say, so that it can be checked before anything is rendered. */
-export const WORDS = { sets: SETS, lights: Object.keys(LIGHT), props: PROP_NAMES, gestures: Object.keys(GESTURES), poses: POSES, moods: Object.keys(FEEL), powers: POWERS, sizes: SIZES, heights: Object.keys(HEIGHTS), moves: MOVES, graphics: GRAPHICS, tones: Object.keys(TONES), emotes: EMOTES, doing: DOING, shapes: SHAPES, materials: MATERIALS, houses: HOUSES, trees: TREES, grounds: Object.keys(GROUNDS), surfaces: SURFACES };
+export const WORDS = { sets: SETS, lights: Object.keys(LIGHT), props: PROP_NAMES, gestures: Object.keys(GESTURES), poses: POSES, moods: Object.keys(FEEL), powers: POWERS, sizes: SIZES, heights: Object.keys(HEIGHTS), moves: MOVES, graphics: GRAPHICS, tones: Object.keys(TONES), emotes: EMOTES, backs: BACKS, doing: DOING, shapes: SHAPES, materials: MATERIALS, houses: HOUSES, trees: TREES, grounds: Object.keys(GROUNDS), surfaces: SURFACES };

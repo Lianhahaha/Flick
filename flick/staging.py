@@ -110,6 +110,7 @@ def check(plan: dict, play: dict) -> list[Note]:
         if s.get("kind") == "hall":
             for key in ("wall", "floor"):
                 word(f"sets.{name}", "surfaces", s.get(key))
+            word(f"sets.{name}", "backs", s.get("back"))
         seen = set()
         for p in items(s.get("props")):
             if not p.get("build"):

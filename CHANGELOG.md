@@ -8,6 +8,7 @@ All notable changes to Flick are documented here. The format follows
 
 ### Added
 
+- Rooms with a character: a stained window, a glowing arch, a doorway or a furnace at the far end, torches, banners, beams and rubble
 - Series: "Make the next part" in the studio, or `--after <film>`: the same people, places and voices, what was won or owed, and what the last film left open
 - A second kind of world story, the climb: somebody underrated or in over their head, a third to a half of it people talking, and an ending that opens a door
 - `flick/guides/better-films.md`: what story shorts that people finish have in common, half for the writer and half for the director

@@ -205,3 +205,13 @@ def test_the_next_part_knows_what_happened(tmp_path, monkeypatch):
     assert director.part_before(new) == old and director.part_before(old) is None
     (new / "build" / "idea.json").write_text(json.dumps({"options": {"after": "../../gone"}}))
     assert director.part_before(new) is None
+
+
+def test_a_room_is_known_by_what_is_at_its_far_end():
+    from flick import staging
+    play = tale.compile_play(a_tale(), {"look": "toy3d"})
+    plan = {"cast": {"ida": {"kind": "person"}, "tom": {"kind": "person"}}, "sets": {"cell": {"kind": "hall", "back": "arch", "torches": True}},
+            "shots": {s["id"]: {"set": "cell", "actors": {"ida": {"pos": [0, 0]}}, "camera": {"on": "ida", "size": "full"}} for s in play["shots"]}}
+    assert not [n for n in staging.validate(plan, play) if n.level == "error"]
+    plan["sets"]["cell"]["back"] = "fireplace"
+    assert "fireplace" in " ".join(map(str, staging.validate(plan, play)))

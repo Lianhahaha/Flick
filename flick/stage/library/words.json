@@ -259,6 +259,12 @@
   "dots",
   "sleep"
  ],
+ "backs": [
+  "window",
+  "arch",
+  "door",
+  "furnace"
+ ],
  "doing": [
   "stand",
   "walk",

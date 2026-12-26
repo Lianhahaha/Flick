@@ -20,7 +20,11 @@ Sizes are real: a person is 1.7 m, a door 2.2 m, a house 6 m wide, a bus 12 m, a
 
 ### The set "hall": a big room, a station, a tunnel, a library
 {"kind": "hall", "width": 11, "length": 30, "height": 7, "wall": a surface, "floor": a surface, "columns": true, "windows": false, "shelves": false}
-surfaces: {surfaces}. colors {wall floor trim ceiling}. A narrow long one is a tunnel; one with shelves is a library.
+surfaces: {surfaces}. colors {wall floor trim ceiling banner}. A narrow long one is a tunnel; one with shelves is a library.
+- **"back": what the room is known by**, in the middle of its far wall: {backs} (a round stained window; an arch with a crystal glowing in it; an open doorway with light behind; a furnace), with "glow" its colour. The room is
+  then 17 m long, so that it is always in the picture. Give every room of a film another one.
+- "torches": true (flames on the walls instead of lamps), "banners": true or [colors], "beams": true (timber under the roof), "rubble": true (stones along the walls). Warm torches against a cold "glow", at "light": "night", is a dungeon;
+  wall plaster, floor tiles, a window, shelves and banners is an academy; brick, beams and a furnace is a forge; wood, beams and a door is an inn. Then the props of whoever lives there, and one sign nobody mentions.
 
 ### The prop "crowd": people who are there
 {"id": "town", "kind": "crowd", "at": [x, z], "count": 40, "area": [width, depth], "mood": "neutral", "doing": "stand", "face": "camera"}
