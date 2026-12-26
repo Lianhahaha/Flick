@@ -14,8 +14,9 @@ def test_effects_are_audible_finite_and_end_quietly(name):
     assert np.abs(x[-10:]).max() < 0.05
 
 
-def test_every_mood_can_be_played():
-    for mood in score.MOODS:
+@pytest.mark.parametrize("part", [0, 1, 2])  # slow, so that three can run beside each other
+def test_every_mood_can_be_played(part):
+    for mood in list(score.MOODS)[part::3]:
         music = score.section(mood, 3.0, 0.7, 38, score.LULLABY, np.random.default_rng(2), 0)
         assert np.isfinite(music).all()
         assert (np.abs(music).max() > 0.01) == (mood != "silence")

@@ -236,7 +236,7 @@ class Studio:
         elif name == "help" or name not in COMMANDS:
             if name != "help":
                 say(f"no command /{name}")
-            say("\n".join(f"  {GOLD}/{c:11}{OFF} {about}" for c, about in [*COMMANDS.items(), *((c, a) for c, (a, _) in saved.items())]))
+            say("\n".join(f"  {GOLD}/{c:13}{OFF} {about}" for c, about in [*COMMANDS.items(), *((c, a) for c, (a, _) in saved.items())]))
         elif name == "memory":
             say(harness.memory() or "nothing yet. Start a line with # to add to it: # no narrator jokes about food")
             say(f"{DIM}{harness.MEMORY}{OFF}")
