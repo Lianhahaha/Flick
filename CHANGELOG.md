@@ -8,6 +8,7 @@ All notable changes to Flick are documented here. The format follows
 
 ### Added
 
+- Water one can see: seas, waves and rivers built for a story have waves drawn on them and no longer vanish against the sky
 - Rooms with a character: a stained window, a glowing arch, a doorway or a furnace at the far end, torches, banners, beams and rubble
 - Series: "Make the next part" in the studio, or `--after <film>`: the same people, places and voices, what was won or owed, and what the last film left open
 - A second kind of world story, the climb: somebody underrated or in over their head, a third to a half of it people talking, and an ending that opens a door

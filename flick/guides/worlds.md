@@ -40,7 +40,7 @@ surfaces: {surfaces}. colors {wall floor trim ceiling banner}. A narrow long one
   {"name": "arm", "shape": "cylinder", "size": [0.8, 12, 0.8], "at": [0, 8, 0], "pivot": [0, -6, 0], "turn": [0, 0, 30], "material": "metal"},
   {"on": "arm", "shape": "ball", "size": 2.4, "at": [0, 12, 0], "color": "#e0322f"} ]}
 - size [width, height, depth] or one number, in metres. at is the middle of the part. turn [x, y, z] in degrees. shapes: {shapes}.
-- material: {materials}. "text": "words|second line" with "ink" is painted on the front of any part (a panel is a flat board).
+- material: {materials}. The sea, a wave or a river is "water" (glass is for windows and jars). "text": "words|second line" with "ink" is painted on the front of any part (a panel is a flat board).
 - A rope, wire, chain, beam or ray: {"shape": "rope", "from": [x, y, z], "to": [x, y, z], "size": 0.08 thick, "sag": 1}. Many that meet: "fan": {"count": 60, "radius": 14, "top": 5}
   puts their lower ends in a ring round "from", and their upper ends round "to". Put one wherever the script ties, holds, hangs or pulls something.
 - "on": the name of an earlier part: it moves with that one, and "at" is measured from that one's pivot. "pivot": where it turns, from its own middle.

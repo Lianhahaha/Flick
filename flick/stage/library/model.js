@@ -14,13 +14,13 @@ const SHAPE = {
   star: ([w, h, d]) => outline(Array.from({ length: 10 }, (_, i) => { const a = i / 10 * TAU + Math.PI / 2, q = i % 2 ? .22 : .52; return [Math.cos(a) * q, Math.sin(a) * q]; }), 1).scale(w, h, d), panel: ([w, h]) => new THREE.PlaneGeometry(w, h),
   hollow: ([w, h, d]) => new THREE.CylinderGeometry(.5, .5, 1, 44, 1, true).scale(w, h, d),
 };
-const MADE = { plain: { rough: .7 }, shiny: { rough: .22 }, metal: { rough: .34, metal: .75 }, gold: { rough: .25, metal: .85, color: 0xffc93c }, glass: { rough: .08, opacity: .38 }, glow: { glow: 1.6 }, cloth: { rough: 1 } }, LAID = ['wood', 'brick', 'stone', 'tiles', 'cobble', 'shingle', 'soft', 'panel', 'plaster'];
+const MADE = { plain: { rough: .7 }, shiny: { rough: .22 }, metal: { rough: .34, metal: .75 }, gold: { rough: .25, metal: .85, color: 0xffc93c }, glass: { rough: .08, opacity: .38 }, glow: { glow: 1.6 }, cloth: { rough: 1 } }, LAID = ['wood', 'brick', 'stone', 'tiles', 'cobble', 'shingle', 'soft', 'panel', 'plaster', 'water'];
 export const SHAPES = [...Object.keys(SHAPE), 'ladder', 'lattice', 'rope', 'group'], MATERIALS = [...Object.keys(MADE), ...LAID];
 
-/** A small lamp glows; a wall that glows as much would only be white. */
+/** A small lamp glows; a wall that glows as much would only be white. A window is clear; a wall of glass as clear would be gone. */
 function dress(p) {
-  const kind = p.material ?? 'plain', color = p.color ?? MADE[kind]?.color ?? 0xc9ccd4; if (!MATERIALS.includes(kind)) throw new Error(`unknown material "${kind}"; there are: ${MATERIALS.join(', ')}`);
-  const m = LAID.includes(kind) ? paint(color, { rough: .9, map: surface(kind) }) : paint(color, { ...MADE[kind], ...(kind === 'glow' ? { emissive: color, glow: Math.max(...three(p.size, 1)) > 5 ? .42 : 1.6 } : {}) });
+  const kind = p.material ?? 'plain', color = p.color ?? MADE[kind]?.color ?? (kind === 'water' ? 0x3a9ee0 : 0xc9ccd4), vast = three(p.size, 1).filter(x => x > 6).length > 1; if (!MATERIALS.includes(kind)) throw new Error(`unknown material "${kind}"; there are: ${MATERIALS.join(', ')}`);
+  const m = LAID.includes(kind) ? paint(color, { rough: kind === 'water' ? .3 : .9, map: surface(kind) }) : paint(color, { ...MADE[kind], ...(kind === 'glow' ? { emissive: color, glow: Math.max(...three(p.size, 1)) > 5 ? .42 : 1.6 } : kind === 'glass' && vast ? { opacity: .8 } : {}) });
   if (['panel', 'hollow'].includes(p.shape)) m.side = THREE.DoubleSide; return m;
 }
 /** Words painted on the front of a part, as large as they fit. */

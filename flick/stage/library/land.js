@@ -18,9 +18,10 @@ const DRAWN = {
   shingle: [1.7, (x, w, h, r) => { x.fillStyle = '#9d9d9d'; x.fillRect(0, 0, w, h); for (let j = 7; j >= 0; j--) for (let i = -1; i < 7; i++) { const v = 196 + r() * 58 | 0; x.fillStyle = `rgb(${v},${v},${v})`; x.beginPath(); x.roundRect((i + (j % 2) * .5) * w / 6 + 2, (7 - j) * h / 8 + 2, w / 6 - 4, h / 8 - 3, [2, 2, 14, 14]); x.fill(); } }],
   soft: [5, (x, w, h, r) => { x.fillStyle = '#efefef'; x.fillRect(0, 0, w, h); for (let i = 0; i < 60; i++) { x.fillStyle = r() > .5 ? 'rgba(255,255,255,.12)' : 'rgba(0,0,0,.05)'; x.beginPath(); x.ellipse(r() * w, r() * h, 20 + r() * 50, 14 + r() * 30, r() * 3, 0, TAU); x.fill(); } grit(x, w, h, r, 4000, .06); }],
   panel: [2, (x, w, h, r) => { x.fillStyle = '#eceff2'; x.fillRect(0, 0, w, h); x.strokeStyle = 'rgba(20,30,40,.4)'; x.lineWidth = 4; x.strokeRect(0, 0, w, h); x.fillStyle = 'rgba(20,30,40,.4)'; for (const a of [.06, .94]) for (const b of [.06, .35, .65, .94]) { x.beginPath(); x.arc(a * w, b * h, 5, 0, TAU); x.fill(); } }],
+  water: [11, (x, w, h, r) => { x.fillStyle = '#c4c4c4'; x.fillRect(0, 0, w, h); x.lineCap = 'round'; for (let i = 0; i < 46; i++) { const a = r() * w, b = r() * h, s = 22 + r() * 58, up = 5 + r() * 8; x.strokeStyle = r() > .45 ? `rgba(255,255,255,${.35 + r() * .55})` : 'rgba(40,60,90,.28)'; x.lineWidth = 3 + r() * 5; for (const q of [-w, 0]) { x.beginPath(); x.moveTo(a + q, b); x.quadraticCurveTo(a + q + s * .5, b - up, a + q + s, b); x.quadraticCurveTo(a + q + s * 1.5, b + up, a + q + s * 2, b); x.stroke(); } } }],
   flats: [14, (x, w, h, r) => { x.fillStyle = '#e6e6ea'; x.fillRect(0, 0, w, h); for (let j = 0; j < 8; j++) for (let i = 0; i < 6; i++) { x.fillStyle = r() > .3 ? '#5b6f8c' : '#8fa6c0'; x.fillRect((i + .2) * w / 6, (j + .2) * h / 8, w / 6 * .6, h / 8 * .62); } }],
 };
-export const SURFACES = Object.keys(DRAWN).filter(k => k !== 'flats');
+export const SURFACES = Object.keys(DRAWN).filter(k => !['flats', 'water'].includes(k));
 const drawn = new Map();
 /** The picture of a surface, one metre to one metre whatever it is laid on. */
 export function surface(name) { if (!drawn.has(name)) drawn.set(name, texture(512, 512, (x, w, h) => DRAWN[name][1](x, w, h, random(name.length * 7 + 3)), [1, 1])); return drawn.get(name); }
