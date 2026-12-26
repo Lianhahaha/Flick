@@ -56,6 +56,16 @@ a quiet film has none.
 - Somebody runs *past* the camera, not on the spot in front of it. A hit throws a body out of the frame.
 - Arms wide for despair, hands on the head for money, one hand out for a deal. Bodies lean before they walk.
 
+### A wide is a portrait with a world in it
+- **Build for the lens, not for the map.** Fifty ships, a board as big as a field, a wall of sea: at their real size the camera has to stand so far off that everything is a dot between empty sky and empty floor.
+  Build the near part big and close: one ship a few metres behind the person who talks about it, four more leaning behind that one, the rest a row of masts. The huge thing stands 8 to 25 m behind the actors,
+  fills the back of the picture and goes out through the top of it.
+- **Somebody is in every wide, and near**: the hero's back or face takes a third of the height, and the world is over their shoulder ("behind"). From straight above only once or twice in a film, and only where
+  the pattern is the joke.
+- Sky and floor together never take more than a third of a picture. If they do: go lower, go nearer, or put a thing there.
+- What is written is read on a phone: letters at least a tenth of the picture's width, light on dark, on a thing that stands up and faces us. Writing that lies on the ground is seen by nobody.
+- Before a close picture of a thing, look at what stands between: a camera inside a hull is a red wall.
+
 ### Few places, each with one light
 Three to five sets, and we come back to them. Each is known from one thing in the middle of its back wall (a round window, an arch with something glowing in it, a furnace) and from its own pair of colours:
 warm torches against one cold light is the best there is. **The light is the feeling**: the whole room goes red when the alarm goes, gold when it might be the big prize, purple when the inspector comes, and
