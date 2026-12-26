@@ -581,6 +581,8 @@ The stage noticed:
 Look at every frame as a stranger who does not know the story. With the sound off, can you follow it? Is each frame about one thing, big
 enough to read on a phone? Do faces and bodies change with the feeling? Is anything clipping, floating, cropped, hidden, empty or
 too dark? Is there one image you would remember tomorrow? Would you stop scrolling on the first frame?
+If the wide pictures of a place are small things on an empty floor, another camera will not help: build that set again, nearer, taller and with
+fewer, bigger things, and restage its shots.
 
 Score it honestly from 1 to 10; 8 means you would post it. Then fix what is weakest. Return JSON:
 {{"scores": {{"hook": n, "clarity": n, "acting": n, "craft": n, "memorable": n}}, "fixes": ["12.4s: what was wrong and what you did, in plain words for somebody watching: no ids, no camera numbers"], "cast": {{...}}, "sets": {{...}}, "shots": {{...}}}}
