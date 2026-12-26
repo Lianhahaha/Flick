@@ -87,6 +87,7 @@ All notable changes to Flick are documented here. The format follows
 
 ### Fixed
 
+- Voices: a designed person never turns into another voice for one line, a sentence that is rushed inside a calm passage is told again, and names, percentages and large numbers no longer count as misread
 - Elbows no longer flip or snap: each arm is solved once per frame, and moves round the body between poses. Sudden jumps in four test films fell from 778 to 56
 - A cup or a brain that sits on a table is framed where it sits; a camera aimed at the spot where somebody is frames that somebody
 - Charts and big numbers no longer cover faces: the picture moves down to make room. Long labels shrink to fit, and a source names only the source

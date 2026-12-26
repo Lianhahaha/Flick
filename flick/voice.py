@@ -389,18 +389,19 @@ def normal(text: str) -> list[str]:
     text = re.sub(r"\$\s?([\d,.]*\d)", r"\1 dollars", text)
     text = re.sub(r"\bper cent\b", "percent", text.replace("%", " percent ").replace("&", " and "), flags=re.I)
     text = re.sub(r"\b(\d{1,2})(?:st|nd|rd|th)\b", lambda m: ordinal(int(m[1])), text)
-    text = re.sub(r"\d{1,6}", lambda m: f" {number_words(int(m[0]))} ", re.sub(r"(?<=\d),(?=\d{3})", "", text))
+    text = re.sub(r"\d{1,6}", lambda m: f" {number_words(int(m[0]))} ", re.sub(r"(?<=\d) ?, ?(?=\d{3}\b)", "", text))
     text = re.sub(r"\b(hundred|thousand) and\b", r"\1", text, flags=re.I)
     return re.sub(r"[^a-z0-9 ]", "", text.lower().replace("okay", "ok").replace("-", " ")).split()
 
 
-def word_errors(wanted: str, heard: str) -> float:
+def word_errors(wanted: str, heard: str, names: set[str] = frozenset()) -> float:
+    """The share of words that went wrong. The ear has never heard of the people in the story, so another word where a name belongs is hardly a slip."""
     a, b = normal(wanted), normal(heard)
     row = list(range(len(b) + 1))
     for i, x in enumerate(a, 1):
         last, row[0] = row[0], i
         for j, y in enumerate(b, 1):
-            last, row[j] = row[j], min(row[j] + 1, row[j - 1] + 1, last + (x != y))
+            last, row[j] = row[j], min(row[j] + 1, row[j - 1] + 1, last + (x != y) * (.2 if x in names else 1))
     slips = row[-1] / max(1, len(a))
     # In a two-word line one misheard word is half the line. If the letters nearly agree, it was the ear that slipped.
     if 0 < len(a) <= 2 and len(b) <= len(a) + 1:  # more words than that is somebody babbling on
@@ -599,6 +600,8 @@ class Booth:
         self.patient = patient  # always read every take and choose, instead of stopping at a good one
         self.desk = threading.Lock()
         self.prints: dict[str, dict] = {}
+        said = {w for c in play.get("characters", {}).values() for w in normal(str(c.get("name") or "")) if len(w) > 2}
+        self.names = said | {f"{w}s" for w in said}
         if not Kokoro.available():
             raise VoiceError("no voice models; run: python -m flick setup")
         self.kokoro, self.actor, self.ear = equipment()
@@ -659,6 +662,7 @@ class Booth:
         texts = [spoken(x.get("say", x["text"])) for x in run]
         lead = max(run, key=lambda x: abs(TONE[x.get("emotion", "neutral")][0] or 0) + len(x["text"]) / 40).get("emotion", "neutral")
         cast, how = self.play["characters"][run[0]["speaker"]].get("voice", {}), DIRECTION[lead]
+        best = None
         for n in range(2):
             audio = trim(self.actor.say(" ".join(texts), self.reference(run[0]["speaker"], lead), how["temp"], run[0].get("seed", 0) * 100 + 50 + n))
             audio = level(shift_pitch(audio, tuning(cast)), -20)
@@ -669,6 +673,14 @@ class Booth:
             parts = cut_up(audio, texts, self.ear.words(whole))
             if not parts:
                 continue
+            # The pace of the whole can be right while one sentence is rushed. Then it is told again, and the calmer one is kept.
+            fastest = max(len(normal(text)) / max(len(piece) / SR, .1) for text, (piece, _) in zip(texts, parts))
+            if best is None or fastest < best[0]:
+                best = (fastest, n, parts, len(audio) / SR)
+            if fastest <= RUSHED * (run[0].get("pace") or CALM):
+                break
+        if best:
+            _, n, parts, total = best
             out = []
             for line, text, (piece, words) in zip(run, texts, parts):
                 write_wav(self.folder / f"{line['id']}.wav", piece)
@@ -677,7 +689,7 @@ class Booth:
                             rate=round(len(normal(text)) / max(length, .1), 2), heard=" ".join(w["w"] for w in words), words=align(text, words, length))
                 (self.folder / f"{line['id']}.json").write_text(json.dumps(take, indent=1), encoding="utf-8")
                 out.append(take)
-            self.log(f"  {run[0]['id']}-{run[-1]['id']} told in one go, {len(audio) / SR:.1f}s")
+            self.log(f"  {run[0]['id']}-{run[-1]['id']} told in one go, {total:.1f}s")
             return out
         half = len(run) // 2
         return [*self.passage(run[:half]), *self.passage(run[half:])]
@@ -698,14 +710,15 @@ class Booth:
             garbled = bool(best) and is_garbled(best)
             if n == self.takes and not garbled:
                 break
-            acted = self.actor and n < self.takes
+            alive = self.actor and person(cast.get("ref", "af_heart"))
+            acted = self.actor and (n < self.takes or alive)  # nobody turns into somebody else for one line
             # Short shouted lines can send the actor rambling. After two such takes, ask for the bare words, calmly.
             calm = garbled and n >= 2
             if acted:
                 audio = self.actor.say(spoken(text) if calm else f"{cue} {text}" if cue and n == 0 else text, self.reference(line["speaker"], emotion),
                                        how["temp"] * (0.6 if calm else 1), line.get("seed", 0) * 100 + n)
                 audio = trim(audio)
-                audio = audio if person(cast.get("ref", "af_heart")) else nudge(audio, voiceprint(audio, text), still, emotion)
+                audio = audio if alive else nudge(audio, voiceprint(audio, text), still, emotion)
                 audio = shift_pitch(audio, tuning(cast))
             else:
                 audio = self.kokoro.say(spoken(text), cast.get("ref", "af_heart"), how["speed"] * cast.get("speed", 1))
@@ -718,7 +731,7 @@ class Booth:
             wav = self.folder / "takes" / f"{line['id']}-{n}.wav"
             write_wav(wav, audio)
             heard = self.ear.words(wav) if self.ear else []
-            errors = word_errors(spoken(text), " ".join(w["w"] for w in heard)) if self.ear else 0.0
+            errors = word_errors(spoken(text), " ".join(w["w"] for w in heard), self.names) if self.ear else 0.0
             length, (tune, voiced) = len(audio) / SR, melody(audio)
             # The size of the body is not a feeling: take the character's own pitch out again before judging the tone.
             now = voiceprint(audio, text)
@@ -748,6 +761,8 @@ class Booth:
         return best
 
 
+# A sentence this much faster than the pace asked for sounds rushed, however calm the rest is.
+RUSHED = 1.3
 # Closer to the feeling than this, and reading it again is not worth the time.
 NEAR = 0.6
 # A take with more wrong words than this is a glitch, not a reading. If none is better, the plainer voice steps in.

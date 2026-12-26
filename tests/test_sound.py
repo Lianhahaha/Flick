@@ -37,6 +37,13 @@ def test_takes_with_wrong_words_score_worse():
     assert word_errors("Sixty percent.", "60 %") == word_errors("Sixty percent.", "60%") == 0
     assert word_errors("It cost five hundred dollars.", "It cost $500.") == 0
     assert word_errors("Sixty percent.", "60 per C, SETI -R -S.") > .5
+    assert word_errors("Eleven thousand. All used.", "11 ,000, all used.") == 0
+
+
+def test_a_name_the_ear_does_not_know_is_not_a_bad_read():
+    said, heard = "Mina's doing it! Everybody fall over!", "Venus doing it, everybody fall over."
+    assert word_errors(said, heard, {"mina", "minas"}) < .05 < word_errors(said, heard)
+    assert word_errors(said, "Venus doing it, everybody fell under.", {"mina", "minas"}) > .3
     assert align("She knew.", [{"w": "She", "start": 0, "end": .2}], 1.0) == []
 
 
