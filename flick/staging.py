@@ -405,6 +405,8 @@ def keep_cutting(plan: dict, play: dict) -> dict:
                 cue |= {k: v for k, v in first.items() if k in ("on", "size", "across", "height")}
                 if cue.get("across"):
                     cue["across"] = round(cue["across"] * .6, 1)
+            if cue.get("on") == on and first.get("height") in ("top", "bird", "high"):
+                cue["height"] = first["height"]  # somebody lying down is only seen from above
             cue["angle"] = round((first.get("angle") if isinstance(first.get("angle"), (int, float)) else 0) + 26 * side)
             side, last = -side, t
             extra.append(cue)

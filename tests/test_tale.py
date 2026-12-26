@@ -118,6 +118,14 @@ def test_a_cut_can_wait_for_a_word():
     assert "'begin' is not in l01" in str(staging.validate(plan, play)[0])
 
 
+def test_somebody_on_the_ground_is_seen_from_above_in_the_second_picture_too():
+    from flick import staging
+    play = tale.compile_play(a_tale(), {"look": "toy3d"})
+    plan = {"cast": {}, "sets": {"town": {}}, "shots": {s["id"]: {"actors": {"ida": {}}, "camera": {"on": "ida", "size": "wide", "height": "top"}} for s in play["shots"]}}
+    cams = [c for s in staging.keep_cutting(plan, play)["shots"].values() if isinstance(s["camera"], list) for c in s["camera"]]
+    assert cams and all(c["height"] == "top" for c in cams)
+
+
 def test_a_long_line_gets_a_second_picture_and_only_once():
     from flick import staging
     play = tale.compile_play(a_tale(), {"look": "toy3d"})
