@@ -17,6 +17,8 @@ PACE = 2.75      # words a second while somebody is telling: 165 a minute, a per
 BREATH = 0.12    # seconds added between two lines, on top of the pause the teller makes
 REST = 0.4       # and before a new part of the story, or after a line that turns it: time to take it in
 PARTS = ("rule", "life", "me", "change", "look", "truth", "choice", "after")
+CLIMB = ("world", "want", "secret", "try", "low", "turn", "silence", "door")
+SHAPES = ("rule", "climb")
 NUMBER = re.compile(r"\d|\b(?:two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen|eighteen|nineteen|twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety|hundred|thousand|million|dozen)\b", re.I)
 VAGUE = re.compile(r"\b(?:something strange|something was wrong|some kind of|strange things|everything changed|weird stuff|a feeling that|for some reason|mysterious|nothing would ever be|never be the same|secrets?\b.{0,12}\bkept)\b", re.I)
 WINKS = re.compile(r"\b(?:literally|basically|honestly|let me explain|trust me|you guessed it|believe me|spoiler|crazy, right|turns out)\b", re.I)
@@ -26,9 +28,13 @@ def pitch_task(brief: str) -> str:
     return f"""# First, the idea
 The brief: {brief!r}
 
-Do not write the story yet. Think of five places with one impossible rule each. The brief wins: whatever it asks for, all five do. They have nothing in common with each other or with
-the example. Skip the first two that come to mind; everybody had those (no memories being sold, no stolen time, no colours or emotions that are forbidden, no clones,
-no masks). A good one makes you ask "but then how do they..." and you want to know. For each one, under 25 words a field:
+Do not write the story yet. Think of five stories: two of "shape" "rule" (a place with one impossible rule) and three of "shape" "climb" (somebody underrated, or in far over their head,
+who wants one exact thing). The brief wins: whatever it asks for, all five do, and if it clearly wants one shape, all five have it. They have nothing in common with each other or with
+the example, and nothing from any film, game, book or channel that exists. Skip the first two that come to mind; everybody had those (no memories being sold, no stolen time, no colours or emotions that are forbidden, no clones,
+no masks). A good one makes you ask "but then how do they..." and you want to know. For each one, under 25 words a field. In a climb, "rule" is the first line (how this world works, and at once why I am the wrong person for it),
+"cost" is what they lose if they fail, "life" is five steps of the climb with a trick and a price in each, "loophole" is what we know about the hero or the thing and nobody else does, "change" is the moment they can no longer
+hide or wait, "disaster" is the plan falling apart one by one, "truth" is why the one who laughed made it possible, "choice" is the bargain that saves them, "last" is the line that lets something bigger in.
+- "shape": "rule" or "climb".
 - "rule": the first line of the film, said by somebody who lives there. Under 14 words, main clause first, every word a child knows.
 - "cost": what happens if you break it, as a picture: large, physical, dangerous, and it can reach everybody.
 - "life": five practical, absurd things that follow from it, each about a different part of life (school, shops, sleep, love, the law, animals, old people).
@@ -60,23 +66,28 @@ def pitches(found) -> list[dict]:
 
 
 def draft_task(idea, brief: str, words: int) -> str:
+    climb = shape_of(idea) == "climb"
+    parts = CLIMB if climb else PARTS
+    talk = """In this climb a third to a half of the lines are said out loud in the scene, one to nine words each: at least two exchanges of six lines or more where two people want opposite things and the teller
+  keeps quiet. The teller speaks in the scene too ("who": the teller's own id)."""
     return f"""# Now write it
 {json.dumps(idea, ensure_ascii=False)}
 
-Write the whole film in the voice and the shape of the guide: about {words} words, {round(words / 8.6)} to {round(words / 6.8)} lines. Say every line out loud in your head as somebody who is calmly telling
+Write the whole film in the voice and the shape of the guide: about {words} words, {round(words / (7.2 if climb else 8.6))} to {round(words / (5.6 if climb else 6.8))} lines. Say every line out loud in your head as somebody who is calmly telling
 this to a friend. If it stumbles, shorten it. The brief again, which wins over everything: {brief!r}
 
 Return only this JSON:
-{{"title": "2 to 5 words", "logline": "one sentence", "turn": "what we believed, and what is so instead",
+{{"shape": "{'climb' if climb else 'rule'}", "title": "2 to 5 words", "logline": "one sentence", "turn": "what we believed, and what is so instead",
  "post": {{"title": "...", "about": "...", "tags": ["...", "..."]}},
  "characters": {{"<id>": {{"name": "...", "role": "who they are, age, job", "looks": "body, hair, clothes, one colour, one thing nobody else has", "voice": {{"ref": "<a voice>", "pitch": 0}}, "teller": true}}, ...}},
  "places": {{"<id>": "what it looks like, its colours, its huge or odd thing with size and parts, who is there"}},
- "lines": [{{"id": "l01", "part": "{'|'.join(PARTS)}", "text": "...", "emotion": "...", "see": "...", "place": "<place id>", "outside": true, "twist": false, "mood": "...", "sfx": "..."}}]}}
+ "lines": [{{"id": "l01", "part": "{'|'.join(parts)}", "text": "...", "emotion": "...", "see": "...", "place": "<place id>", "outside": true, "twist": false, "mood": "...", "sfx": "..."}}]{', "next": "what walks in at the last line, and what the next film would be about, one sentence"' if climb else ''}}}
 - post: what stands under the film when it is posted. title: the impossible rule as a plain claim, 3 to 7 words, then one emoji; it makes somebody ask how, and gives nothing away. about: two short
   sentences, the second a question people will want to argue about in the comments. tags: 5 to 8 plain words somebody would search for, no names of games, brands or channels.
 - characters: the teller first, then everybody named or seen close (four to eight people). A child is cast from the voices that are children or teenagers. Everybody who speaks has their own voice.
 - "who": "<id>" on a line that somebody else, or the teller, says out loud in the scene. Every other line is told by the teller. A line is one breath: never put told words and spoken
-  words in the same line.
+  words in the same line. {talk if climb else 'Three to six such lines in the film.'}
+- "see": who is there, what they do on this word, and anything the world counts (a price, a health bar, how many are left). In every place one small joke that no line mentions: a sign, a list, a receipt.
 - "twist": true on the four to seven lines that turn the story, never more than 20 seconds (about 75 words) apart. The first comes in the first 15 seconds.
 - "emotion" is how the voice says it, one of: {', '.join(sorted(EMOTIONS))}. The teller is mostly deadpan, neutral, playful or proud in the first half, and is really moved, scared
   or angry in the second. Change it whenever the thought changes.
@@ -86,6 +97,11 @@ Return only this JSON:
 
 
 # ---------------------------------------------------------------- into a screenplay
+
+def shape_of(found) -> str:
+    """A place with a rule, or somebody on their way up. What is not said is a rule: that is what films were before."""
+    return found["shape"] if isinstance(found, dict) and found.get("shape") in SHAPES else "rule"
+
 
 def compile_play(tale: dict, options: dict) -> dict:
     """A tale is a list of lines; a screenplay is shots with beats. One line, one shot."""
@@ -124,7 +140,7 @@ def compile_play(tale: dict, options: dict) -> dict:
             shot["beats"][0]["line"]["after"] = REST
     if shots:
         shots[-1]["beats"].append({"hold": 0.7})
-    return {"title": tale.get("title"), "logline": tale.get("logline"), **({"post": post} if (post := posting(tale.get("post"))) else {}), "turn": tale.get("turn"), "format": NAME, "aspect": options.get("aspect", "9:16"), "look": options.get("look"), "fps": 30, **({"picture": picture} if picture else {}),
+    return {"title": tale.get("title"), "logline": tale.get("logline"), **({"post": post} if (post := posting(tale.get("post"))) else {}), "turn": tale.get("turn"), "shape": shape_of(tale), **({"next": " ".join(tale["next"].split())[:300]} if isinstance(tale.get("next"), str) and tale["next"].strip() else {}), "format": NAME, "aspect": options.get("aspect", "9:16"), "look": options.get("look"), "fps": 30, **({"picture": picture} if picture else {}),
             "places": tale.get("places") if isinstance(tale.get("places"), dict) else {}, "characters": chars, "shots": shots, "sfx": sfx[:24]}
 
 
@@ -140,6 +156,17 @@ def posting(raw) -> dict:
 
 def told(play: dict) -> list[dict]:
     return [b["line"] for s in play["shots"] for b in s["beats"] if "line" in b]
+
+
+def longest(said: list[dict]) -> int:
+    """The most lines in a row that people say to each other without the teller coming in, with at least two of them talking."""
+    best, run = 0, []
+    for x in [*said, {"over": True}]:
+        if x.get("over"):
+            best, run = max(best, len(run) if len(set(run)) > 1 else 0), []
+        else:
+            run.append(x["speaker"])
+    return best
 
 
 # ---------------------------------------------------------------- what can be counted
@@ -165,9 +192,9 @@ def lint(play: dict) -> list[Note]:
         warn("length", f"{words} words for a film of about {aim}; cut the lines that only repeat")
     if aim and words < aim * .8:
         warn("detail", f"{words} words for a film of about {aim}; there is room for {aim - words} more: another absurd consequence, or one more step on the way to the truth")
-    first = said[0]
-    if size[first["id"]] > 15:
-        warn(first["id"], f"the rule takes {size[first['id']]} words; say it in 14 or fewer, main clause first")
+    first, climb = said[0], play.get("shape") == "climb"
+    if size[first["id"]] > (19 if climb else 15):
+        warn(first["id"], f"the first line takes {size[first['id']]} words; say it in {18 if climb else 14} or fewer, main clause first")
     if "?" in texts[first["id"]] or re.match(r"(?:hi|hello|hey|welcome|so|imagine)\b", texts[first["id"]], re.I):
         warn(first["id"], "opens with a question or a greeting; the first words are the rule")
     if words / len(said) > 10.5:
@@ -200,28 +227,33 @@ def lint(play: dict) -> list[Note]:
     teller = next((k for k, c in chars.items() if c.get("narrator")), None)
     name = str(chars.get(teller, {}).get("name") or teller).split()[0].lower()
     at = next((i for i, x in enumerate(said) if name in texts[x["id"]].lower() and re.search(r"\b(?:my name|i'm|i am|call me|calls me)\b", texts[x["id"]], re.I)), None)
-    if at is None or at > len(said) * .5:
+    if not climb and (at is None or at > len(said) * .5):
         warn("teller", f"we never learn who is telling this; about a third of the way in: \"My name is {name.title()}...\", with an age and a job")
     aloud = [x for x in said if not x.get("over")]
     share = sum(size[x["id"]] for x in aloud) / max(1, words)
     if len(aloud) < 2:
         warn("aloud", "nobody in the story says anything out loud; three to six very short lines, where they are the best thing in the scene")
-    elif share > .3:
+    elif climb and share < .18:
+        warn("aloud", f"only {share:.0%} of the words are said by people in the scene; a climb is a third to a half talk. Play the arguments and the bargains instead of telling about them")
+    elif climb and longest(said) < 4:
+        warn("aloud", "nobody has a real exchange; twice in the film, six to ten lines go back and forth without the teller, each an answer to the one before")
+    elif share > (.62 if climb else .3):
         warn("aloud", f"{share:.0%} of the words are dialogue; the teller tells it, the others get one short line each")
     for x in aloud:
-        if size[x["id"]] > 13:
+        if size[x["id"]] > (15 if climb else 13):
             warn(x["id"], f"{size[x['id']]} words of dialogue; eight or fewer, or let the teller tell it")
     if sum(bool(NUMBER.search(t)) for t in texts.values()) < max(3, len(said) // 9):
         warn("exact", "hardly any numbers; how many, how old, how long, how much, and never round")
     named = [c for k, c in chars.items() if k != teller and str(c.get("name") or "").split() and any(re.search(rf"\b{re.escape(str(c['name']).split()[-1])}\b", t, re.I) for t in texts.values())]
-    if len(named) < 2:
+    if len(named) < (1 if climb else 2):
         warn("people", "nobody in this place has a name; give two or three of them a name, a job and one absurd line")
     last, early = texts[said[-1]["id"]], " ".join(texts[x["id"]] for x in said[:max(4, len(said) * 2 // 5)])
-    if not content(last) & content(early):
+    if not play.get("next") and not content(last) & content(early):
         warn(said[-1]["id"], "the last line brings nothing back; end on the first line or an early joke, meaning something else now")
-    joined = sum(bool(re.search(r"\b(?:because|so|but|until|when|if|then|which|after|before|while|except)\b", t, re.I)) for t in texts.values())
-    if joined < len(said) * .3:
-        warn("clarity", f"only {joined} of {len(said)} lines are joined to another by because, so, but, until, when or if; a listener hears a list, not a story")
+    telling = [texts[x["id"]] for x in said if x.get("over")]
+    joined = sum(bool(re.search(r"\b(?:because|so|but|until|when|if|then|which|after|before|while|except|the moment|meanwhile|now)\b", t, re.I)) for t in telling)
+    if joined < len(telling) * .3:
+        warn("clarity", f"only {joined} of {len(telling)} told lines are joined to another by because, so, but, until, when or if; a listener hears a list, not a story")
     if len({x["emotion"] for x in said}) < 7:
         warn("performance", f"only {len({x['emotion'] for x in said})} emotions in {len(said)} lines; the voice should change with every thought, eight or more")
     for a, b, c, d in zip(said, said[1:], said[2:], said[3:]):

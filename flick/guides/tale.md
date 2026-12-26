@@ -3,6 +3,8 @@
 One person who lives there tells us about a place with one impossible rule, calmly, plainly, as if it were ordinary. Every sentence is one picture.
 People watch to the end because each sentence is easy, each one is stranger than the last, and something is going to go wrong.
 
+There are two shapes. This page is about the first, a place with a rule. The second, the climb, is in "Better films"; the sentences, the exact things and the turns below hold for both.
+
 ## The idea
 - **One impossible rule for a whole place**, that a child can repeat after hearing it once. "In my town you are not allowed to finish a song."
 - The rule has a **cost** (what happens if you break it) and it touches everything: school, shops, weddings, sleep, old people, dogs.
@@ -40,7 +42,7 @@ who explains himself. If the ending would work in a film with another rule, it i
 - Say the thing itself. If a stranger would ask "wait, what?" and not get the answer in the next line, rewrite it.
 - It is told calmly, about 165 words a minute, with a breath where a person would take one. Commas and full stops are those breaths: put them where you would stop. Every word has to be one that is understood at once. Long names, abstract words and clauses inside clauses are lost.
 - Vary how lines begin. A long one, then a very short one. A three-word line is the strongest thing you have; use three of them.
-- Other people speak out loud three to six times, in eight words or fewer, only when it is the best line in the scene. The rest is told.
+- In a story of a rule other people speak out loud three to six times, in eight words or fewer, only when it is the best line in the scene. The rest is told.
 - Never: "little did I know", "here's the thing", "but here's the catch", "what if I told you", "that's when I realised", "turns out" more than once, "it wasn't X, it was Y".
 
 ## An example of the voice (never reuse its story, its jokes, its names or its world)

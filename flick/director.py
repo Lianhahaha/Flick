@@ -63,8 +63,17 @@ def guide(name: str, look: str | None = None) -> str:
     return text
 
 
+def better(who: str) -> str:
+    """What films that people finish have in common, for the writer or for the director: each reads their own half."""
+    return "# Better films\n" + re.split(r"(?m)^## For the (?:writer|director)\n", (GUIDES / "better-films.md").read_text(encoding="utf-8"))[1 if who == "writer" else 2]
+
+
+def tale_guide() -> str:
+    return (GUIDES / "tale.md").read_text(encoding="utf-8") + "\n" + better("writer")
+
+
 def staging_guide(play: dict) -> str:
-    return guide("blocking", play.get("look")) + "\n" + (GUIDES / "shots.md").read_text(encoding="utf-8") + ("\n" + (GUIDES / "pictures.md").read_text(encoding="utf-8") if play.get("format") == tale.NAME else "")
+    return guide("blocking", play.get("look")) + "\n" + (GUIDES / "shots.md").read_text(encoding="utf-8") + ("\n" + (GUIDES / "pictures.md").read_text(encoding="utf-8") + "\n" + better("director") if play.get("format") == tale.NAME else "")
 
 
 def slug(title: str) -> str:
@@ -87,7 +96,7 @@ Use aspect {options['aspect']!r}, look {options['look']!r} and format {kind.name
     if kind.name == tale.NAME and not script:
         with agent.session("You tell very short stories about impossible places, and people listen to the end. You are plain, exact and funny without trying. When asked for JSON, reply with the JSON and nothing else.",
                            web=bool(getattr(agent, "connectors", None))) as s:
-            play = tale.write(s, answer, (GUIDES / "tale.md").read_text(encoding="utf-8"), rules, brief, options, log, stage, agent.ask_json if pace.edit else None, screenplay.validate)
+            play = tale.write(s, answer, tale_guide(), rules, brief, options, log, stage, agent.ask_json if pace.edit else None, screenplay.validate)
         errors = [n for n in screenplay.validate(play) if n.level == "error"]
         if errors:
             raise screenplay.ScreenplayError("\n".join(map(str, errors)))

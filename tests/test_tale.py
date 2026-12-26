@@ -162,3 +162,30 @@ def test_the_instruments_of_a_world_are_checked():
     wrong = " ".join(str(n) for n in staging.validate(plan, play) if n.level == "error")
     for word in ("a tint is a colour", "beside the head of an actor", "joyful", "a panel needs 'text'", "are numbers"):
         assert word in wrong, wrong
+
+
+def a_climb(**more):
+    talk = [("Stop right there.", "tom"), ("I am standing still.", "ida"), ("Then stand somewhere else.", "tom"), ("Seven coins.", "ida"), ("Two.", "tom"), ("Five coins and the hat.", "ida")]
+    told = ["In this city, everybody is born with a lamp, but mine has never once gone out.", "It goes dark when you lie, so nobody would hire me.", "I needed 40 coins before the gate shut at six."]
+    line = lambda text, who=None, part="try": {"part": part, "text": text, "emotion": "neutral", "see": "Ida and Tom argue at the iron gate.", "place": "gate", **({"who": who} if who else {})}
+    return {**a_tale(), "shape": "climb", "lines": [*[line(t, part="world") for t in told], *[line(t, w) for t, w in talk], line("And then the gate opened by itself.", part="door")], "next": "Whoever opened the gate", **more}
+
+
+def test_a_climb_is_people_talking_and_may_end_on_an_open_door():
+    play = tale.compile_play(a_climb(), {"look": "toy3d"})
+    assert play["shape"] == "climb" and play["next"] and screenplay.validate(play) == []
+    assert tale.longest(tale.told(play)) == 6
+    notes = " ".join(map(str, tale.lint(play)))
+    assert "aloud" not in notes and "brings nothing back" not in notes and "who is telling this" not in notes
+    quiet = a_climb()
+    quiet["lines"] = [{k: v for k, v in x.items() if k != "who"} for x in quiet["lines"][:-2]] + [{**quiet["lines"][-1], "who": "tom", "text": "No."}, {**quiet["lines"][-1], "who": "ida", "text": "Yes."}]
+    assert "a climb is a third to a half talk" in " ".join(map(str, tale.lint(tale.compile_play(quiet, {}))))
+    assert "climb" not in tale.compile_play(a_tale(), {})["shape"]  # what does not say is a place with a rule, as before
+
+
+def test_the_writer_and_the_director_each_read_their_half():
+    writer, stage = director.better("writer"), director.better("director")
+    assert "Ping-pong" in writer and "instruments" not in writer
+    assert "instruments" in stage and "Ping-pong" not in stage
+    assert director.tale_guide().endswith(writer) and stage in director.staging_guide({"format": "world", "look": "toy3d"}) and stage not in director.staging_guide({"format": "explainer"})
+    assert '"part": "world|want' in tale.draft_task({"shape": "climb"}, "x", 300) and '"part": "rule|life' in tale.draft_task({"rule": "x"}, "x", 300)

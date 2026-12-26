@@ -625,7 +625,7 @@ class Room:
     def do_pitch(self, job: dict) -> str:
         """Five stories to choose from, before anything is written."""
         self.agent.effort = self.agent.effort or ("low" if self.agent.backend != "opencode" else None)
-        ideas = tale.pitches(self.agent.ask_json(f"{(director.GUIDES / 'tale.md').read_text(encoding='utf-8')}\n\n{tale.pitch_task(job['text'])}"))
+        ideas = tale.pitches(self.agent.ask_json(f"{director.tale_guide()}\n\n{tale.pitch_task(job['text'])}"))
         if not ideas:
             raise AgentError("the model did not send any stories; try again")
         self.pitched = {"brief": job["text"], "ideas": ideas, "at": time.time()}
