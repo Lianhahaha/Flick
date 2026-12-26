@@ -4,7 +4,7 @@ import json
 import numpy as np
 import pytest
 
-from flick import assets, director, staging
+from flick import assets, director, score, staging
 
 PLAY = {"title": "x", "logline": "x", "aspect": "9:16", "characters": {"mia": {"name": "Mia"}}, "shots": [{"id": "s1", "place": "a graveyard at night", "action": "Mia opens a treasure chest", "beats": [{"hold": 2.0}]}]}
 
@@ -130,3 +130,10 @@ def test_a_step_ends_where_it_began():
         for clip in ("walk", "run"):
             a, _, world = bones_of(name, clip)
             assert np.abs(world[0, :, :3, 3] - world[-1, :, :3, 3]).max() < .02 * a["size"][1], (name, clip)
+
+
+@pytest.mark.parametrize("name", ["gallop", "stomp", "howl", "moo"])
+def test_the_animals_sound_right_whatever_the_dice_say(name):
+    for seed in range(12):
+        x = score.fx(name, np.random.default_rng(seed))
+        assert np.isfinite(x).all() and .9 < np.abs(x).max() <= 1 and len(x) > score.SR

@@ -315,7 +315,7 @@ def fx(name: str, rng) -> np.ndarray:
         x = np.zeros_like(t)
         for n in range(5):
             for at, loud, low in ((0, .7, 150), (.085, .85, 128), (.13, .6, 170), (.215, 1, 112)):
-                i = int((n * .45 + at + rng.uniform(-.006, .006)) * SR)
+                i = int((n * .45 + at + rng.uniform(0, .012)) * SR)
                 r = t[: len(t) - i]
                 x[i:] += loud * rng.uniform(.85, 1) * (np.sin(2 * np.pi * (low * r + 1.6 * (1 - np.exp(-r * 60)))) * np.exp(-r * 42) + .55 * band(noise(r), 300, 2600) * np.exp(-r * 75))
     elif name == "stomp":

@@ -12,6 +12,7 @@ import re
 # What is said or seen, and what it sounds like. The first match wins, so the exact ones come first.
 HEARD = [(re.compile(rf"\b(?:{words})\b", re.I), sound, gain) for words, sound, gain in (
     (r"sneez\w+", "sneeze", -3), (r"snor\w+|fell asleep|(?:sleeps|slept) through", "snore", -3), (r"bark(?:s|ed|ing)?|dogs?", "bark", -9),
+    (r"gallop\w*|hoof\w*|hooves|stamped\w+|(?:horse|deer|cattle|cows?|herd)s? (?:r[au]n\w*|bolt\w*|charg\w+)", "gallop", -5), (r"howl\w*|wolf|wolves", "howl", -8), (r"moos?|mooing|cows?|cattle", "moo", -9), (r"stomp\w*|dinosaurs?|t-?rex", "stomp", -4),
     (r"thunder\w*|lightning", "thunder", -4), (r"explo\w+|crash\w*|collaps\w+|smash\w*", "impact", -3), (r"shatter\w*|broken glass", "glass", -5),
     (r"earthquake|rumbl\w+|shak(?:es|ing)|shook|trembl\w+", "rumble", -5), (r"bells?|rang|rings? out", "bell", -9), (r"foghorn|ship'?s? horn|ferry", "horn", -10),
     (r"splash\w*|div(?:es|ed)|falls? in(?:to)? the (?:water|sea|river)", "splash", -5), (r"the (?:sea|ocean|tide|water) (?:\w+ )?(?:follow\w*|dropp\w+|stood|r[io]s\w+|sat|settl\w+|came)|waves?|flood\w*", "wave", 0),
