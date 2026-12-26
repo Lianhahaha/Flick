@@ -26,7 +26,7 @@ WINKS = re.compile(r"\b(?:literally|basically|let me explain|trust me|you guesse
 
 CUT = "//"       # in a line: the picture changes here, and the voice goes straight on
 # What people say on the way to what they mean. A few of these are a person; none is a summary, and one in every line is an act.
-HUMAN = re.compile(r"\b(?:I mean|anyway|well|okay|actually|honestly|to be fair|apparently|obviously|sort of|kind of|you know|I suppose|I guess|I think|I thought|I swear|I don't know|no idea|just|even|look|listen|right\?|not that|mind you|of course|weirdly|probably|or something|the thing is|don't ask|ask anyone|no, wait|wait, no|and I'm like)\b", re.I)
+HUMAN = re.compile(r"\b(?:I mean|anyway|well|okay|actually|honestly|to be fair|apparently|obviously|sort of|kind of|you know|I suppose|I guess|I think|I thought|I swear|I don't know|no idea|just|even|look|listen|right\?|not that|mind you|of course|weirdly|probably|or something|the thing is|don't ask|ask anyone|no, wait|wait, no|and I'm like|I'm not (?:kidding|joking|exaggerating|proud|complaining)|which (?:I|is|was|you|she|he|they)|no, \w+|I'd like (?:that|it)|never mind|as it happens|for some reason|ask me|the bit)\b", re.I)
 CONTRACTED = re.compile(r"\b\w+['’](?:s|t|re|ve|ll|d|m)\b", re.I)
 
 
@@ -286,7 +286,7 @@ def lint(play: dict) -> list[Note]:
     words = sum(size.values())
     aim = play.get("aim")
     if aim and words > aim * 1.15:
-        warn("length", f"{words} words for a film of about {aim}; cut the lines that only repeat")
+        warn("length", f"{words} words for a film of about {aim}; take out a whole moment or a whole exchange, and never the words that make it sound like somebody")
     if aim and words < aim * .8:
         warn("detail", f"{words} words for a film of about {aim}; there is room for {aim - words} more. No new events: take the moment that matters and stay in it, what was said, what it looked like, what you thought")
     first, climb = said[0], play.get("shape") == "climb"
@@ -409,7 +409,7 @@ def lint_voice(play: dict, said: list[dict], texts: dict, size: dict) -> list[No
     if len(CONTRACTED.findall(everything)) < sum(size.values()) / 28:
         out.append(Note("warn", "voice", "it is written, not said: people say didn't, I'd, it's, he'd, that's"))
     human = [x["id"] for x in telling if HUMAN.search(texts[x["id"]])]
-    if len(human) < words / 70:
+    if len(human) < words / 80:
         out.append(Note("warn", "voice", "nothing in it is only this person's: let them correct themselves, get sidetracked for five words, admit something, play something down (\"which, to be fair\", \"I mean\", \"no, wait\")"))
     sounds = sum(x["text"].count("[") for x in said)
     if sounds > max(3, sum(size.values()) // 55):
@@ -547,6 +547,10 @@ def write(s, answer, guide_text: str, rules: str, brief: str, options: dict, log
         heard = str(s.send(tell_task(idea, brief, aim)) or "")
         log(f"  told once, freely: {len(heard.partition('---')[2].split()) or len(heard.split())} words")
         play = built(answer(s, draft_task(idea, brief, aim, told=len(heard.split()) > aim / 3)))
+        if play and not broken(play) and (long := sum(len(spoken(x["text"]).split()) for x in told(play))) > aim * 1.25:
+            log(f"  {long} words for {aim}; the writer takes something out")
+            shorter = built(answer(s, f"That is {long} words, and there is time for {aim}. Take out {long - aim} words: a whole moment, a whole exchange, or what we would not miss. Do not squeeze the sentences that stay; how they are said is the film. Return the complete JSON again."))
+            play = play if broken(shorter) else shorter
         for _ in range(2):
             wrong = broken(play)
             if not wrong:
@@ -568,7 +572,8 @@ def write(s, answer, guide_text: str, rules: str, brief: str, options: dict, log
         if not faults and not (heard.get("lost") or heard.get("flat") or heard.get("left")):
             return play
         new = built(answer(s, mend_task(play, heard, faults)))
-        if broken(new) or len(lint(new)) > len(faults) + 2:
+        words = lambda p: sum(len(spoken(x["text"]).split()) for x in told(p))
+        if broken(new) or len(lint(new)) > len(faults) + 2 or words(new) > max(aim * 1.2, words(play)):
             log("  the second draft is no better; keeping the first")
             return play
         log(f"  second draft: {len(faults)} things counted before, {len(lint(new))} now")

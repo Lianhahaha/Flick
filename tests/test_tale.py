@@ -336,3 +336,24 @@ def test_the_figure_is_who_the_script_says():
     play["characters"]["ida"]["is"] = "girl"
     plan = staging.dress({"cast": {"ida": {"kind": "person", "age": "adult", "moustache": True}, "idaTiny": {"kind": "person", "age": "child"}, "tom": {"kind": "person"}, "horse": {"kind": "animal"}}}, play)
     assert plan["cast"]["ida"] == {"kind": "person", "age": "teen", "is": "girl"} and plan["cast"]["idaTiny"]["is"] == "girl" and "is" not in plan["cast"]["tom"] and "is" not in plan["cast"]["horse"]
+
+
+def test_a_script_that_runs_long_loses_a_moment_and_is_told_first():
+    short, long = a_talker(), a_talker()
+    for raw in (short, long):
+        raw["characters"]["ida"]["is"], raw["characters"]["tom"]["is"] = "girl", "boy"
+    long["lines"] = [*long["lines"][:3], *[{**long["lines"][0], "text": "And then I walked all the way back up there, because I'd left the bucket, // which is typical."}] * 12, *long["lines"][3:]]
+    asked = []
+
+    class Writer:
+        def send(self, prompt):
+            asked.append(prompt)
+            return "one\n---\n" + "so I went up there " * 40
+
+    def answer(s, prompt):
+        asked.append(prompt)
+        return long if len(asked) < 4 else short
+    said = []
+    play = tale.write(Writer(), answer, "GUIDE", "RULES", "a lighthouse", {"seconds": 40, "idea": {"rule": "x"}}, said.append, lambda name, go: go(), None, screenplay.validate)
+    assert "# Now tell it" in asked[1] and "That is the film" in asked[2] and "Take out" in asked[3]
+    assert len(tale.thoughts(play)) == len(short["lines"]) and any("takes something out" in x for x in said)
