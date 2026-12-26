@@ -34,6 +34,8 @@ def test_takes_with_wrong_words_score_worse():
     assert word_errors("She always knew.", "she always knew") == 0
     assert word_errors("She always knew.", "she knew") == pytest.approx(1 / 3)
     assert word_errors("Day nine hundred and one.", "Day 901") == 0
+    assert word_errors("Sixty percent.", "60 %") == word_errors("Sixty percent.", "60%") == 0
+    assert word_errors("It cost five hundred dollars.", "It cost $500.") == 0
     assert align("She knew.", [{"w": "She", "start": 0, "end": .2}], 1.0) == []
 
 

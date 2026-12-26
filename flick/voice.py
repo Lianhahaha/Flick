@@ -385,6 +385,9 @@ def ordinal(n: int) -> str:
 
 
 def normal(text: str) -> list[str]:
+    """Words as they are said. The ear writes "60 %" and "$5" for what a script calls sixty percent and five dollars."""
+    text = re.sub(r"\$\s?([\d,.]*\d)", r"\1 dollars", text)
+    text = re.sub(r"\bper cent\b", "percent", text.replace("%", " percent ").replace("&", " and "), flags=re.I)
     text = re.sub(r"\b(\d{1,2})(?:st|nd|rd|th)\b", lambda m: ordinal(int(m[1])), text)
     text = re.sub(r"\d{1,6}", lambda m: f" {number_words(int(m[0]))} ", re.sub(r"(?<=\d),(?=\d{3})", "", text))
     text = re.sub(r"\b(hundred|thousand) and\b", r"\1", text, flags=re.I)
