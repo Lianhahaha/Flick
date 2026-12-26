@@ -1,9 +1,9 @@
 # Telling a world story
 
-One person who lives there tells us about a place with one impossible rule, calmly, plainly, as if it were ordinary. Every sentence is one picture.
+One person who lives there, and has opinions about it, tells us about a place with one impossible rule as if it were ordinary. Every sentence is one picture.
 People watch to the end because each sentence is easy, each one is stranger than the last, and something is going to go wrong.
 
-There are two shapes. This page is about the first, a place with a rule. The second, the climb, is in "Better films"; the sentences, the exact things and the turns below hold for both.
+There are two shapes. This page is about the first, a place with a rule. The second, the climb, is in "Better films", with an example in "Not bland"; the sentences, the exact things and the turns below hold for both.
 
 ## The idea
 - **One impossible rule for a whole place**, that a child can repeat after hearing it once. "In my town you are not allowed to finish a song."
@@ -34,7 +34,7 @@ who explains himself. If the ending would work in a film with another rule, it i
 ## The sentences
 - Short and plain: 4 to 12 words, one fact in each, the kind an eleven-year-old says out loud. Main clause first. Simple past or present. No poetry, no moral.
 - **Set-up, set-up, flat joke.** After two or three serious facts, one short line that takes the absurdity completely seriously. "Weddings are very tense."
-  The teller never knows they are being funny. The joke is in the fact, not in the wording; no puns, no "literally", no winks.
+  The teller means every word: they are proud, sore or worried, not joking. The joke is in the fact and in what they make of it, not in the wording; no puns, no "literally", no winks.
 - **Exact things**: 47 refrigerators, eleven years, a left shoe, the blue bucket. Never "many", "strange", "some kind of", "everything changed".
 - Names for people: ordinary ones, from anywhere, all different. Jobs for people: ferry clerk, wig maker, the man who paints the lines.
 - **Join the steps.** Every line follows from the one before: because, so, but, until, which is why. A listener hears it once and cannot go back. Say who "he" is,

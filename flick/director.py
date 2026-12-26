@@ -79,7 +79,7 @@ def part_before(film: Path) -> Path | None:
 
 
 def tale_guide() -> str:
-    return (GUIDES / "tale.md").read_text(encoding="utf-8") + "\n" + better("writer")
+    return "\n".join((guide("tale"), better("writer"), guide("lively")))
 
 
 def staging_guide(play: dict) -> str:
@@ -104,9 +104,19 @@ Use aspect {options['aspect']!r}, look {options['look']!r} and format {kind.name
     if script:
         log(f"  your script, word for word: {len(script.lines)} lines, {script.words} words")
     if kind.name == tale.NAME and not script:
-        with agent.session("You tell very short stories about impossible places, and people listen to the end. You are plain, exact and funny without trying. When asked for JSON, reply with the JSON and nothing else.",
+        def ask(prompt):
+            """Another pair of eyes. Without them the script is still a script."""
+            try:
+                return agent.ask_json(prompt)
+            except (ValueError, AgentError):
+                if agent.stopped:
+                    raise
+                return {}
+
+        with agent.session("You tell very short stories about impossible places, and people listen to the end. You use plain words, and the people who say them are never plain: they want things, they have opinions, and they are funny because they mean it. When asked for JSON, reply with the JSON and nothing else.",
                            web=bool(getattr(agent, "connectors", None))) as s:
-            play = tale.write(s, answer, tale_guide(), rules, brief, options, log, stage, agent.ask_json if pace.edit else None, screenplay.validate)
+            play = tale.write(s, answer, tale_guide(), rules, brief, options, log, stage, ask if pace.edit else None, screenplay.validate,
+                              lambda play: ask(tale.liven_task(play, guide("lively"))))
         errors = [n for n in screenplay.validate(play) if n.level == "error"]
         if errors:
             raise screenplay.ScreenplayError("\n".join(map(str, errors)))

@@ -39,7 +39,8 @@ hide or wait, "disaster" is the plan falling apart one by one, "truth" is why th
 - "cost": what happens if you break it, as a picture: large, physical, dangerous, and it can reach everybody.
 - "life": five practical, absurd things that follow from it, each about a different part of life (school, shops, sleep, love, the law, animals, old people).
 - "thing": the huge or odd thing we see in the middle of it, how big it is and what it does.
-- "teller": name, age, small job, how they talk, and the one person or thing they stand to lose.
+- "teller": name, age, small job, what they are proud of, what they are sore about, what they are wrong about, and the one person or thing they stand to lose.
+- "engine": the trouble that goes on making jokes by itself until it is solved, and the two people in it who cannot get away from each other.
 - "loophole": something about the rule that everybody knows, said early as a joke, that nobody has ever thought of using. It is a weakness of the teller.
 - "change": what happens last night that has never happened before: the rule takes, or is about to take, the one they stand to lose.
 - "disaster": the moment it goes wrong for the whole place, because of what the teller did, as a picture with a hundred people in it.
@@ -48,7 +49,7 @@ hide or wait, "disaster" is the plan falling apart one by one, "truth" is why th
 - "last": the last line, an early joke or the first line turned round.
 - "under": the true thing about real people it is about, in five words. It is never said in the film.
 - "retell": how a twelve-year-old tells it to a friend, under 20 words.
-Then choose with a cold eye: the one with the clearest rule, the most to lose, the biggest pictures and a truth that hurts a little. If a bored teenager would not say "wait, WHAT?" at the rule, it is not that one. Return JSON: {{"ideas": [...], "best": <0 to 4>, "why": "..."}}"""
+Then choose with a cold eye: the one with the clearest rule, the most to lose, the biggest pictures, an engine that could run for an hour and a truth that hurts a little. If a bored teenager would not say "wait, WHAT?" at the rule, it is not that one. Return JSON: {{"ideas": [...], "best": <0 to 4>, "why": "..."}}"""
 
 
 def choose(found) -> dict | None:
@@ -79,8 +80,10 @@ this to a friend. If it stumbles, shorten it. The brief again, which wins over e
 Return only this JSON:
 {{"shape": "{'climb' if climb else 'rule'}", "title": "2 to 5 words", "logline": "one sentence", "turn": "what we believed, and what is so instead",
  "post": {{"title": "...", "about": "...", "tags": ["...", "..."]}},
- "characters": {{"<id>": {{"name": "...", "role": "who they are, age, job", "looks": "body, hair, clothes, one colour, one thing nobody else has", "voice": {{"ref": "<a voice>", "pitch": 0}}, "teller": true}}, ...}},
+ "characters": {{"<id>": {{"name": "...", "role": "who they are, age, job", "looks": "body, hair, clothes, one colour, one thing nobody else has", "wants": "what they are after, in every scene they are in", "talks": "how their lines sound, and the one thing only they would say", "voice": {{"ref": "<a voice>", "pitch": 0}}, "teller": true}}, ...}},
  "places": {{"<id>": "what it looks like, its colours, its huge or odd thing with size and parts, who is there"}},
+ "returns": "the small thing that comes back three times: where it is a passing joke, where it is in the way, where it matters",
+ "still": "the one place where it stops being funny, and the thing we see there",
  "lines": [{{"id": "l01", "part": "{'|'.join(parts)}", "text": "...", "emotion": "...", "see": "...", "place": "<place id>", "outside": true, "twist": false, "mood": "...", "sfx": "..."}}]{', "next": "what walks in at the last line, and what the next film would be about, one sentence"' if climb else ''}}}
 - post: what stands under the film when it is posted. title: the impossible rule as a plain claim, 3 to 7 words, then one emoji; it makes somebody ask how, and gives nothing away. about: two short
   sentences, the second a question people will want to argue about in the comments. tags: 5 to 8 plain words somebody would search for, no names of games, brands or channels.
@@ -89,8 +92,8 @@ Return only this JSON:
   words in the same line. {talk if climb else 'Three to six such lines in the film.'}
 - "see": who is there, what they do on this word, and anything the world counts (a price, a health bar, how many are left). In every place one small joke that no line mentions: a sign, a list, a receipt.
 - "twist": true on the four to seven lines that turn the story, never more than 20 seconds (about 75 words) apart. The first comes in the first 15 seconds.
-- "emotion" is how the voice says it, one of: {', '.join(sorted(EMOTIONS))}. The teller is mostly deadpan, neutral, playful or proud in the first half, and is really moved, scared
-  or angry in the second. Change it whenever the thought changes.
+- "emotion" is how the voice says it, one of: {', '.join(sorted(EMOTIONS))}. The teller is somebody with a stake in this: proud, sore, playful, worried, deadpan, and seldom
+  neutral in the first half; really moved, scared or angry in the second. Change it whenever the thought changes.
 - "mood" is the music, one of: {', '.join(sorted(MOODS))}. Give it only on the line where it changes, four to six times in the film. The first half is mischief or wonder.
 - "sfx": where we see something make a noise: a word from the list of effects, on a third of the lines or so. Common ones (doors, steps, bells, water) are added by themselves where the
   words say them, so choose the ones that make it funny or frightening. "hold": seconds of silence after a line, at most twice, 0.4 to 1.0, where the film needs to stop."""
@@ -100,7 +103,7 @@ Return only this JSON:
 
 def recap(play: dict) -> str:
     """What happened last time, for a writer who was not there: who they are, where it is, how it ended and what is still open."""
-    people = {k: {x: c[x] for x in ("name", "role", "voice", "narrator") if c.get(x)} for k, c in play["characters"].items()}
+    people = {k: {x: c[x] for x in ("name", "role", "wants", "talks", "voice", "narrator") if c.get(x)} for k, c in play["characters"].items()}
     lines = told(play)
     text = lambda some: "\n".join(f"{'' if x.get('over') else str(play['characters'][x['speaker']].get('name') or x['speaker']) + ': '}{x['text']}" for x in some)
     return f"""# This is the next part of a story people already follow
@@ -344,8 +347,71 @@ find a stranger, more exact fact. If the end was guessed, plant less or turn it 
 Return the whole film again as the same JSON, with every line, changed or not."""
 
 
-def write(s, answer, guide_text: str, rules: str, brief: str, options: dict, log, stage, reader=None, check=None) -> dict:
-    """Idea, draft, a cold read, and one mending. The better of the two is kept."""
+# ---------------------------------------------------------------- the dull lines
+
+def liven_task(play: dict, guide_text: str) -> str:
+    """Somebody else's eyes on every line: which of them could anybody have said, and what would this person say instead?"""
+    who = "\n".join(f"- {c.get('name') or k}{' (tells it)' if c.get('narrator') else ''}: {c.get('role')}. Wants: {c.get('wants') or '?'}. Talks: {c.get('talks') or '?'}" for k, c in play["characters"].items())
+    n = len(told(play))
+    return f"""{guide_text}
+
+# Your job
+You are brought in the night before filming, when a script is clear and in order and still a little dull. You did not write it. The people:
+{who}
+
+The script (a line without a name is told by the teller):
+{aloud(play)}
+
+Go through it line by line. A line is dull when it only reports, when somebody else in the film could have said it, when it says a feeling out loud, when it explains a joke, when its best word is in the middle,
+or when the answer in a talk is the one we expected. Take the {max(6, n // 4)} to {max(9, n * 2 // 5)} dullest. For each, write three tries that are not alike: one with what the teller makes of the fact (proud, sore, wrong,
+lying a little), one with a stranger and more exact thing, one that comes from the side. Then choose, or keep the old one if it was better after all. Leave the rest alone.
+- The story stays: the same facts in the same order, everything a later line needs is still said, and nobody new. A stranger still follows it on one hearing, so a line that explains the rule, the want or
+  the plan stays as clear as it was. No line gets more than four words longer. Lines that follow each other still follow each other.
+- Look at the talks as a whole: if two people simply agree or inform each other, turn the lines so that both want something and neither gets it yet.
+- If nothing small comes back three times, make something that is already there come back. If there is no place where it stops being funny, make one, out of a thing that is already there.
+Return JSON: {{"lines": {{"<line id>": {{"dull": "why, in a few words", "tries": ["...", "...", "..."], "text": "the one you chose", "emotion": "one of: {', '.join(sorted(EMOTIONS))}", "see": "only if the picture has to change"}}}}}}"""
+
+
+def taste_task(play: dict, pairs: dict) -> str:
+    """Old and new next to each other, in no order that gives away which is which."""
+    rows = "\n".join(f"{k}\n  A: {a}\n  B: {b}" for k, (a, b) in pairs.items())
+    return f"""A short film. This is what is said in it, in order, and for some lines there are two versions:
+
+{aloud(play)}
+
+{rows}
+
+You are choosing for people who scroll past most things. For each of these lines: which version would make you look up, smile, or feel something, and still be understood on one hearing after the line before it?
+Longer is not better, and clever is not better than true. Return JSON: {{"<line id>": "A" or "B", ...}}, every line id above."""
+
+
+def liven(play: dict, notes, reader=None) -> tuple[dict, int, int]:
+    """The play with its dull lines said better: (play, how many were taken, how many were offered). What is spoken by whom never changes."""
+    offered = notes.get("lines") if isinstance(notes, dict) and isinstance(notes.get("lines"), dict) else {}
+    old = {x["id"]: x for x in told(play)}
+    new = {k: v for k, v in offered.items() if k in old and isinstance(v, dict) and isinstance(v.get("text"), str) and v["text"].strip() and v["text"].strip() != old[k]["text"]
+           and len(v["text"].split()) <= len(old[k]["text"].split()) + 6}
+    if new and reader:
+        letter = {k: "BA"[i % 2] for i, k in enumerate(new)}  # the new one is A as often as it is B
+        pairs = {k: (v["text"].strip(), old[k]["text"])[::1 if letter[k] == "A" else -1] for k, v in new.items()}
+        said = reader(taste_task(play, pairs))
+        new = {k: v for k, v in new.items() if isinstance(said, dict) and str(said.get(k)).strip().upper()[:1] == letter[k]}
+    out = {**play, "shots": [dict(s) for s in play["shots"]]}
+    for s in out["shots"]:
+        beats = []
+        for b in s["beats"]:
+            v = new.get(b["line"]["id"]) if "line" in b else None
+            if v:
+                b = {**b, "line": {**b["line"], "text": v["text"].strip().strip("|").strip(), **({"emotion": v["emotion"]} if v.get("emotion") in EMOTIONS else {})}}
+                if isinstance(v.get("see"), str) and len(v["see"].split()) > 4:
+                    s["action"] = v["see"].strip()
+            beats.append(b)
+        s["beats"] = beats
+    return out, len(new), len(offered)
+
+
+def write(s, answer, guide_text: str, rules: str, brief: str, options: dict, log, stage, reader=None, check=None, doctor=None) -> dict:
+    """Idea, draft, a cold read and one mending, of which the better is kept. Then the doctor, who has not seen it before, goes for the dull lines."""
     aim = round(options["seconds"] * study.told_like(options, PACE)[0] * .97)
 
     def built(raw):
@@ -390,4 +456,19 @@ def write(s, answer, guide_text: str, rules: str, brief: str, options: dict, log
             return play
         log(f"  second draft: {len(faults)} things counted before, {len(lint(new))} now")
         return new
-    return stage("edit", table) if reader else table()
+
+    def edited():
+        play = table()
+        if not doctor:
+            return play
+        try:
+            new, taken, offered = liven(play, doctor(play), reader)
+        except (ValueError, KeyError, TypeError) as e:  # a clear script is not lost because somebody mumbled
+            log(f"  nobody looked for dull lines this time ({str(e)[:80]})")
+            return play
+        if broken(new) or len(lint(new)) > len(lint(play)) + 2:
+            log("  the livelier lines broke something; keeping the script as it was")
+            return play
+        log(f"  {taken} of {offered} dull lines said better" + (", each chosen without knowing which was new" if reader else ""))
+        return new
+    return stage("edit", edited) if reader else edited()
