@@ -14,7 +14,7 @@ All notable changes to Flick are documented here. The format follows
 - A second kind of world story, the climb: somebody underrated or in over their head, a third to a half of it people talking, and an ending that opens a door
 - `flick/guides/better-films.md`: what story shorts that people finish have in common, half for the writer and half for the director
 - Worlds with instruments: panels, health meters, counters, sounds one can read and emotes beside a head, magic circles, columns of light, and rooms that take the colour of the feeling
-- The first voices designed as people, not made from another machine's voice: a girl of twelve, a boy of sixteen, a tired, kind dad and a pompous old gentleman, each with a calm, bright, scared, sad and angry side. They copy nobody
+- The first voices designed as people, not made from another machine's voice: a girl of twelve, a boy of sixteen, a tired, kind dad, a pompous old gentleman and a grounded woman in her forties, each with a calm, bright, scared, sad and angry side. They copy nobody
 - World stories are told calmly: about 165 words a minute instead of 234, with pauses kept and a rest after a turn. Study a video and `--use` it if you want a racing teller
 - Every long line gets its second picture; before, only the first line of a film did
 - Voices tell a whole passage in one go instead of one sentence at a time, so sentences run into each other the way people talk
