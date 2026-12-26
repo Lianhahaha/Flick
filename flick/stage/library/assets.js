@@ -2,6 +2,7 @@
 // Everything a film uses is fetched before its sets are built, so building stays as plain as it is for any other prop.
 import { THREE, paint, random, TAU } from '../kit.js';
 import { movable } from './model.js';
+import { creature, unpack } from './creatures.js';
 
 const HOME = '/stage/assets/', packs = {}, made = {}; let list = null;
 const LINEAR = Uint16Array.from({ length: 256 }, (_, i) => { const c = i / 255; return Math.round(65535 * (c <= .04045 ? c / 12.92 : ((c + .055) / 1.055) ** 2.4)); });
@@ -61,10 +62,15 @@ function places(o, round) {
 
 /** asset(group, { kind, color?, height?, count?, area?, repeat? }) in real metres, with its named parts ready to move. */
 export function asset(g, o) {
-  const name = o.kind, a = list[name], scale = a.tall / a.size[1], coatOf = coat(), many = o.count > 1 || o.repeat; let all = geometries(name); if (o.color) all = recoloured(all, o.color);
+  const name = o.kind, a = list[name], scale = a.tall / a.size[1], coatOf = coat(), many = o.count > 1 || o.repeat, screen = rgb => { const out = new Uint16Array(rgb.length); for (let i = 0; i < rgb.length; i++) out[i] = i % 4 === 3 ? 65535 - rgb[i] * 257 : LINEAR[rgb[i]]; return new THREE.BufferAttribute(out, 4, true); };
+  if (a.moves) {
+    const kind = unpack(name, a, packs[a.pack]), [{ rgb }] = o.color ? recoloured([kind], o.color) : [kind], geo = kind.geo.clone(), spots = many ? places(o, Math.max(a.size[0], a.size[2]) * scale * .4).map(s => ({ ...s, size: (.9 + s.size * .1) * (o.height ? o.height / a.tall : 1) })) : null;
+    geo.setAttribute('color', screen(rgb)); g.many = !!many; return creature(g, { ...kind, geo }, a, coatOf, o, spots);
+  }
+  let all = geometries(name); if (o.color) all = recoloured(all, o.color);
   const named = {}, spots = many ? places(o, Math.min(2.2, Math.max(a.size[0], a.size[2]) * scale * .36)) : null, M = new THREE.Matrix4(), up = new THREE.Vector3(0, 1, 0);
   for (const { part, geo, rgb, pivot } of all) {
-    const own = geo.clone(), linear = new Uint16Array(rgb.length); for (let i = 0; i < rgb.length; i++) linear[i] = i % 4 === 3 ? 65535 - rgb[i] * 257 : LINEAR[rgb[i]]; own.setAttribute('color', new THREE.BufferAttribute(linear, 4, true));
+    const own = geo.clone(); own.setAttribute('color', screen(rgb));
     if (many) {
       const q = new THREE.InstancedMesh(own.translate(...pivot), coatOf, spots.length); q.castShadow = q.receiveShadow = true; q.frustumCulled = false;
       spots.forEach((s, i) => q.setMatrixAt(i, M.compose(new THREE.Vector3(s.x, s.y, s.z), new THREE.Quaternion().setFromAxisAngle(up, s.turn), new THREE.Vector3().setScalar(s.size * scale * (o.height ? o.height / a.tall : 1)))));

@@ -23,6 +23,9 @@ def items(x) -> list:
     return [] if x is None else x if isinstance(x, list) else [x]
 
 
+THING_DOES = ("shake", "spin", "pop", "float", "bounce", "fall", "drop", "launch", "glow")
+
+
 def validate(plan: dict, play: dict) -> list[Note]:
     try:
         return check(plan, play)
@@ -133,6 +136,27 @@ def check(plan: dict, play: dict) -> list[Note]:
                 check_model(where, p.get("parts"))
             if len(items(p.get("at"))) not in (2, 3):
                 err(f"sets.{name}.{p.get('id')}", "'at' is [x, z] or [x, y, z]")
+    def check_life(where, kind, c, target):
+        """An animal goes, looks and acts by itself; a thing only does what is done to it."""
+        can, go = assets.moves(kind), [w for w in ("walk", "run", "swim", "fly") if w in c]
+        for d in items(c.get("do")):
+            if d not in THING_DOES and d not in can:
+                err(where, f"a {kind} cannot '{d}'; it can: {', '.join([*can, *THING_DOES])}")
+        if go and not can:
+            err(where, f"a {kind} cannot {go[0]} by itself; use 'move' for a thing" + ("" if assets.exists(kind) else ", or a living model of the shelf"))
+        for w in go:
+            path = c[w] if isinstance(c[w], list) and c[w] and isinstance(c[w][0], list) else [c[w]]
+            if not all(isinstance(p, list) and len(p) in (2, 3) and all(isinstance(x, (int, float)) for x in p) for p in path):
+                err(where, f"'{w}' is where it goes, [x, z], or a path of such points")
+            if w in ("swim", "fly") and w not in can and can:
+                err(where, f"a {kind} cannot {w}; it can: {', '.join(assets.ways(kind))}")
+        if can:
+            target(where, c.get("look") if c.get("look") != "ahead" else None)
+            target(where, c.get("face"))
+            for key in ("until", "over"):
+                if isinstance(c.get(key), str):
+                    check_time(where, c[key])
+
     current = next(iter(plan["sets"]))
     for sid in ids:
         shot = plan["shots"].get(sid)
@@ -198,6 +222,7 @@ def check(plan: dict, play: dict) -> list[Note]:
                     word(where, "doing", c.get("doing"))
                     word(where, "moods", c.get("mood"))
                     target(where, c.get("face"))
+                check_life(where, what.get("kind"), c, target)
                 if c.get("parts") is not None and not isinstance(c["parts"], dict):
                     err(where, "'parts' in a cue is an object, {\"<part name>\": {\"turn\": [x, y, z], \"move\": [x, y, z]}}")
                     continue

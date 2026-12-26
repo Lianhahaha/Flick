@@ -17,11 +17,15 @@ import io
 import json
 import re
 import struct
+import sys
 from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
 
 import numpy as np
 from PIL import Image
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from pack_creatures import pack_creature  # noqa: E402
 
 KIND = {5120: np.int8, 5121: np.uint8, 5122: np.int16, 5123: np.uint16, 5125: np.uint32, 5126: np.float32}
 WIDE = {"SCALAR": 1, "VEC2": 2, "VEC3": 3, "VEC4": 4, "MAT4": 16}
@@ -252,7 +256,7 @@ def shelve(p: dict) -> tuple[list, list]:
         if re.search(p.get("skip") or r"$^", name) or not re.search(p.get("only") or "", spoken(f.stem)):
             continue
         try:
-            made = pack(f, p.get("light", 1))
+            made = p.get("alive") and pack_creature(f, p.get("light", 1), sys.modules[__name__]) or pack(f, p.get("light", 1))
         except (ValueError, KeyError, IndexError, OSError) as e:
             left.append(f"{name}: {type(e).__name__} {e}")
             continue
@@ -290,7 +294,8 @@ def main() -> None:
             for part in parts:  # "car_taxi_wheel_front_left" of a taxi is its "wheel_front_left"
                 part["name"] = "body" if len(parts) == 1 else own_name(part["name"], name)
             index["assets"][key] = {"pack": p["name"], "at": at, "unit": about["unit"], "tall": round(about["size"][1] * scale, 3), "size": about["size"],
-                                    "parts": [[q["name"], q["points"], q["corners"], *([q["pivot"]] if len(parts) > 1 else [])] for q in parts]}
+                                    "parts": [[q["name"], q["points"], q["corners"], *([q["pivot"]] if len(parts) > 1 else [])] for q in parts],
+                                    **({"moves": about["moves"], "pace": {k: round(v * scale, 3) for k, v in about["pace"].items()}, "bytes": about["bytes"]} if "moves" in about else {})}
             blob.append(data)
             at += len(data)
         raw = gzip.compress(b"".join(blob), 9, mtime=0)

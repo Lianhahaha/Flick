@@ -11,6 +11,7 @@ import { DOING } from './crowd.js';
 import { SHAPES, MATERIALS } from './model.js';
 import { inside, footing } from './solid.js';
 import { fetchAssets } from './assets.js';
+import { roam } from './creatures.js';
 
 const RAD = Math.PI / 180, list = x => x === undefined || x === null ? [] : Array.isArray(x) ? x : [x], near = (a, b) => Math.atan2(Math.sin(b - a), Math.cos(b - a));
 export const SIZES = ['insert', 'face', 'close', 'medium', 'full', 'wide', 'vast', 'aerial'], HEIGHTS = { worm: -16, low: -7, eye: 3, high: 20, bird: 34, top: 58 }, MOVES = ['static', 'push', 'pull', 'orbit', 'drift', 'rise', 'crash', 'whip', 'jolt', 'vertigo', 'rack'];
@@ -44,7 +45,7 @@ export function direct(extra = {}) {
     /** The nearest free place to the one that was asked for. `through: true` on a cue leaves it alone. */
     function free(pos, id, S, pose, t, jump, seat) {
       const b = bodyOf(id), sits = pose === 'sit' || pose === 'lie', y = (pos.length > 2 ? pos[1] : 0) + (sits && seat ? seat : 0), r = b.wide * (b.thing ? .46 : sits ? .55 : .26), back = (S.set.back ?? -Infinity) + r; let x = pos[0], z = pos.at(-1);
-      const solid = Object.entries(S.set.props).filter(([k, g]) => { const told = list(S.p.props?.[k]).flat(Infinity), hidden = S.hidden.has(k); return g.box && !g.flat && !(g.body?.parts && Math.max(g.box.max.x - g.box.min.x, g.box.max.z - g.box.min.z) > 4) && !OPEN.includes(g.kind) && !(sits && (SEATS.includes(g.kind) || SEATED.test(g.kind))) && g.box.min.y < .5 && g.box.max.y > y + .12 && !told.some(c => c.held !== undefined || c.pos || c.to) && (!hidden || told.some(c => c.show)); }).map(([, g]) => g.box);
+      const solid = Object.entries(S.set.props).filter(([k, g]) => { const told = list(S.p.props?.[k]).flat(Infinity), hidden = S.hidden.has(k); return g.box && !g.flat && !(g.body?.parts && Math.max(g.box.max.x - g.box.min.x, g.box.max.z - g.box.min.z) > 4) && !OPEN.includes(g.kind) && !(sits && (SEATS.includes(g.kind) || SEATED.test(g.kind))) && g.box.min.y < .5 && g.box.max.y > y + .12 && !told.some(c => c.held !== undefined || c.pos || c.to || ['walk', 'run', 'swim', 'fly', 'move'].some(w => c[w] !== undefined)) && (!hidden || told.some(c => c.show)); }).map(([, g]) => g.box);
       const hits = (X, Z) => solid.filter(B => X > B.min.x - r + .01 && X < B.max.x + r - .01 && Z > B.min.z - r + .01 && Z < B.max.z + r - .01);
       if (hits(x, z).length) {
         const ways = [[x, z]]; for (const B of solid) for (const X of [B.min.x - r, x, B.max.x + r]) for (const Z of [B.min.z - r, z, B.max.z + r]) ways.push([X, Z]);
@@ -139,6 +140,10 @@ export function direct(extra = {}) {
       if (part) { const b = _part.setFromObject(part), c = new THREE.Vector3(), n = new THREE.Vector3(); b.getCenter(c); b.getSize(n); return { x: c.x, z: c.z, low: b.min.y, top: b.max.y, face: c.y, R: Math.max(n.y, n.x) * .4, wide: n.x, prop: base }; }
       const prop = S.set.props[base], hand = prop && inHand(S, base, t), tall = prop?.tall ?? .2; if (hand) return { x: hand[0], z: hand[2], low: hand[1] - Math.max(.17, tall * .6), top: hand[1] + Math.max(.17, tall * .6), face: hand[1], R: tall * .4, wide: Math.max(tall, .2), prop: base };
       if (!prop) throw new Error(`staging, shot "${S.id}": the camera or an actor looks at "${id}", which is not in this shot or set`);
+      const alive = !prop.body?.many && prop.body?.alive; if (alive) { // an animal has a face, and it may be anywhere by now
+        const h = alive.head(), q = h.at.multiplyScalar(prop.body.scale.x).applyAxisAngle(THREE.Object3D.DEFAULT_UP, prop.rotation.y).add(prop.position), R = h.R * prop.body.scale.x, y = prop.position.y, a = prop.rotation.y, wide = Math.abs(Math.sin(a)) * alive.length + Math.abs(Math.cos(a)) * alive.wide;
+        return ['face', 'close', 'insert'].includes(size) ? { x: q.x, z: q.z, low: q.y - R * 1.2, top: q.y + R * 1.2, face: q.y, R, wide: R * 2.4, prop: base } : { x: prop.position.x, z: prop.position.z, low: y, top: y + prop.tall, face: q.y, R: Math.max(prop.tall, wide) * .4, wide, prop: base };
+      }
       const c = new THREE.Vector3(), n = new THREE.Vector3(); prop.box.getCenter(c); prop.box.getSize(n); const move = prop.position.clone().sub(prop.home.pos); return { x: c.x + move.x, z: c.z + move.z, low: prop.box.min.y + move.y, top: prop.box.max.y + move.y, face: c.y + move.y, R: Math.max(n.y, n.x) * .4, wide: n.x, prop: base };
     }
     function spot(id, S, t) { if (Array.isArray(id)) return id.length > 2 ? id : [id[0], .5, id[1]]; const b = bounds(id, S, t); return [b.x, String(id).endsWith('.feet') ? b.low : b.face, b.z]; }
@@ -218,6 +223,12 @@ export function direct(extra = {}) {
       const aim = typeof eye === 'number' ? eye - turn : ((x, z) => [x * Math.cos(turn) - z * Math.sin(turn), x * Math.sin(turn) + z * Math.cos(turn)])(eye[0] - p.home.pos.x, eye[1] - p.home.pos.z);
       return { t, mood, was, blend: m ? ease.soft(clamp((t - m.t) / .3)) : 1, doing, since: d?.t ?? 0, aim };
     }
+    /** What an animal has to know about the shot it is in. */
+    function wild(S, t, p) {
+      const ahead = at => [at?.[0] ?? 0, 1.5, (at?.at(-1) ?? 0) + 6], off = { up: [0, 4, 3], down: [0, 0, 2], left: [-4, 1, 1.6], right: [4, 1, 1.6], away: [1, 1, -4], back: [0, 1, -5] }, to = (v, at) => v === 'camera' || v === 'front' ? ahead(at) : off[v] ? off[v].map((x, i) => x + (i === 1 ? 0 : at[i])) : spot(v, S, t);
+      return { home: { at: p.home.pos.toArray(), turn: p.home.turn }, start: S.start, end: S.end, when: x => when(x, S), spot: v => to(v, p.position.toArray()),
+        face: (v, at) => typeof v === 'number' ? v * RAD : { camera: 0, front: 0, left: -62 * RAD, right: 62 * RAD, away: Math.PI, back: Math.PI }[v] ?? (q => Math.atan2(q[0] - at[0], q[2] - at.at(-1)))(spot(v, S, t)) };
+    }
     let current = null;
     function draw(t, again = 0) {
       if (!again) { palms.clear(); laid.clear(); }
@@ -226,12 +237,13 @@ export function direct(extra = {}) {
       // props first, so that people can look at and reach them
       for (const [id, p] of Object.entries(S.set.props)) {
         p.position.copy(p.home.pos); p.rotation.set(0, p.home.turn, 0); p.scale.setScalar(p.home.size); p.visible = plan.sets[S.setName].props?.find(q => q.id === id)?.show !== false; p.held = null; p.key = id; p.glow = 0; p.body?.open?.(0); if (p.body?.act) p.body.act(crowdAt(S, id, p, t)); if (p.body?.pose) p.body.pose(t, (S.props[id] || []).filter(c => c.t <= t && c.parts).map(c => ({ parts: c.parts, u: c.over === 0 ? 1 : (c.bounce ? ease.spring : ease.soft)(clamp((t - c.t) / (c.over ?? .8))) }))); if (p.body?.flame && p.kind === 'rocket') p.body.flame.visible = false;
-        let at = p.home.pos.toArray(), turn = 0;
+        let at = p.home.pos.toArray(), turn = 0; const alive = p.body?.alive; if (alive) { const st = roam(alive, S.props[id] || [], t, wild(S, t, p)); alive.pose(st, t); at = st.at; turn = st.turn - p.home.turn; }
         for (const c of S.props[id] || []) {
           if (t < c.t) break; const u = t - c.t, e = ease.soft(clamp(u / (c.over ?? .6)));
-          if (c.show !== undefined) { p.visible = c.show; if (c.show && c.t > S.start + .05) p.scale.multiplyScalar(Math.max(.001, ease.spring(clamp(u / .5)))); } if (c.held !== undefined) p.held = c.held; if (c.pos) at = c.pos.length > 2 ? [...c.pos] : [c.pos[0], at[1], c.pos[1]];
-          if (c.move) { const to = c.move.length > 2 ? c.move : [c.move[0], at[1], c.move[1]]; at = at.map((x, i) => lerp(x, to[i], e)); } if (c.turn !== undefined) turn = lerp(turn, c.turn * RAD, e); if (c.size !== undefined) p.scale.multiplyScalar(lerp(1, c.size, c.over ? e : ease.spring(clamp(u / .5)))); if (c.open !== undefined) p.body?.open?.(c.open * ease.out(clamp(u / (c.over ?? .9)))); if (c.grow !== undefined) p.body?.grow?.(clamp(u / (c.over ?? 1.4)));
-          const k = between(t, c.t, c.until !== undefined ? when(c.until, S) : c.t + (c.over ?? 1), .06, .25); for (const d of list(c.do)) ({ shake: () => { at = [at[0] + noise(t * 28, 1) * .03 * p.tall * k, at[1], at[2] + noise(t * 25, 2) * .03 * p.tall * k]; p.rotation.z = noise(t * 24, 3) * .12 * k; }, spin: () => { turn += u * 3.2; }, pop: () => p.scale.multiplyScalar(1 + .35 * Math.sin(clamp(u / .4) * Math.PI)), float: () => { at = [at[0], at[1] + .08 * p.tall * Math.sin(u * 2.1), at[2]]; }, bounce: () => { at = [at[0], at[1] + Math.abs(Math.sin(u * 6)) * .35 * p.tall * Math.exp(-u * 1.6), at[2]]; }, fall: () => { p.rotation.z = -1.5 * ease.in(clamp(u / .55)) + .12 * Math.exp(-Math.max(0, u - .55) * 7) * Math.sin(u * 24) * (u > .55 ? 1 : 0); }, drop: () => { const h = Math.max(0, 1.6 * (1 - (u / .5) ** 2)); at = [at[0], at[1] + h, at[2]]; }, launch: () => { if (p.body?.flame) p.body.flame.visible = true; at = [at[0] + noise(t * 30, 1) * .015, at[1] + Math.max(0, u - .3) ** 2 * 1.8, at[2]]; }, glow: () => { p.glow = k; } }[d] || (() => { throw new Error(`staging, shot "${S.id}": prop action "${d}"`); }))();
+          if (alive) { if (c.show !== undefined) p.visible = c.show; if (c.held !== undefined) p.held = c.held; if (c.size !== undefined) p.scale.multiplyScalar(lerp(1, c.size, c.over ? e : ease.spring(clamp(u / .5)))); }
+          else { if (c.show !== undefined) { p.visible = c.show; if (c.show && c.t > S.start + .05) p.scale.multiplyScalar(Math.max(.001, ease.spring(clamp(u / .5)))); } if (c.held !== undefined) p.held = c.held; if (c.pos) at = c.pos.length > 2 ? [...c.pos] : [c.pos[0], at[1], c.pos[1]];
+          if (c.move) { const to = c.move.length > 2 ? c.move : [c.move[0], at[1], c.move[1]]; at = at.map((x, i) => lerp(x, to[i], e)); } if (c.turn !== undefined) turn = lerp(turn, c.turn * RAD, e); if (c.size !== undefined) p.scale.multiplyScalar(lerp(1, c.size, c.over ? e : ease.spring(clamp(u / .5)))); if (c.open !== undefined) p.body?.open?.(c.open * ease.out(clamp(u / (c.over ?? .9)))); if (c.grow !== undefined) p.body?.grow?.(clamp(u / (c.over ?? 1.4))); }
+          const k = between(t, c.t, c.until !== undefined ? when(c.until, S) : c.t + (c.over ?? 1), .06, .25); for (const d of list(c.do).filter(d => !alive?.has(d))) ({ shake: () => { at = [at[0] + noise(t * 28, 1) * .03 * p.tall * k, at[1], at[2] + noise(t * 25, 2) * .03 * p.tall * k]; p.rotation.z = noise(t * 24, 3) * .12 * k; }, spin: () => { turn += u * 3.2; }, pop: () => p.scale.multiplyScalar(1 + .35 * Math.sin(clamp(u / .4) * Math.PI)), float: () => { at = [at[0], at[1] + .08 * p.tall * Math.sin(u * 2.1), at[2]]; }, bounce: () => { at = [at[0], at[1] + Math.abs(Math.sin(u * 6)) * .35 * p.tall * Math.exp(-u * 1.6), at[2]]; }, fall: () => { p.rotation.z = -1.5 * ease.in(clamp(u / .55)) + .12 * Math.exp(-Math.max(0, u - .55) * 7) * Math.sin(u * 24) * (u > .55 ? 1 : 0); }, drop: () => { const h = Math.max(0, 1.6 * (1 - (u / .5) ** 2)); at = [at[0], at[1] + h, at[2]]; }, launch: () => { if (p.body?.flame) p.body.flame.visible = true; at = [at[0] + noise(t * 30, 1) * .015, at[1] + Math.max(0, u - .3) ** 2 * 1.8, at[2]]; }, glow: () => { p.glow = k; } }[d] || (() => { throw new Error(`staging, shot "${S.id}": prop action "${d}"`); }))();
         }
         p.position.set(...at); p.rotation.y += turn; if (p.kind === 'clock' && p.body) p.body.minutes = clockAt(S, id, t) ?? undefined;
       }

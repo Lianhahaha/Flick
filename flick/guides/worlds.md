@@ -40,6 +40,11 @@ A list at the end of this guide names the models that fit this story, out of mor
 - They come at their real size; give "height" only to change it. "color" repaints what there is most of: one house gives a street of eight colours.
 - Many of one thing, cheaply: "count": 40, "area": [width, depth] strews them round "at" (never within "clear": 3.5 m of the middle, where people act); "repeat": {"count": 6, "step": [2, 0]} puts them in a row. Trees round a field, stones, crates, a fence, a row of shops.
 - The parts in brackets move by cues, as those of a model do: "props": {"chest": [{"at": "opens", "over": 0.5, "parts": {"lid": {"turn": [-70, 0, 0]}}}]}.
+- **Animals, dinosaurs, fish and robots marked "alive" live.** They breathe and look about by themselves, and go where you send them on feet that hold the ground: "props": {"horse": [{"run": [6, -2]}]}. The cues:
+  - "walk", "run", "swim" or "fly": [x, z], or a path of points [[2, 0], [5, -4]] that they follow in a curve; a third number is height, for fish and wings. Leave "over" out and they go at their own speed; with a short "over" a walk becomes a run. In a chase start them outside the picture and let them come in.
+  - "look": an actor, a prop, "camera" (the head turns, as far as a neck does); "face": the whole body turns.
+  - "do": one of the moves in its list, once ("attack", "jump", "kick", "hit", "die") or for as long as it is told ("eat", "look", "dance"). A herd: "count" or "repeat", and one cue sends them all.
+  - Use them for what they do to the story: the dog looks at the liar, the horse runs before anybody hears the noise. Sounds: gallop, stomp, bark, howl, moo, roar.
 - **A place looks lived in when it has three layers**: something large behind, something at the height of a person beside, and small things on the ground and on the tables. Ten to twenty of these a set, in groups, not one by one in a line.
 - A film whose sets are written as code uses them too: `import { fetchAssets } from '/stage/library/assets.js'`, then `await fetchAssets(['car_taxi'])` before the set is built, then `prop({ kind: 'car_taxi' })`.
 - Build with "model" only what no list has: the thing the film's strange rule is about.

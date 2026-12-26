@@ -50,6 +50,17 @@ def parts(name: str) -> list[str]:
     return out
 
 
+def moves(name) -> list[str]:
+    """What an animal or a robot of the shelf can do by itself; nothing for a thing."""
+    return (index()["assets"].get(name) or {}).get("moves", []) if isinstance(name, str) else []
+
+
+def ways(name: str) -> list[str]:
+    """The cues that take it somewhere."""
+    can = moves(name)
+    return [w for w in ("walk", "run", "swim", "fly") if w in can] or (["walk"] if can else [])  # what only hops goes by "walk" too
+
+
 def stem(word: str) -> str:
     for end, cut in (("ies", "y"), ("ves", "f"), ("ches", "ch"), ("shes", "sh"), ("xes", "x"), ("s", "")):
         if word.endswith(end) and len(word) > len(end) + 2 and not word.endswith("ss"):
@@ -113,8 +124,9 @@ def described(names: list[str]) -> str:
     for n in names:
         a = data["assets"][n]
         moving = [p for p in parts(n) if p != "body" and not re.search(r"\d\d", p)]
-        rows.setdefault(a["pack"], []).append(f"{n} {a['tall']:.2g}" + (f" ({', '.join(moving[:5])})" if moving else ""))
-    return "\n".join(f"- {data['packs'][p]['about']}: {'; '.join(x)}" for p, x in rows.items())
+        alive = [m for m in moves(n) if m != "idle"]
+        rows.setdefault((a["pack"], ", ".join(alive)), []).append(f"{n} {a['tall']:.2g}" + (f" ({', '.join(moving[:5])})" if moving and not alive else ""))
+    return "\n".join(f"- {data['packs'][p]['about']}{f', alive: {can}' if can else ''}: {'; '.join(x)}" for (p, can), x in rows.items())
 
 
 def words_of(play: dict) -> str:
