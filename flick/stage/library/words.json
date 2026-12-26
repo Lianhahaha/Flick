@@ -189,7 +189,9 @@
   "sword",
   "lightning",
   "fire",
-  "burst"
+  "burst",
+  "circle",
+  "pillar"
  ],
  "sizes": [
   "insert",
@@ -231,7 +233,31 @@
   "bubble",
   "stamp",
   "source",
-  "icon"
+  "icon",
+  "panel",
+  "meter",
+  "count",
+  "shout",
+  "emote"
+ ],
+ "tones": [
+  "blue",
+  "gold",
+  "red",
+  "green",
+  "purple"
+ ],
+ "emotes": [
+  "sweat",
+  "question",
+  "surprise",
+  "anger",
+  "tears",
+  "heart",
+  "star",
+  "music",
+  "dots",
+  "sleep"
  ],
  "doing": [
   "stand",

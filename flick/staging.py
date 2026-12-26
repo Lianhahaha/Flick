@@ -219,11 +219,27 @@ def check(plan: dict, play: dict) -> list[Note]:
             check_time(where, g.get("at"))
             check_time(where, g.get("until"))
             word(where, "graphics", g.get("kind"))
-            needs = {"title": "text", "number": "value", "list": "items", "bars": "items", "line": "values", "versus": "left", "label": "text", "bubble": "text", "stamp": "text", "source": "text", "ring": "on"}.get(g.get("kind"))
+            needs = {"title": "text", "number": "value", "list": "items", "bars": "items", "line": "values", "versus": "left", "label": "text", "bubble": "text", "stamp": "text", "source": "text", "ring": "on", "panel": "text", "meter": "value", "shout": "text", "emote": "on"}.get(g.get("kind"))
             if needs and g.get(needs) is None:
                 err(where, f"a {g['kind']} needs '{needs}'")
-            if g.get("kind") in ("label", "ring", "bubble"):
+            if g.get("kind") == "emote":
+                word(where, "emotes", g.get("name") or "?")
+                if g.get("on") not in (shot.get("actors") or {}):
+                    err(where, f"an emote goes beside the head of an actor in the shot, not '{g.get('on')}'")
+            if g.get("tone") is not None:
+                word(where, "tones", g["tone"])
+            if g.get("kind") == "meter" and not all(isinstance(g.get(k, 0), (int, float)) for k in ("value", "start", "max")):
+                err(where, "a meter's value, start and max are numbers")
+            if g.get("kind") == "panel" and not isinstance(g.get("lines", []), list):
+                err(where, "a panel's lines are a list")
+            if g.get("kind") in ("label", "ring", "bubble") or (g.get("kind") in ("count", "shout") and g.get("on")):
                 target(where, g.get("on"))
+        for c in items(shot.get("tint")):
+            if isinstance(c, dict):
+                check_time(f"{sid}.tint", c.get("at"))
+                check_time(f"{sid}.tint", c.get("until"))
+            if not re.fullmatch(r"#[0-9a-fA-F]{6}", str(c.get("color") if isinstance(c, dict) else c)):
+                err(f"{sid}.tint", "a tint is a colour like \"#ff5a4d\", or {color, at, until, amount, beat}")
     return out
 
 

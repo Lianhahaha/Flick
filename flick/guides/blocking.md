@@ -59,7 +59,8 @@ with hit or dodge at the same moment), with run and walk to close the distance a
 ### Powers
 "powers": [ { "kind": "<power>", "from": "<actor in the shot>", "to": "<actor in the shot>" or [x, y, z], "at": "...", "until": "...", "color": "#..", "power": 0.5-2 } ]
 Powers: {powers}. aura (flames of qi around the body), charge (energy gathers in the hand), blast (a ball of qi flies and bursts), beam, shield
-(a bubble), wave (a shockwave on the ground), sword (a flying sword circles, then strikes), lightning, fire, burst (an impact). Each fighter has
+(a bubble), circle (drawn rings of light: "place" ground | behind | over | front, "count" 1-24 of them open one after another in a fan, "size" metres), pillar (a column of light
+from the floor to the sky, "size", "height"), wave (a shockwave on the ground), sword (a flying sword circles, then strikes), lightning, fire, burst (an impact). Each fighter has
 their own colour. Build a fight like a scene: a charge before a blast, a shield or a dodge against it, a burst where it lands, then a reaction.
 Play the strike in a wide or full shot and the reaction in a close one.
 Sitting: pos is the seat's own position and face its turn.
@@ -76,11 +77,16 @@ on: an actor, a prop, a point [x, y, z], or a list for a shot that holds them al
 within ±50 in a room. height: {heights}. move: {moves} with amount. roll: degrees. shake: 1 for an impact.
 The stage does the framing: heads are placed, faces are kept clear of captions, and the camera walks round anything in the way.
 
+### The colour of the room
+"tint": "#ff5a4d" on a shot, or cues {color, at, until, amount 0-1, "beat": true (it throbs)}: red for an alarm, gold for a prize, purple for the one who is feared.
+
 ### Graphics
 "graphics": [ { "kind": "...", "at": "...", "until": "..." } ], drawn over the picture. {graphics}.
 title {text, hot: [words to colour], size, y} · number {value, prefix, suffix, label, start, over} · list {text, items} · bars {text, items: [{label, value}], suffix} ·
 line {text, values} · versus {left, right, hot} ("Big|small" puts small under Big) · label {text, on} · ring {on: "<actor>" circles the face, "<actor>.left" or "<actor>.right" that hand, or a prop} · bubble {text, on} · stamp {text, color} ·
-source {text} (goes after three seconds, so start it on the line it proves) · icon {name: check|cross}. x and y are fractions of the frame; the default is the upper part, clear of faces in a medium shot.
+source {text} (goes after three seconds, so start it on the line it proves) · icon {name: check|cross} ·
+panel {text, lines: up to 4 of "words" or {text, value, done: true|false (a tick box), hot, struck}, tone} a message, price, receipt or list · meter {text, start, value, max (100), suffix, tone} a bar that runs from start to value ·
+count {text: "x3", on} · shout {text: "CLANG!", on, tone, turn} a sound one can read, 1 to 2 words · emote {name, on: "<actor>"} beside a head for about a second: {emotes}. tone: {tones}. x and y are fractions of the frame; the default is the upper part, clear of faces in a medium shot.
 
 ## What makes it good
 

@@ -146,3 +146,19 @@ def test_a_film_comes_with_the_words_to_post_it_with():
 def test_words_that_captions_turn_into_slurs_are_sent_back():
     play = tale.compile_play({**a_tale(), "lines": [*a_tale()["lines"], {"id": "l9", "part": "after", "text": "And the mountain sniggers.", "emotion": "deadpan", "see": "x", "place": "town"}]}, {"look": "toy3d"})
     assert any("captions" in n.message for n in tale.lint(play))
+
+
+def test_the_instruments_of_a_world_are_checked():
+    from flick import staging
+    play = tale.compile_play(a_tale(), {"look": "toy3d"})
+    ids = [s["id"] for s in play["shots"]]
+    shot = {"set": "town", "actors": {"ida": {"pos": [0, 0]}}, "camera": {"on": "ida", "size": "medium"}}
+    plan = {"cast": {"ida": {"kind": "person"}, "tom": {"kind": "person"}}, "sets": {"town": {"kind": "hall"}}, "shots": {i: dict(shot) for i in ids}}
+    plan["shots"][ids[0]] |= {"tint": [{"color": "#ff5a4d", "beat": True}], "powers": [{"kind": "circle", "from": "ida", "count": 16}, {"kind": "pillar", "from": "ida"}],
+                              "graphics": [{"kind": "panel", "text": "BILL", "lines": ["one", {"text": "two", "done": True}], "tone": "gold"}, {"kind": "meter", "text": "HEAT", "start": 0, "value": 80},
+                                           {"kind": "shout", "text": "CLANG!"}, {"kind": "count", "text": "x3"}, {"kind": "emote", "name": "sweat", "on": "ida"}]}
+    assert [str(n) for n in staging.validate(plan, play) if n.level == "error"] == []
+    plan["shots"][ids[0]] |= {"tint": "red", "graphics": [{"kind": "emote", "name": "sweat", "on": "tom"}, {"kind": "emote", "name": "joyful", "on": "ida"}, {"kind": "panel", "tone": "gold"}, {"kind": "meter", "value": "lots"}]}
+    wrong = " ".join(str(n) for n in staging.validate(plan, play) if n.level == "error")
+    for word in ("a tint is a colour", "beside the head of an actor", "joyful", "a panel needs 'text'", "are numbers"):
+        assert word in wrong, wrong

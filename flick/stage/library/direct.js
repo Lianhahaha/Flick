@@ -4,7 +4,7 @@ import { THREE, ease, ramp, between, lerp, clamp, noise, handheld, look as LOOK 
 import { actor, feel, FEEL, GESTURES, POSES } from './actor.js';
 import { beatsOf, reachW, EARLY, LATE } from './arms.js';
 import { world, LIGHT, SETS, PROP_NAMES } from './world.js';
-import { drawGraphics, onScreen, GRAPHICS } from './graphics.js';
+import { drawGraphics, onScreen, GRAPHICS, EMOTES, TONES } from './graphics.js';
 import { powers, POWERS } from './powers.js';
 import { through, room, HOUSES, TREES, GROUNDS, SURFACES } from './land.js';
 import { DOING } from './crowd.js';
@@ -56,7 +56,7 @@ export function direct(extra = {}) {
     for (const s of T.shots) {
       const p = plan.shots?.[s.id] || {}, name = p.set || lastSet, set = sets[name]; if (!set) throw new Error(`staging, shot "${s.id}": no set called "${name}"`); lastSet = name;
       const lights = timed(Array.isArray(p.light) ? p.light : [{ light: p.light || plan.sets[name].light || lastLight || 'day' }], s); lastLight = lights.at(-1).light;
-      const S = shots[s.id] = { ...s, p, set, setName: name, hidden: new Set((plan.sets[name].props || []).filter(q => q.show === false).map(q => q.id)), lights, actors: {}, props: {}, graphics: timed(p.graphics, s).map(g => ({ ...g, from: g.t, to: g.until !== undefined ? when(g.until, s) : s.end })), powers: timed(p.powers, s).map(c => ({ ...c, until: c.until !== undefined ? when(c.until, s) : undefined })) };
+      const S = shots[s.id] = { ...s, p, set, setName: name, hidden: new Set((plan.sets[name].props || []).filter(q => q.show === false).map(q => q.id)), lights, actors: {}, props: {}, graphics: timed(p.graphics, s).map(g => ({ ...g, from: g.t, to: g.until !== undefined ? when(g.until, s) : s.end })), powers: timed(p.powers, s).map(c => ({ ...c, until: c.until !== undefined ? when(c.until, s) : undefined })), tints: timed(typeof p.tint === 'string' ? { color: p.tint } : p.tint, s).map(c => ({ ...c, to: c.until !== undefined ? when(c.until, s) : s.end + 9 })) };
       // A source is read once; after that it is only in the way.
       S.graphics = S.graphics.filter(g => g.kind !== 'source' || (cited.has(g.text) ? false : cited.add(g.text))).map(g => g.kind === 'source' ? { ...g, to: Math.min(g.to, g.from + 3.4) } : g);
       const said = T.lines.filter(l => l.shot === s.id);
@@ -245,15 +245,18 @@ export function direct(extra = {}) {
       let found = false; for (const x of list(c.on)) { const k = S.actors[x], a = actors[x]; if (!k || !a.visible || laid.has(x) || k.pose[last(k.pose, t)].v !== 'lie') continue; a.updateMatrixWorld(true); laid.set(x, { t, at: a.point('head').toArray() }); found = true; } if (found && again < 4) return draw(t, again + 1);
       if (again < 4 && list(c.on).some(x => palms.has(String(x).split('.')[0]))) return draw(t, again + 1); // turning to the camera moves the hand, so it takes a few goes to settle
       const out = S.set.light(L.light, prev?.light ?? L.light, prev ? ease.soft(clamp((t - L.t) / (L.over ?? 1.2))) : 1, S.set.vast ? [lerp(cam.at[0], cam.from[0], .15), 0, lerp(cam.at[2], cam.from[2], .15)] : [cam.at[0], 0, cam.at[2]], S.set.vast ? clamp(cam.D * .95, 9, 95) : 0); if (S.set.fog) { S.set.fog.near = 50 + cam.D * 1.1; S.set.fog.far = 430 + cam.D * 2; } for (const p of Object.values(S.set.props)) if (p.glow && p.lamp) p.lamp.intensity += p.lamp.full * 1.5 * p.glow; S.set.tick(t); Object.assign(grade, out, { focus: cam.focus, aperture: cam.aperture }, S.p.grade || {});
+      // The whole room takes the colour of the feeling: red for the alarm, gold for the prize. "beat" makes it throb.
+      for (const c of S.tints) { const u = between(t, c.t, c.to, .12, .3); if (u <= 0) continue; const k = new THREE.Color(c.color), most = Math.max(k.r, k.g, k.b, .01), by = (c.amount ?? .5) * u * (c.beat ? .65 + .35 * Math.sin((t - c.t) * 9) : 1); grade.gain = (grade.gain || [1, 1, 1]).map((g, i) => g * lerp(1, .28 + .92 * [k.r, k.g, k.b][i] / most, by)); }
       const first = T.shots[0].id === S.id, final = T.shots.at(-1).id === S.id; if (S.p.in === 'fade') grade.black = 1 - ramp(t, S.start, .45); if (S.p.in === 'flash') grade.flash = .85 * (1 - ramp(t, S.start, .3, ease.out)); if (S.p.out === 'fade') grade.black = Math.max(grade.black, ramp(t, S.end - .5, .48));
       if (tallFrame) { const f = cam.all.map(b => onScreenY(b)).filter(y => y !== null); grade.captionY = S.p.captionY ?? (f.some(y => y > .62 && y < .80) ? .84 : .74); } else if (S.p.captionY) grade.captionY = S.p.captionY;
       if (S.graphics.length) grade.overlay = (pen, W, H) => drawGraphics(pen, W, H, t, S.graphics, g => { if (Array.isArray(g)) return onScreen(camera, g); const [b, part] = String(g).split('.'); if (!actors[b]) return onScreen(camera, spot(g, S, t)); const palm = { left: 'L', right: 'R' }[part]; if (palm && actors[b].hands?.[palm]) return onScreen(camera, actors[b].hands[palm].localToWorld(new THREE.Vector3()).toArray()); const face = onScreen(camera, actors[b].point('head').toArray()), top = onScreen(camera, actors[b].point('top').toArray()); return face && top ? { ...face, top: Math.min(top.y, face.y), r: Math.abs(face.y - top.y) } : face; }, plan.accent);
-      fx.draw(t, S.powers, id => { const a = actors[id]; if (!a || !a.visible) return null; const chest = a.bone.chest.getWorldPosition(new THREE.Vector3()), hand = a.hands?.R ? a.hands.R.getWorldPosition(new THREE.Vector3()) : chest.clone(); return { chest, hand, tall: a.tall, facing: a.rotation.y }; }, grade);
+      fx.draw(t, S.powers, id => { const a = actors[id]; if (!a || !a.visible) return null; const chest = a.bone.chest.getWorldPosition(new THREE.Vector3()), hand = a.hands?.R ? a.hands.R.getWorldPosition(new THREE.Vector3()) : chest.clone(); return { chest, hand, foot: a.position.y, tall: a.tall, facing: a.rotation.y }; }, grade);
       extra.shots?.[S.id]?.(t, stage); extra.after?.(t, stage);
     }
     /** A chart at the top of a tall frame pushes the picture down until the faces are under it. */
+    const n0 = g => (g.lines || []).length + ((g.lines || []).length ? .5 : -.4);
     function makeRoom(S, cam, t) {
-      if (!tallFrame) return; let low = 0; for (const g of S.graphics) { if (g.y !== undefined) continue; const n = g.items?.length || 0, end = { bars: .17 + (n - .55) * .0646, list: .17 + (n - .4) * .0563, number: .28 * Math.max(.8, g.size || 1), line: .385, versus: .27 }[g.kind]; if (end) low = Math.max(low, (end + .015) * between(t, g.from - .25, g.to + .25, .35, .35)); }
+      if (!tallFrame) return; let low = 0; for (const g of S.graphics) { if (g.y !== undefined) continue; const n = g.items?.length || 0, end = { bars: .17 + (n - .55) * .0646, list: .17 + (n - .4) * .0563, number: .28 * Math.max(.8, g.size || 1), line: .385, versus: .27, panel: .158 + n0(g) * .0344 * (g.size || 1), meter: .17 }[g.kind]; if (end) low = Math.max(low, (end + .015) * between(t, g.from - .25, g.to + .25, .35, .35)); }
       if (low < .05) return; camera.updateMatrixWorld(); const tops = cam.all.filter(b => b.actor).map(b => { _v.set(b.x, b.top, b.z).project(camera); return _v.z < 1 ? (1 - _v.y) / 2 : 1; }); if (!tops.length) return;
       const by = clamp(low - Math.min(...tops), 0, .24); camera.projectionMatrix.elements[9] += 2 * by; camera.projectionMatrixInverse.copy(camera.projectionMatrix).invert();
     }
@@ -336,4 +339,4 @@ export function direct(extra = {}) {
   };
 }
 /** What a plan may say, so that it can be checked before anything is rendered. */
-export const WORDS = { sets: SETS, lights: Object.keys(LIGHT), props: PROP_NAMES, gestures: Object.keys(GESTURES), poses: POSES, moods: Object.keys(FEEL), powers: POWERS, sizes: SIZES, heights: Object.keys(HEIGHTS), moves: MOVES, graphics: GRAPHICS, doing: DOING, shapes: SHAPES, materials: MATERIALS, houses: HOUSES, trees: TREES, grounds: Object.keys(GROUNDS), surfaces: SURFACES };
+export const WORDS = { sets: SETS, lights: Object.keys(LIGHT), props: PROP_NAMES, gestures: Object.keys(GESTURES), poses: POSES, moods: Object.keys(FEEL), powers: POWERS, sizes: SIZES, heights: Object.keys(HEIGHTS), moves: MOVES, graphics: GRAPHICS, tones: Object.keys(TONES), emotes: EMOTES, doing: DOING, shapes: SHAPES, materials: MATERIALS, houses: HOUSES, trees: TREES, grounds: Object.keys(GROUNDS), surfaces: SURFACES };
