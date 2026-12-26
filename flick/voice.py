@@ -403,7 +403,7 @@ def word_errors(wanted: str, heard: str) -> float:
             last, row[j] = row[j], min(row[j] + 1, row[j - 1] + 1, last + (x != y))
     slips = row[-1] / max(1, len(a))
     # In a two-word line one misheard word is half the line. If the letters nearly agree, it was the ear that slipped.
-    if 0 < len(a) <= 2:
+    if 0 < len(a) <= 2 and len(b) <= len(a) + 1:  # more words than that is somebody babbling on
         from difflib import SequenceMatcher
         slips = min(slips, 1 - SequenceMatcher(None, "".join(a), "".join(b)).ratio())
     return slips
