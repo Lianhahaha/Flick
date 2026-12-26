@@ -169,3 +169,17 @@ def test_a_sentence_is_never_taken_apart():
     said = [line("l1", "sad", n=20), line("l1b", "sad", "l1", 20), line("l1c", "sad", "l1", 20), line("l2", "sad"), line("l3", "joy"), line("l3b", "joy", "l3")]
     assert [len(x) for x in breaths(said)] == [3, 1, 2]
     assert [[x["id"] for x in run] for run in passages(said)] == [["l1", "l1b", "l1c"], ["l2"], ["l3", "l3b"]]
+
+
+def test_somebody_calm_pauses_longer_and_says_the_words_as_fast():
+    from flick.voice import SR, rests
+    t = np.arange(SR // 2) / SR
+    tone, gap = (.3 * np.sin(2 * np.pi * 200 * t)).astype(np.float32), np.zeros(SR // 10, np.float32)
+    audio = np.concatenate([tone, gap, tone, gap, tone])
+    heard = [{"w": "One,", "start": 0, "end": .5}, {"w": "two.", "start": .6, "end": 1.1}, {"w": "Three.", "start": 1.2, "end": 1.7}]
+    more, words = rests(audio, "One, two. Three.", heard, 1.3)
+    assert len(audio) / SR + .5 < len(more) / SR <= 3 / 1.3 + .05
+    comma, stop = words[1]["start"] - words[0]["end"], words[2]["start"] - words[1]["end"]
+    assert .25 < comma < stop < .65 and abs((words[1]["end"] - words[1]["start"]) - .5) < .002
+    assert np.abs(more[int((words[1]["end"] + .05) * SR):int((words[2]["start"] - .05) * SR)]).max() < .01
+    assert rests(audio, "One, two. Three.", heard, 5)[0] is audio

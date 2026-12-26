@@ -520,6 +520,44 @@ def cut_up(audio: np.ndarray, texts: list[str], heard: list[dict], loose: bool =
     return out
 
 
+def rests(audio: np.ndarray, text: str, heard: list[dict], pace: float) -> tuple[np.ndarray, list[dict]]:
+    """Time to breathe. When a reading is still faster than the pace asked for, the pauses that are there get longer, most of all after a
+    sentence: that is what somebody calm does. The words themselves are left alone, because slowed speech sounds drunk."""
+    from difflib import SequenceMatcher
+    missing = len(normal(text)) / pace - len(audio) / SR
+    if missing < .08 or len(heard) < 2:
+        return audio, heard
+    written, bare_ = text.split(), lambda w: "".join(normal(w))
+    stops = {}
+    for a, b, n in SequenceMatcher(None, [bare_(w) for w in written], [bare_(w["w"]) for w in heard], autojunk=False).get_matching_blocks():
+        for k in range(n):
+            if b + k < len(heard) - 1 and (mark := written[a + k].rstrip("\"')")[-1:]) in ",;:.!?…":
+                stops[b + k] = (.62, .50) if mark in ".!?…" else (.34, .26)   # (how long the pause may become, how much may be added)
+    window, room = SR // 100, []
+    for i, (most, more) in sorted(stops.items()):
+        a, b = int(max(0, heard[i]["end"] - .10) * SR), int((heard[i + 1]["start"] + .06) * SR)
+        spots = np.arange(a, max(a + 1, min(b, len(audio)) - window), window // 2)
+        loud = [float(np.sqrt(np.mean(audio[s:s + window] ** 2))) for s in spots]
+        there = max(0., heard[i + 1]["start"] - heard[i]["end"])
+        room.append((i, int(spots[int(np.argmin(loud))]) + window // 2, min(loud), max(0., min(more, most - there))))
+    share = min(1., missing / max(1e-6, sum(r[3] for r in room)))
+    noise, out, at, moved, words = np.random.default_rng(5), [], 0, 0., []
+    gaps = {i: (spot, quiet, extra * share) for i, spot, quiet, extra in room if extra * share > .03}
+    for i, w in enumerate(heard):
+        words.append({**w, "start": round(w["start"] + moved, 3), "end": round(w["end"] + moved, 3)})
+        if i in gaps:
+            spot, quiet, extra = gaps[i]
+            n, edge = int(extra * SR), SR // 200
+            before, after = audio[at:spot].copy(), audio[spot:].copy()
+            if len(before) > edge:
+                before[-edge:] *= np.linspace(1, 0, edge)
+            if len(after) > edge:
+                after[:edge] *= np.linspace(0, 1, edge)
+            out += [before, (noise.standard_normal(n) * min(quiet, .002)).astype(np.float32)]
+            audio, at, moved = np.concatenate([audio[:spot], after]), spot, moved + n / SR
+    return np.concatenate([*out, audio[at:]]).astype(np.float32), words
+
+
 def breaths(said: list[dict]) -> list[list[dict]]:
     """Lines that are pieces of one thought, together. Nobody stops in the middle of a sentence because the picture changes."""
     out: list[list[dict]] = []
@@ -711,6 +749,8 @@ class Booth:
             words = self.ear.words(whole)
             heard = noises(texts, words) if "[" in say else words
             slips = word_errors(plain, " ".join(w["w"] for w in heard), self.names)
+            if pace:
+                audio, heard = rests(audio, plain, heard, pace * (1 + (TONE[lead][2] - 1) * .6))
             if spare is None or slips < spare[0]:
                 spare = (slips, n, audio, heard)
             parts = cut_up(audio, texts, heard)
@@ -788,6 +828,9 @@ class Booth:
             heard = self.ear.words(wav) if self.ear else []
             heard = noises([spoken(text)], heard) if "[" in text else heard
             errors = word_errors(spoken(text), " ".join(w["w"] for w in heard), self.names) if self.ear else 0.0
+            if line.get("pace") and heard:
+                audio, heard = rests(audio, spoken(text), heard, line["pace"] * (1 + (TONE[emotion][2] - 1) * .6))
+                write_wav(wav, audio)
             length, (tune, voiced) = len(audio) / SR, melody(audio)
             # The size of the body is not a feeling: take the character's own pitch out again before judging the tone.
             now = voiceprint(audio, text)
@@ -818,7 +861,7 @@ class Booth:
 
 
 # A sentence this much faster than the pace asked for sounds rushed, however calm the rest is.
-RUSHED = 1.3
+RUSHED = 1.25
 # Closer to the feeling than this, and reading it again is not worth the time.
 NEAR = 0.6
 # A take with more wrong words than this is a glitch, not a reading. If none is better, the plainer voice steps in.
