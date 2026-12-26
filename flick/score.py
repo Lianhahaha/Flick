@@ -309,6 +309,32 @@ def fx(name: str, rng) -> np.ndarray:
             pitch = 330 + 260 * np.exp(-((r - .04) / .035) ** 2)
             saw = 2 * (np.cumsum(pitch) / SR % 1) - 1
             x[i:] += band(saw + .6 * noise(r), 450, 1700) * np.minimum(1, r / .008) * np.exp(-np.maximum(0, r - .06) * 28)
+    elif name == "gallop":
+        # Four hooves and a breath, five times: three quick ones, the leading leg, and then none is down.
+        t = span(2.4)
+        x = np.zeros_like(t)
+        for n in range(5):
+            for at, loud, low in ((0, .7, 150), (.085, .85, 128), (.13, .6, 170), (.215, 1, 112)):
+                i = int((n * .45 + at + rng.uniform(-.006, .006)) * SR)
+                r = t[: len(t) - i]
+                x[i:] += loud * rng.uniform(.85, 1) * (np.sin(2 * np.pi * (low * r + 1.6 * (1 - np.exp(-r * 60)))) * np.exp(-r * 42) + .55 * band(noise(r), 300, 2600) * np.exp(-r * 75))
+    elif name == "stomp":
+        # Something of many tons puts its feet down, one and then the other.
+        t = span(2.6)
+        x = np.zeros_like(t)
+        for at, loud in ((0, 1), (1.05, .85)):
+            i = int(at * SR)
+            r = t[: len(t) - i]
+            x[i:] += loud * (np.sin(2 * np.pi * (36 * r + 46 * (1 - np.exp(-r * 14)) / 14)) * np.exp(-r * 4.5) + band(noise(r), 40, 420) * np.exp(-r * 11) * .9 + band(noise(r), 900, 4000) * np.exp(-((r - .12) / .08) ** 2) * .07)
+    elif name in ("howl", "moo"):
+        wolf = name == "howl"
+        t = span(3.2 if wolf else 1.9)
+        u = t / t[-1]
+        pitch = (330 + 330 * np.clip(u / .22, 0, 1) ** .7 - 210 * np.clip((u - .62) / .38, 0, 1) ** 1.6) * (1 + .012 * np.sin(2 * np.pi * 5.2 * t) * np.clip(u * 3 - .6, 0, 1)) if wolf else 128 + 34 * np.sin(np.pi * u ** .8) - 26 * u ** 3
+        phase = 2 * np.pi * np.cumsum(pitch * (1 + .004 * unit(band(noise(t), 2, 18)))) / SR
+        tones = (1, .42, .16, .05) if wolf else (.5, .8, 1, .75, .5, .42, .3, .2, .12, .08)
+        x = sum(a * np.sin(phase * (k + 1)) for k, a in enumerate(tones)) + (.05 if wolf else .12) * band(noise(t), 300, 1800)
+        x *= np.minimum(1, t / (.16 if wolf else .1)) * np.clip((1 - u) / (.3 if wolf else .22), 0, 1) ** 1.3 * (1 if wolf else .35 + .65 * np.clip(u / .3, 0, 1))
     elif name == "birds":
         t = span(2.6)
         x = np.zeros_like(t)
@@ -362,9 +388,9 @@ def fx(name: str, rng) -> np.ndarray:
     return fade(unit(x), 0.001, 0.03)
 
 
-EFFECTS = ("bark", "bell", "birds", "boing", "bone_clicks", "cheer", "chime", "coin", "creak", "creak_soft", "crowd", "door_close", "fire", "gasp",
-           "glass", "heartbeat", "horn", "hum", "impact", "pop", "riser", "roar", "rope", "rumble", "rustle", "shimmer", "slam", "slash", "slide_down",
-           "slide_up", "snap", "sneeze", "snore", "splash", "step", "sting", "sub_drop", "thump_soft", "thunder", "tick", "wave", "whoosh", "wind", "zap")
+EFFECTS = ("bark", "bell", "birds", "boing", "bone_clicks", "cheer", "chime", "coin", "creak", "creak_soft", "crowd", "door_close", "fire", "gallop", "gasp",
+           "glass", "heartbeat", "horn", "howl", "hum", "impact", "moo", "pop", "riser", "roar", "rope", "rumble", "rustle", "shimmer", "slam", "slash", "slide_down",
+           "slide_up", "snap", "sneeze", "snore", "splash", "step", "sting", "stomp", "sub_drop", "thump_soft", "thunder", "tick", "wave", "whoosh", "wind", "zap")
 ALSO = {"tick": "clock click tock switch tap typing", "chime": "ding notification phone sparkle_bell success", "shimmer": "sparkle magic twinkle glitter",
         "impact": "boom hit crash bang explosion", "whoosh": "swoosh swish swipe zoom", "thump_soft": "thud thump drop fall bump land", "pop": "bubble plop",
         "step": "footstep footsteps walk", "rustle": "paper cloth page leaves", "door_close": "door close shut", "riser": "rise build tension swell",
@@ -372,7 +398,7 @@ ALSO = {"tick": "clock click tock switch tap typing", "chime": "ding notificatio
         "bark": "dog dogs woof", "bell": "gong toll", "birds": "bird birdsong chirp seagull gull", "boing": "bounce spring", "cheer": "applause hooray", "coin": "coins money cash",
         "crowd": "murmur chatter people", "fire": "flames burning crackle", "glass": "shatter smash", "horn": "foghorn ship honk trumpet", "hum": "drone buzz", "rope": "stretch strain",
         "rumble": "earthquake quake", "slash": "sword blade slice", "sneeze": "achoo", "snore": "snoring sleep", "splash": "water", "sting": "dun gotcha", "thunder": "lightning storm",
-        "wave": "waves sea ocean tide", "zap": "electric laser spark"}
+        "wave": "waves sea ocean tide", "gallop": "hooves hoof horse horses", "howl": "wolf wolves", "moo": "cow cattle bull", "stomp": "dinosaur giant footfalls", "zap": "electric laser spark"}
 
 
 def closest(name) -> str | None:
