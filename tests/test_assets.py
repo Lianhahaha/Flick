@@ -137,3 +137,11 @@ def test_the_animals_sound_right_whatever_the_dice_say(name):
     for seed in range(12):
         x = score.fx(name, np.random.default_rng(seed))
         assert np.isfinite(x).all() and .9 < np.abs(x).max() <= 1 and len(x) > score.SR
+
+
+def test_a_bowed_head_is_not_filmed_from_above():
+    p = plan()
+    p["shots"]["s1"] |= {"actors": {"mia": {"pos": [0, 0], "look": "down"}}, "camera": [{"on": "mia", "size": "close", "height": "high"}]}
+    assert any("picture of hair" in str(n) for n in staging.lint(p, PLAY))
+    p["shots"]["s1"]["camera"][0]["height"] = "low"
+    assert not any("picture of hair" in str(n) for n in staging.lint(p, PLAY))

@@ -328,6 +328,10 @@ def lint(plan: dict, play: dict) -> list[Note]:
     for sid, shot in (shots).items():
         if not isinstance(shot, dict):
             continue
+        for c in items(shot.get("camera")):
+            cues = items((shot.get("actors") or {}).get(c.get("on"))) if isinstance(c, dict) and isinstance(c.get("on"), str) else []
+            if c.get("size") in ("close", "face") and c.get("height") in ("high", "bird", "top") and any(isinstance(x, dict) and (x.get("look") == "down" or x.get("mood") == "grief") for x in cues):
+                warn(f"{sid}.camera", f"'{c['on']}' has a bowed head and is filmed from above: that is a picture of hair; film a sad face from \"eye\" or \"low\"")
         big = [g for g in items(shot.get("graphics")) if g.get("kind") in ("title", "number", "list", "bars", "line", "versus")]
         if len(big) > 2:
             warn(sid, f"{len(big)} big graphics in one shot; one idea, one graphic")
