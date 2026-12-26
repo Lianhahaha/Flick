@@ -123,8 +123,11 @@ def validate(play: dict) -> list[Note]:
     for cue in play.get("sfx", []):
         if cue.get("at") not in marks | ids:
             err("sfx", f"cue '{cue.get('sound')}' is at unknown mark '{cue.get('at')}'")
-    from flick.cast import VOICES
+    from flick.cast import KINDS, VOICES, agree
+    out += [n for n in agree(play["characters"]) if n.level == "error"]
     for who, c in play["characters"].items():
+        if isinstance(c, dict) and c.get("is") is not None and c["is"] not in KINDS:
+            err(f"characters.{who}", f"'is' says '{c['is']}'; it is one of {', '.join(KINDS)}")
         ref = ((c or {}).get("voice") or {}).get("ref") if isinstance(c, dict) else None
         if ref and ref not in VOICES:
             err(f"characters.{who}", f"no voice '{ref}'; cast one of {', '.join(VOICES)}")

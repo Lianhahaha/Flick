@@ -51,8 +51,13 @@ camera and any light is rewritten, in Flick's own words for sizes and moves, in 
 |---|---|---|---|
 | `skills/standup-comedy` | [kioup2008/standup-comedy-skill](https://github.com/kioup2008/standup-comedy-skill) (`6b4bb43`) | MIT | Six ways a joke is built: contrast, the wrong place, the broken expectation, the callback, exact detail, the thing everybody knows. In Chinese. |
 | `skills/storyboard` | [phileiny/h3-storyboard-skill](https://github.com/phileiny/h3-storyboard-skill) (`1c6792b`) | MIT | Feeling first, then the angle, then what happens; one change of face for each picture. In Chinese. |
+| `skills/dialogue` | [jwynia/agent-skills](https://github.com/jwynia/agent-skills) (`e02ec7e`) | MIT, stated in the file ([note](../skills/dialogue/SOURCES.md)) | What is wrong with a talk (same voices, wooden, explaining, nothing underneath) and how to mend it |
+| `skills/humanizer` | [blader/humanizer](https://github.com/blader/humanizer) (`772ddef`) | MIT | Twenty-six signs that a machine wrote it, and the plain version of each |
 
-Read for the same purpose, not shipped. Flick's own pages, `flick/guides/lively.md` (scripts) and `flick/guides/shots.md` (camera), are written from scratch with what they
+The writer reads Flick's own page, `flick/guides/spoken.md`, before every script, and the pass that hunts dull lines reads it again. In the chat the agent can look up `talking`, `dialogue` and `humanizer`
+whenever lines sound written.
+
+Read for the same purpose, not shipped. Flick's own pages, `flick/guides/lively.md` and `flick/guides/spoken.md` (scripts) and `flick/guides/shots.md` (camera), are written from scratch with what they
 have in common; no passage, line or example is taken from any of them.
 
 | Repo (commit) | What was learned | Why it is not here |
@@ -63,6 +68,7 @@ have in common; no passage, line or example is taken from any of them.
 | [Moh4696/cinematic-skill](https://github.com/Moh4696/cinematic-skill) (`bf43556`, MIT) | The camera lands just after the thing appears | Made for its own renderer |
 | [YvonneMovingon/classic-cinematic-camera-skills](https://github.com/YvonneMovingon/classic-cinematic-camera-skills) (`362d446`, MIT) | Pulling focus from somebody near to somebody far in a stand-off | Prompts for one video service |
 | [smixs/visual-skills](https://github.com/smixs/visual-skills) (`df65a20`, CC BY 4.0) | Names for moves | Needs attribution wherever it is used |
+| [AlterLab-IEU/AlterLab-FC-Skills](https://github.com/AlterLab-IEU/AlterLab-FC-Skills) (`9559c97`, MIT) | Reading a script for its subtext first | General advice for full-length screenplays; nothing in it for somebody telling a story |
 
 ## Deliberately not vendored
 

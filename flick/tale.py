@@ -1,7 +1,7 @@
 """World stories: one person tells us, fast and plainly, about a place with one impossible rule.
 
-The writer writes what is heard and what is seen, one line for one picture, and nothing else. Code turns that into a screenplay, so the
-model spends its words on the story. How well it is told is counted here where it can be counted, and heard by a stranger where it cannot.
+The writer writes what is heard and what is seen, and nothing else: whole thoughts, the way somebody talks, with "//" in them wherever the
+picture changes. Code turns that into a screenplay, so the model spends its words on the story. How well it is told is counted here where it can be counted, and heard by a stranger where it cannot.
 """
 
 from __future__ import annotations
@@ -9,7 +9,7 @@ from __future__ import annotations
 import json
 import re
 
-from flick import study, voice
+from flick import cast, study, voice
 from flick.screenplay import CLICHES, EMOTIONS, MOODS, Note, content, sentences, spoken
 
 NAME = "world"
@@ -21,7 +21,13 @@ CLIMB = ("world", "want", "secret", "try", "low", "turn", "silence", "door")
 SHAPES = ("rule", "climb")
 NUMBER = re.compile(r"\d|\b(?:two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen|eighteen|nineteen|twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety|hundred|thousand|million|dozen)\b", re.I)
 VAGUE = re.compile(r"\b(?:something strange|something was wrong|some kind of|strange things|everything changed|weird stuff|a feeling that|for some reason|mysterious|nothing would ever be|never be the same|secrets?\b.{0,12}\bkept)\b", re.I)
-WINKS = re.compile(r"\b(?:literally|basically|honestly|let me explain|trust me|you guessed it|believe me|spoiler|crazy, right|turns out)\b", re.I)
+WINKS = re.compile(r"\b(?:literally|basically|let me explain|trust me|you guessed it|believe me|spoiler|crazy, right|turns out)\b", re.I)
+
+
+CUT = "//"       # in a line: the picture changes here, and the voice goes straight on
+# What people say on the way to what they mean. A few of these are a person; none is a summary, and one in every line is an act.
+HUMAN = re.compile(r"\b(?:I mean|anyway|well|okay|actually|honestly|to be fair|apparently|obviously|sort of|kind of|you know|I suppose|I guess|I think|I thought|I swear|I don't know|no idea|just|even|look|listen|right\?|not that|mind you|of course|weirdly|probably|or something|the thing is|don't ask|ask anyone|no, wait|wait, no|and I'm like)\b", re.I)
+CONTRACTED = re.compile(r"\b\w+['’](?:s|t|re|ve|ll|d|m)\b", re.I)
 
 
 def pitch_task(brief: str) -> str:
@@ -69,31 +75,35 @@ def pitches(found) -> list[dict]:
 def draft_task(idea, brief: str, words: int) -> str:
     climb = shape_of(idea) == "climb"
     parts = CLIMB if climb else PARTS
-    talk = """In this climb a third to a half of the lines are said out loud in the scene, one to nine words each: at least two exchanges of six lines or more where two people want opposite things and the teller
-  keeps quiet. The teller speaks in the scene too ("who": the teller's own id)."""
+    talk = """In this climb a third to a half of the lines are said out loud in the scene: at least two exchanges of six to twelve lines where two people want opposite things and the telling stops.
+  The teller speaks in the scene too ("who": the teller's own id)."""
     return f"""# Now write it
 {json.dumps(idea, ensure_ascii=False)}
 
-Write the whole film in the voice and the shape of the guide: about {words} words, {round(words / (7.2 if climb else 8.6))} to {round(words / (5.6 if climb else 6.8))} lines. Say every line out loud in your head as somebody who is calmly telling
-this to a friend. If it stumbles, shorten it. The brief again, which wins over everything: {brief!r}
+Write the whole film in the voice and the shape of the guide: about {words} words in {round(words / (13 if climb else 17))} to {round(words / (9 if climb else 12))} lines. There is only room for what matters: take the idea's three or four best
+moments and tell each of them properly, as it felt to be there, and leave the rest of the idea out. First hear this person: how they start a sentence, what they cannot stop mentioning, what they play down. Then let them talk to one friend
+who has asked "wait, what happened?". A list of short facts is a summary, and a summary is a failed film. The brief again, which wins over everything: {brief!r}
 
 Return only this JSON:
 {{"shape": "{'climb' if climb else 'rule'}", "title": "2 to 5 words", "logline": "one sentence", "turn": "what we believed, and what is so instead",
  "post": {{"title": "...", "about": "...", "tags": ["...", "..."]}},
- "characters": {{"<id>": {{"name": "...", "role": "who they are, age, job", "looks": "body, hair, clothes, one colour, one thing nobody else has", "wants": "what they are after, in every scene they are in", "talks": "how their lines sound, and the one thing only they would say", "voice": {{"ref": "<a voice>", "pitch": 0}}, "teller": true}}, ...}},
+ "characters": {{"<id>": {{"name": "...", "is": "girl|boy|woman|man|creature|thing", "role": "who they are, age, job", "looks": "body, hair, clothes, one colour, one thing nobody else has", "wants": "what they are after, in every scene they are in", "talks": "how their lines sound, and the one thing only they would say", "voice": {{"ref": "<a voice>", "pitch": 0}}, "teller": true}}, ...}},
  "places": {{"<id>": "what it looks like, its colours, its huge or odd thing with size and parts, who is there"}},
  "returns": "the small thing that comes back three times: where it is a passing joke, where it is in the way, where it matters",
  "still": "the one place where it stops being funny, and the thing we see there",
- "lines": [{{"id": "l01", "part": "{'|'.join(parts)}", "text": "...", "emotion": "...", "see": "...", "place": "<place id>", "outside": true, "twist": false, "mood": "...", "sfx": "..."}}]{', "next": "what walks in at the last line, and what the next film would be about, one sentence"' if climb else ''}}}
+ "lines": [{{"id": "l01", "part": "{'|'.join(parts)}", "text": "... // ... // ...", "emotion": "...", "see": ["...", "...", "..."], "place": "<place id>", "outside": true, "twist": false, "mood": "...", "sfx": "..."}}]{', "next": "what walks in at the last line, and what the next film would be about, one sentence"' if climb else ''}}}
 - post: what stands under the film when it is posted. title: the impossible rule as a plain claim, 3 to 7 words, then one emoji; it makes somebody ask how, and gives nothing away. about: two short
   sentences, the second a question people will want to argue about in the comments. tags: 5 to 8 plain words somebody would search for, no names of games, brands or channels.
-- characters: the teller first, then everybody named or seen close (four to eight people). A child is cast from the voices that are children or teenagers. Everybody who speaks has their own voice.
-- "who": "<id>" on a line that somebody else, or the teller, says out loud in the scene. Every other line is told by the teller. A line is one breath: never put told words and spoken
-  words in the same line. {talk if climb else 'Three to six such lines in the film.'}
-- "see": who is there, what they do on this word, and anything the world counts (a price, a health bar, how many are left). In every place one small joke that no line mentions: a sign, a list, a receipt.
+- characters: the teller first, then everybody named or seen close (three to six people). "is" says what we see and hear: the voice, the looks and every "he" or "she" agree with it. A girl or a woman has a voice marked f, a boy or a man one
+  marked m; a child is cast from the voices that are children or teenagers. "looks" says it so that nobody has to guess: the hair (how long, how it is worn), the clothes. Everybody who speaks has their own voice.
+- A line is one whole thought, one to four sentences, 8 to 40 words, said in one go. "{CUT}" inside it is where the picture changes while the voice goes on: every 4 to 12 words, where a person would half pause, never inside a name or between
+  "the" and its word. A short line has none. Now and then a line is just three words, because something has to land; two of those in a row are a list.
+- "see": one picture for each piece between the "{CUT}", in order: who is there, what they do on these words, and anything the world counts (a price, how many are left). In every place one small joke that no line mentions: a sign, a list, a receipt.
+- "who": "<id>" on a line that somebody else, or the teller, says out loud in the scene. Every other line is told by the teller. Never put told words and spoken words in the same line. {talk if climb else 'Once, at the moment that matters most, the telling stops and two people talk to each other for six to ten lines; elsewhere somebody may say a line or two.'}
+- A sound a person makes, inside the text where they would make it: [sigh] [chuckle] [laugh] [gasp] [sniff] [groan] [clear throat]. Two to five in the whole film, each where the feeling is too big or too small for a word.
 - "twist": true on the four to seven lines that turn the story, never more than 20 seconds (about 75 words) apart. The first comes in the first 15 seconds.
-- "emotion" is how the voice says it, one of: {', '.join(sorted(EMOTIONS))}. The teller is somebody with a stake in this: proud, sore, playful, worried, deadpan, and seldom
-  neutral in the first half; really moved, scared or angry in the second. Change it whenever the thought changes.
+- "emotion" is how the voice says this line, one of: {', '.join(sorted(EMOTIONS))}. The words already sound like it when they are read flat: somebody scared starts again and loses the end of the sentence, somebody
+  proud adds a detail nobody asked for, somebody sad talks about a thing. The teller has a stake in this: proud, sore, playful, worried, and hardly ever neutral; really moved, scared or angry in the second half. Change it whenever the thought changes.
 - "mood" is the music, one of: {', '.join(sorted(MOODS))}. Give it only on the line where it changes, four to six times in the film. The first half is mischief or wonder.
 - "sfx": where we see something make a noise: a word from the list of effects, on a third of the lines or so. Common ones (doors, steps, bells, water) are added by themselves where the
   words say them, so choose the ones that make it funny or frightening. "hold": seconds of silence after a line, at most twice, 0.4 to 1.0, where the film needs to stop."""
@@ -125,7 +135,7 @@ def shape_of(found) -> str:
 
 
 def compile_play(tale: dict, options: dict) -> dict:
-    """A tale is a list of lines; a screenplay is shots with beats. One line, one shot."""
+    """A tale is a list of thoughts; a screenplay is shots with beats. Every piece of a thought is a shot of its own, and `of` ties them together: they are recorded in one breath."""
     if not isinstance(tale, dict) or not isinstance(tale.get("lines"), list) or not isinstance(tale.get("characters"), dict) or not tale["characters"]:
         return {}
     pace, picture = study.told_like(options, PACE)
@@ -146,19 +156,26 @@ def compile_play(tale: dict, options: dict) -> dict:
         if x.get("place") and x["place"] != place:
             place, outside = x["place"], bool(x.get("outside"))
         outside = bool(x["outside"]) if "outside" in x else outside
-        line = {"id": f"l{n:02d}", "speaker": x["who"] if x.get("who") in chars else teller, "text": str(x["text"]).strip().strip("|").strip(), "emotion": x["emotion"] if x.get("emotion") in EMOTIONS else "neutral", "after": BREATH, "pace": round(pace, 2)}
-        if x.get("who") not in chars:
-            line["over"] = True
-        beats = [{"line": line}]
+        said, see = pieces(str(x["text"])), x.get("see")
+        see = [str(v) for v in see if v] if isinstance(see, list) else [str(see or "")]
+        for k, text in enumerate(said):
+            tag = f"{n:02d}{'abcdefgh'[k] if k else ''}"
+            line = {"id": f"l{tag}", "speaker": x["who"] if x.get("who") in chars else teller, "text": text, "emotion": x["emotion"] if x.get("emotion") in EMOTIONS else "neutral", "after": BREATH if k == len(said) - 1 else 0, "pace": round(pace, 2)}
+            if k:
+                line["of"] = f"l{n:02d}"
+            if x.get("who") not in chars:
+                line["over"] = True
+            shots.append({"id": f"s{tag}", "place": str(place or "here"), "outside": outside, "part": x.get("part"), "twist": bool(x.get("twist")) and not k, "mood": mood, "action": (see or [""])[min(k, len(see) - 1)] if see else "", "beats": [{"line": line}]})
         hold = x.get("hold")
         if isinstance(hold, (int, float)) and hold > 0:
-            beats.append({"hold": min(float(hold), 1.2)})
-        shots.append({"id": f"s{n:02d}", "place": str(place or "here"), "outside": outside, "part": x.get("part"), "twist": bool(x.get("twist")), "mood": mood, "action": str(x.get("see") or ""), "beats": beats})
+            shots[-1]["beats"].append({"hold": min(float(hold), 1.2)})
         if x.get("sfx"):
             sfx.append({"at": f"s{n:02d}", "sound": str(x["sfx"])})
+    turned = False
     for shot, following in zip(shots, shots[1:]):
-        if shot["twist"] or shot["part"] != following["part"]:
-            shot["beats"][0]["line"]["after"] = REST
+        line, turned = shot["beats"][0]["line"], shot["twist"] or (turned and bool(shot["beats"][0]["line"].get("of")))
+        if not following["beats"][0]["line"].get("of") and (turned or shot["part"] != following["part"]):
+            line["after"] = REST
     if shots:
         shots[-1]["beats"].append({"hold": 0.7})
     return {"title": tale.get("title"), "logline": tale.get("logline"), **({"post": post} if (post := posting(tale.get("post"))) else {}), "turn": tale.get("turn"), "shape": shape_of(tale), **({"next": " ".join(tale["next"].split())[:300]} if isinstance(tale.get("next"), str) and tale["next"].strip() else {}), "format": NAME, "aspect": options.get("aspect", "9:16"), "look": options.get("look"), "fps": 30, **({"picture": picture} if picture else {}),
@@ -177,6 +194,42 @@ def posting(raw) -> dict:
 
 def told(play: dict) -> list[dict]:
     return [b["line"] for s in play["shots"] for b in s["beats"] if "line" in b]
+
+
+def pieces(text: str) -> list[str]:
+    """A thought cut where its pictures change. A piece without two words in it belongs to its neighbour."""
+    out: list[str] = []
+    for part in (" ".join(x.strip().strip("|").split()) for x in text.split(CUT)):
+        if out and (len(spoken(out[-1]).split()) < 2 or len(spoken(part).split()) < 2):
+            out[-1] = f"{out[-1]} {part}".strip()
+        elif part:
+            out.append(part)
+    return out[:7] + ([] if len(out) < 8 else [" ".join(out[7:])])
+
+
+def spread(text: str, count: int) -> list[str]:
+    """New words for a thought that already has its pictures: as many pieces as there were, cut at a pause if there is one near."""
+    parts = pieces(text)
+    if len(parts) == count:
+        return parts
+    words, out = " ".join(parts).split(), []
+    for n in range(count, 1, -1):
+        want = len(words) / n
+        at = min(range(1, len(words) - n + 2), key=lambda i: abs(i - want) - (2.5 if words[i - 1][-1] in ",;:.!?" else 0)) if len(words) > n else 1
+        out.append(" ".join(words[:at]))
+        words = words[at:]
+    return [x for x in [*out, " ".join(words)] if x] if len(" ".join(parts).split()) >= count * 2 else []
+
+
+def thoughts(play: dict, mark: str = " ") -> list[dict]:
+    """The lines as they are said, with the pieces of each put together again; `ids` are the lines it is made of."""
+    out: list[dict] = []
+    for x in told(play):
+        if x.get("of") and out and out[-1]["id"] == x["of"]:
+            out[-1] = {**out[-1], "text": out[-1]["text"] + mark + x["text"], "ids": [*out[-1]["ids"], x["id"]]}
+        else:
+            out.append({**x, "ids": [x["id"]]})
+    return out
 
 
 def longest(said: list[dict]) -> int:
@@ -202,7 +255,7 @@ def lint(play: dict) -> list[Note]:
     def warn(where, msg):
         out.append(Note("warn", where, msg))
 
-    said = told(play)
+    said = thoughts(play)
     if not said:
         return out
     texts = {x["id"]: spoken(x["text"]) for x in said}
@@ -212,19 +265,19 @@ def lint(play: dict) -> list[Note]:
     if aim and words > aim * 1.15:
         warn("length", f"{words} words for a film of about {aim}; cut the lines that only repeat")
     if aim and words < aim * .8:
-        warn("detail", f"{words} words for a film of about {aim}; there is room for {aim - words} more: another absurd consequence, or one more step on the way to the truth")
+        warn("detail", f"{words} words for a film of about {aim}; there is room for {aim - words} more. No new events: take the moment that matters and stay in it, what was said, what it looked like, what you thought")
     first, climb = said[0], play.get("shape") == "climb"
-    if size[first["id"]] > (19 if climb else 15):
-        warn(first["id"], f"the first line takes {size[first['id']]} words; say it in {18 if climb else 14} or fewer, main clause first")
+    start = len(spoken(told(play)[0]["text"]).split())
+    if start > (22 if climb else 18):
+        warn(first["id"], f"the first picture takes {start} words; what is odd about this place is said in {20 if climb else 16} or fewer, and then a \"{CUT}\"")
     if "?" in texts[first["id"]] or re.match(r"(?:hi|hello|hey|welcome|so|imagine)\b", texts[first["id"]], re.I):
         warn(first["id"], "opens with a question or a greeting; the first words are the rule")
-    if words / len(said) > 10.5:
-        warn("sentences", f"{words / len(said):.1f} words a line on average; it should be 6 to 9, because every line is one picture and lasts as long as its words")
+    out += lint_voice(play, said, texts, size)
     for k, t in texts.items():
         if m := MISHEARD.search(t):
             warn(k, f"'{m[0]}' is written down as a slur or a crude word by automatic captions, and films get flagged for it; use another word")
-        if max((len(s.split()) for s in sentences(t)), default=0) > 19 or size[k] > 22:
-            warn(k, f"{size[k]} words in one picture; make it two lines, or shorter")
+        if size[k] > 48:
+            warn(k, f"{size[k]} words in one breath; make it two lines")
         for phrase in CLICHES:
             if phrase in t.lower() and phrase != "imagine ":
                 warn(k, f"stock phrase '{phrase}'; say what happens instead")
@@ -233,9 +286,9 @@ def lint(play: dict) -> list[Note]:
                 warn(k, f"'{m[0]}' says nothing; name the exact thing")
     if sum("turns out" in t.lower() for t in texts.values()) > 1:
         warn("voice", "'turns out' more than once")
-    short = [k for k, n in size.items() if n <= 4]
-    if len(short) < 2:
-        warn("rhythm", "hardly any very short lines; after two longer ones, land one of two to four words")
+    for x in told(play):
+        if (n := len(spoken(x["text"]).split())) > 17:
+            warn(x["id"], f"{n} words over one picture; put a \"{CUT}\" where the next thing is seen, and say in \"see\" what that is")
     starts = [t.split()[0].lower().strip(",.'\"") for t in texts.values()]
     for i in range(len(starts) - 2):
         if starts[i] == starts[i + 1] == starts[i + 2]:
@@ -253,17 +306,17 @@ def lint(play: dict) -> list[Note]:
     aloud = [x for x in said if not x.get("over")]
     share = sum(size[x["id"]] for x in aloud) / max(1, words)
     if len(aloud) < 2:
-        warn("aloud", "nobody in the story says anything out loud; three to six very short lines, where they are the best thing in the scene")
+        warn("aloud", "nobody in the story says anything out loud; stop telling at the moment that matters most, and let two people have it out for six to ten lines")
     elif climb and share < .18:
         warn("aloud", f"only {share:.0%} of the words are said by people in the scene; a climb is a third to a half talk. Play the arguments and the bargains instead of telling about them")
-    elif climb and longest(said) < 4:
-        warn("aloud", "nobody has a real exchange; twice in the film, six to ten lines go back and forth without the teller, each an answer to the one before")
-    elif share > (.62 if climb else .3):
-        warn("aloud", f"{share:.0%} of the words are dialogue; the teller tells it, the others get one short line each")
+    elif longest(said) < 4:
+        warn("aloud", f"nobody has a real exchange; {'twice' if climb else 'once'} in the film, six to ten lines go back and forth without the teller, each an answer to the one before")
+    elif share > (.62 if climb else .45):
+        warn("aloud", f"{share:.0%} of the words are dialogue; the teller carries it, and the talks are where it matters")
     for x in aloud:
-        if size[x["id"]] > (15 if climb else 13):
-            warn(x["id"], f"{size[x['id']]} words of dialogue; eight or fewer, or let the teller tell it")
-    if sum(bool(NUMBER.search(t)) for t in texts.values()) < max(3, len(said) // 9):
+        if size[x["id"]] > 26:
+            warn(x["id"], f"{size[x['id']]} words without being interrupted; the other one cuts in")
+    if sum(bool(NUMBER.search(t)) for t in texts.values()) < max(3, words // 90):
         warn("exact", "hardly any numbers; how many, how old, how long, how much, and never round")
     named = [c for k, c in chars.items() if k != teller and str(c.get("name") or "").split() and any(re.search(rf"\b{re.escape(str(c['name']).split()[-1])}\b", t, re.I) for t in texts.values())]
     if len(named) < (1 if climb else 2):
@@ -273,10 +326,13 @@ def lint(play: dict) -> list[Note]:
         warn(said[-1]["id"], "the last line brings nothing back; end on the first line or an early joke, meaning something else now")
     telling = [texts[x["id"]] for x in said if x.get("over")]
     joined = sum(bool(re.search(r"\b(?:because|so|but|until|when|if|then|which|after|before|while|except|the moment|meanwhile|now)\b", t, re.I)) for t in telling)
-    if joined < len(telling) * .3:
+    if joined < len(telling) * .5:
         warn("clarity", f"only {joined} of {len(telling)} told lines are joined to another by because, so, but, until, when or if; a listener hears a list, not a story")
+    flat = [x["id"] for x in said if x["emotion"] in ("neutral", "deadpan")]
+    if len(flat) > len(said) * .3:
+        warn("performance", f"{len(flat)} of {len(said)} lines are neutral or deadpan ({', '.join(flat[:6])}); a voice with no feeling in it is a machine reading. What does this person feel as they say it?")
     if len({x["emotion"] for x in said}) < 7:
-        warn("performance", f"only {len({x['emotion'] for x in said})} emotions in {len(said)} lines; the voice should change with every thought, eight or more")
+        warn("performance", f"only {len({x['emotion'] for x in said})} emotions in {len(said)} lines; the voice should change with every thought, seven or more")
     for a, b, c, d in zip(said, said[1:], said[2:], said[3:]):
         if a["emotion"] == b["emotion"] == c["emotion"] == d["emotion"]:
             warn("performance", f"four lines in a row are '{a['emotion']}' ({a['id']} to {d['id']})")
@@ -284,7 +340,7 @@ def lint(play: dict) -> list[Note]:
     # A turn often enough that nobody has time to leave.
     count, last, wait, turns = 0, 0, [], 0
     for s in play["shots"]:
-        k = next((b["line"]["id"] for b in s["beats"] if "line" in b), None)
+        k = next((b["line"]["id"] for b in s["beats"] if "line" in b and not b["line"].get("of")), None)
         if s.get("twist"):
             wait, last, turns = [*wait, (count - last, k)], count, turns + 1
         count += size.get(k, 0)
@@ -298,6 +354,7 @@ def lint(play: dict) -> list[Note]:
         warn("pictures", f"{len(blind)} lines have no picture ({', '.join(blind[:4])}); say in 'see' who is there and what happens")
     if len({s["place"] for s in play["shots"]}) < 2:
         warn("places", "it all happens in one place; go somewhere else at least once")
+    out += cast.agree(chars, {x["speaker"] for x in said})
     voices: dict = {}
     for who in {x["speaker"] for x in said}:
         v = chars[who].get("voice") or {}
@@ -308,10 +365,44 @@ def lint(play: dict) -> list[Note]:
     return out
 
 
+def lint_voice(play: dict, said: list[dict], texts: dict, size: dict) -> list[Note]:
+    """Is this somebody talking, or a summary with full stops? Counted over what the teller tells; people in a scene may be as short as they like."""
+    out: list[Note] = []
+    telling = [x for x in said if x.get("over")]
+    if len(telling) < 4:
+        return out
+    long = [len(s.split()) for x in telling for s in sentences(texts[x["id"]])]
+    words = sum(size[x["id"]] for x in telling)
+    mean, stubs = sum(long) / max(1, len(long)), sum(n <= 6 for n in long) / max(1, len(long))
+    if mean < 9.5 or stubs > .4:
+        out.append(Note("warn", "summary", f"the telling is a list of facts: {mean:.1f} words a sentence, {stubs:.0%} of them six words or fewer. Nobody talks like that. Tell fewer things, and tell each one the way it is told to a friend: "
+                        "\"so I did this, because of that, and you know what he said?\", 10 to 25 words, and only then a short one"))
+    clipped = [x["id"] for x in telling if size[x["id"]] <= 5]
+    for a, b in zip(telling, telling[1:]):
+        if a["id"] in clipped and b["id"] in clipped:
+            out.append(Note("warn", b["id"], "two tiny told lines in a row; make one thought of them, or let only the second one be short"))
+            break
+    everything = " ".join(texts.values())
+    if len(CONTRACTED.findall(everything)) < sum(size.values()) / 28:
+        out.append(Note("warn", "voice", "it is written, not said: people say didn't, I'd, it's, he'd, that's"))
+    human = [x["id"] for x in telling if HUMAN.search(texts[x["id"]])]
+    if len(human) < words / 70:
+        out.append(Note("warn", "voice", "nothing in it is only this person's: let them correct themselves, get sidetracked for five words, admit something, play something down (\"which, to be fair\", \"I mean\", \"no, wait\")"))
+    sounds = sum(x["text"].count("[") for x in said)
+    if sounds > max(3, sum(size.values()) // 55):
+        out.append(Note("warn", "voice", f"{sounds} sighs, laughs and gasps; keep the two to five that say more than a word would"))
+    return out
+
+
 # ---------------------------------------------------------------- what a stranger hears
 
 def aloud(play: dict) -> str:
-    return "\n".join(f"{x['id']}{'' if x.get('over') else ' ' + str(play['characters'][x['speaker']].get('name')) + ', out loud'}: {x['text']}" for x in told(play))
+    return "\n".join(f"{x['id']}{'' if x.get('over') else ' ' + str(play['characters'][x['speaker']].get('name')) + ', out loud'}: {x['text']}" for x in thoughts(play))
+
+
+def marked(play: dict) -> str:
+    """The same for whoever writes on it: with the feeling, and with the cuts in the words."""
+    return "\n".join(f"{x['id']}{'' if x.get('over') else ' ' + str(play['characters'][x['speaker']].get('name')) + ', out loud'} ({x.get('emotion')}): {x['text']}" for x in thoughts(play, f" {CUT} "))
 
 
 def read_task(play: dict, brief: str) -> str:
@@ -321,7 +412,7 @@ def read_task(play: dict, brief: str) -> str:
 
 You are fifteen, you have seen everything, and you are not polite. The film was ordered with: {brief!r}. Answer from what is there. Return JSON:
 {{"rule": "the rule of this place in your own words, or null if you are not sure", "story": "what happened and why, as you would tell a friend, in two sentences", "guess": "<line id where you already knew how it ends, or null>",
-"left": "<line id where you would have scrolled on, or null>", "laughed": ["<line ids>"], "lost": [{{"line": "<line id>", "ask": "what you did not get, as a question"}}], "flat": [{{"line": "<line id>", "why": "sounds written, repeats, explains the joke, does not follow from the rule, or anybody could have said it"}}],
+"left": "<line id where you would have scrolled on, or null>", "laughed": ["<line ids>"], "lost": [{{"line": "<line id>", "ask": "what you did not get, as a question"}}], "flat": [{{"line": "<line id>", "why": "sounds written or summed up and not said, repeats, explains the joke, does not follow from the rule, or anybody could have said it"}}],
 "felt": "<the line where you felt something, or null>", "missing": "the one thing you wanted to see or know and never got"}}
 At most six in "lost" and "flat" together, the worst first."""
 
@@ -342,8 +433,8 @@ Flat:
 """
     counted = "Counted:\n" + "\n".join(f"- {x}" for x in faults) + "\n" if faults else ""
     return f"""{said}{counted}
-If they could not say the rule or the story, that comes first: say it straighter and earlier. Where they were lost, put in the missing fact, in one plain line. Where it is flat, do not polish the words:
-find a stranger, more exact fact. If the end was guessed, plant less or turn it once more. Leave alone what they laughed at or felt. The reader wrote no lines for you; do not quote them.
+If they could not say the rule or the story, that comes first: say it straighter and earlier. Where they were lost, put in the missing fact, in passing, the way one says it. Where it is flat, do not polish the words:
+find a stranger, more exact fact, or say what it was like to be there. If it is a summary, drop an event and give its words to the one before. If the end was guessed, plant less or turn it once more. Leave alone what they laughed at or felt. The reader wrote no lines for you; do not quote them.
 Return the whole film again as the same JSON, with every line, changed or not."""
 
 
@@ -352,24 +443,24 @@ Return the whole film again as the same JSON, with every line, changed or not.""
 def liven_task(play: dict, guide_text: str) -> str:
     """Somebody else's eyes on every line: which of them could anybody have said, and what would this person say instead?"""
     who = "\n".join(f"- {c.get('name') or k}{' (tells it)' if c.get('narrator') else ''}: {c.get('role')}. Wants: {c.get('wants') or '?'}. Talks: {c.get('talks') or '?'}" for k, c in play["characters"].items())
-    n = len(told(play))
+    n = len(thoughts(play))
     return f"""{guide_text}
 
 # Your job
 You are brought in the night before filming, when a script is clear and in order and still a little dull. You did not write it. The people:
 {who}
 
-The script (a line without a name is told by the teller):
-{aloud(play)}
+The script (a line without a name is told by the teller; "{CUT}" is where the picture changes while the voice goes on, and stays where it is unless the words move):
+{marked(play)}
 
-Go through it line by line. A line is dull when it only reports, when somebody else in the film could have said it, when it says a feeling out loud, when it explains a joke, when its best word is in the middle,
+First read it from the top as if this person sat across from you. Where do they stop talking and start reading out? Then go through it line by line. A line is dull when it only reports, when it is clipped like a headline, when somebody else in the film could have said it, when it says a feeling out loud, when it explains a joke, when its best word is in the middle,
 or when the answer in a talk is the one we expected. Take the {max(6, n // 4)} to {max(9, n * 2 // 5)} dullest. For each, write three tries that are not alike: one with what the teller makes of the fact (proud, sore, wrong,
 lying a little), one with a stranger and more exact thing, one that comes from the side. Then choose, or keep the old one if it was better after all. Leave the rest alone.
 - The story stays: the same facts in the same order, everything a later line needs is still said, and nobody new. A stranger still follows it on one hearing, so a line that explains the rule, the want or
-  the plan stays as clear as it was. No line gets more than four words longer. Lines that follow each other still follow each other.
+  the plan stays as clear as it was. No line gets more than ten words longer, and none gets shorter just to sound clever. Lines that follow each other still follow each other.
 - Look at the talks as a whole: if two people simply agree or inform each other, turn the lines so that both want something and neither gets it yet.
 - If nothing small comes back three times, make something that is already there come back. If there is no place where it stops being funny, make one, out of a thing that is already there.
-Return JSON: {{"lines": {{"<line id>": {{"dull": "why, in a few words", "tries": ["...", "...", "..."], "text": "the one you chose", "emotion": "one of: {', '.join(sorted(EMOTIONS))}", "see": "only if the picture has to change"}}}}}}"""
+Return JSON: {{"lines": {{"<line id>": {{"dull": "why, in a few words", "tries": ["...", "...", "..."], "text": "the one you chose, with as many {CUT} as before", "emotion": "one of: {', '.join(sorted(EMOTIONS))}", "see": "only if the first picture of the line has to change"}}}}}}"""
 
 
 def taste_task(play: dict, pairs: dict) -> str:
@@ -388,22 +479,23 @@ Longer is not better, and clever is not better than true. Return JSON: {{"<line 
 def liven(play: dict, notes, reader=None) -> tuple[dict, int, int]:
     """The play with its dull lines said better: (play, how many were taken, how many were offered). What is spoken by whom never changes."""
     offered = notes.get("lines") if isinstance(notes, dict) and isinstance(notes.get("lines"), dict) else {}
-    old = {x["id"]: x for x in told(play)}
-    new = {k: v for k, v in offered.items() if k in old and isinstance(v, dict) and isinstance(v.get("text"), str) and v["text"].strip() and v["text"].strip() != old[k]["text"]
-           and len(v["text"].split()) <= len(old[k]["text"].split()) + 6}
+    old, said = {x["id"]: x for x in thoughts(play)}, lambda text: " ".join(pieces(text))
+    new = {k: {**v, "parts": parts} for k, v in offered.items() if k in old and isinstance(v, dict) and isinstance(v.get("text"), str) and said(v["text"]) and said(v["text"]) != old[k]["text"]
+           and len(v["text"].split()) <= len(old[k]["text"].split()) + 12 and (parts := spread(v["text"], len(old[k]["ids"])))}
     if new and reader:
         letter = {k: "BA"[i % 2] for i, k in enumerate(new)}  # the new one is A as often as it is B
-        pairs = {k: (v["text"].strip(), old[k]["text"])[::1 if letter[k] == "A" else -1] for k, v in new.items()}
-        said = reader(taste_task(play, pairs))
-        new = {k: v for k, v in new.items() if isinstance(said, dict) and str(said.get(k)).strip().upper()[:1] == letter[k]}
+        pairs = {k: (said(v["text"]), old[k]["text"])[::1 if letter[k] == "A" else -1] for k, v in new.items()}
+        liked = reader(taste_task(play, pairs))
+        new = {k: v for k, v in new.items() if isinstance(liked, dict) and str(liked.get(k)).strip().upper()[:1] == letter[k]}
     out = {**play, "shots": [dict(s) for s in play["shots"]]}
     for s in out["shots"]:
         beats = []
         for b in s["beats"]:
-            v = new.get(b["line"]["id"]) if "line" in b else None
+            v = new.get(b["line"].get("of") or b["line"]["id"]) if "line" in b else None
             if v:
-                b = {**b, "line": {**b["line"], "text": v["text"].strip().strip("|").strip(), **({"emotion": v["emotion"]} if v.get("emotion") in EMOTIONS else {})}}
-                if isinstance(v.get("see"), str) and len(v["see"].split()) > 4:
+                at = old[b["line"].get("of") or b["line"]["id"]]["ids"].index(b["line"]["id"])
+                b = {**b, "line": {**b["line"], "text": v["parts"][at], **({"emotion": v["emotion"]} if v.get("emotion") in EMOTIONS else {})}}
+                if not at and isinstance(v.get("see"), str) and len(v["see"].split()) > 4:
                     s["action"] = v["see"].strip()
             beats.append(b)
         s["beats"] = beats
@@ -419,7 +511,7 @@ def write(s, answer, guide_text: str, rules: str, brief: str, options: dict, log
         return {**play, "aim": aim} if play else {}
 
     def broken(play):
-        return ["it is not the JSON asked for: title, characters, places, lines"] if not play else [str(n) for n in check(play) if n.level == "error"]
+        return ["it is not the JSON asked for: title, characters, places, lines"] if not play else [str(n) for n in [*check(play), *cast.unsaid(play["characters"])] if n.level == "error"]
 
     def first():
         idea = options.get("idea")  # somebody has already heard the pitches and chosen

@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from flick.screenplay import Note
+
 # Kokoro v1.0, English. a = American, b = British; f = female, m = male. The notes are what a casting director would write down.
 VOICES = {
     "af_heart": "warm, open, early thirties; the friend who tells you the truth kindly",
@@ -35,9 +37,53 @@ VOICES = {
 }
 
 
+# Who somebody is to look at, and which voices that can be. The second letter of a voice says whose it is.
+SEXES = {"girl": "f", "woman": "f", "boy": "m", "man": "m"}
+KINDS = (*SEXES, "creature", "thing")
+YOUNG = {"girl": ("bf_lily", "af_sky", "af_bella"), "boy": ("am_puck", "am_liam")}
+
+
+def sounds(ref: str | None) -> str | None:
+    return ref[1] if ref in VOICES else None
+
+
+def agree(people: dict, speak=None) -> list[Note]:
+    """Does everybody sound like who they are? A boy's face with a girl's voice is the first thing anybody sees."""
+    out = []
+    for who, c in people.items():
+        is_, ref = (c.get("is"), (c.get("voice") or {}).get("ref")) if isinstance(c, dict) else (None, None)
+        if speak is not None and who not in speak or is_ not in SEXES or not sounds(ref):
+            continue
+        if sounds(ref) != SEXES[is_]:
+            fit = [v for v in VOICES if v[1] == SEXES[is_]]
+            out.append(Note("error", f"characters.{who}", f"is a {is_} and has the voice of a {'woman' if sounds(ref) == 'f' else 'man'} ({ref}); cast one of {', '.join(YOUNG.get(is_, fit))}"))
+        elif is_ in YOUNG and ref not in YOUNG[is_]:
+            out.append(Note("warn", f"characters.{who}", f"is a {is_} with a grown-up's voice ({ref}); cast one of {', '.join(YOUNG[is_])}"))
+    return out
+
+
+def unsaid(people: dict) -> list[Note]:
+    """Whoever is new has to say who they are, or the voice and the figure are guesses."""
+    return [Note("error", f"characters.{who}", f"\"is\" has to be one of {', '.join(KINDS)}: it decides the voice and the figure") for who, c in people.items() if isinstance(c, dict) and c.get("is") not in KINDS]
+
+
+def recast(play: dict) -> dict:
+    """The last word, when the writer would not change it: whoever sounds like somebody else gets the nearest voice nobody has yet."""
+    people = play.get("characters") or {}
+    for note in agree(people):
+        if note.level == "error":
+            c = people[note.where.partition(".")[2]]
+            taken, want = {(x.get("voice") or {}).get("ref") for x in people.values()}, SEXES[c["is"]]
+            pool = [*YOUNG.get(c["is"], ()), *sorted((v for v in VOICES if v[1] == want), key=lambda v: v[0] != c["voice"]["ref"][0])]
+            c["voice"] = {**c["voice"], "ref": next((v for v in pool if v not in taken), pool[0])}
+    return play
+
+
 def menu() -> str:
-    """The voice list as the writer reads it."""
-    return "\n".join(f"- {ref}: {note}" for ref, note in VOICES.items())
+    """The voice list as the writer reads it. The ones that were made as people, with five moods each, sound the most like one."""
+    from flick.voice import person
+    alive = [ref for ref in VOICES if person(ref)]
+    return "\n".join(f"- {ref}: {note}{' (sounds most like a real person: first choice for the teller and whoever talks the most)' if ref in alive else ''}" for ref, note in sorted(VOICES.items(), key=lambda x: x[0] not in alive))
 
 
 def name(ref: str) -> str:
@@ -46,14 +92,14 @@ def name(ref: str) -> str:
 
 def wish(ref: str | None) -> str:
     """What the writer is told when the person has already picked who tells it."""
-    return f"\nThe person has already cast the narrator: {ref} ({VOICES[ref]}). Write the narrator as somebody who sounds like that, and give this voice to nobody else." if ref else ""
+    return f"\nThe person has already cast the narrator: {ref} ({VOICES[ref]}). Write the narrator as somebody who sounds like that (a {'girl or a woman' if ref[1] == 'f' else 'boy or a man'}), and give this voice to nobody else." if ref else ""
 
 
 def narrate(play: dict, ref: str | None) -> dict:
     """Whoever tells the film gets the voice that was picked, as it was heard; anybody else who had it takes the narrator's old one."""
     people = play.get("characters") or {}
     if not ref or not people:
-        return play
+        return recast(play)
     said = [line.get("speaker") for shot in play.get("shots", []) for line in shot.get("lines", [])]
     teller = next((k for k, c in people.items() if c.get("narrator")), None) or max(people, key=said.count)
     old = (people[teller].get("voice") or {}).get("ref")
@@ -63,4 +109,6 @@ def narrate(play: dict, ref: str | None) -> dict:
             if (c.get("voice") or {}).get("ref") == ref:
                 c["voice"]["ref"] = spare
     people[teller]["voice"] = {"ref": ref}
-    return play
+    if (is_ := people[teller].get("is")) in SEXES and SEXES[is_] != ref[1]:  # the person chose the voice, so the figure follows it
+        people[teller]["is"] = {"girl": "boy", "boy": "girl", "woman": "man", "man": "woman"}[is_]
+    return recast(play)

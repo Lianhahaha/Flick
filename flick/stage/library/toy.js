@@ -83,33 +83,35 @@ function face(rig, F, o) {
   const pen = board.getContext('2d'), map = new THREE.CanvasTexture(board); map.colorSpace = THREE.SRGBColorSpace; map.anisotropy = 8; const m = paint(0xffffff, { map, rough: .6 }); m.transparent = true; m.depthWrite = false;
   put(g, new THREE.PlaneGeometry(R * size, R * size), m, [0, 0, F.flat + R * .010]).castShadow = false;
   const ink = '#20130f', brow = css(c.brows ?? (o.hair === 'bald' ? 0x3a2418 : tint(c.hair ?? 0x3a2418, .72))), iris = c.eyes === undefined ? null : css(c.eyes), pale = o.pale === true;
-  const S = PX / size, X = x => PX / 2 + x * S, Y = y => PX / 2 - y * S, eyeY = .06, eyeX = .36, mouthY = -.42;
+  const S = PX / size, X = x => PX / 2 + x * S, Y = y => PX / 2 - y * S, eyeY = .06, eyeX = .36, mouthY = -.42, fem = FEMALE(o), lip = fem ? css(c.lips ?? (o.is === 'woman' && o.age !== 'elder' ? 0xb5303f : 0x9c4044)) : ink;
   const line = (pts, width, color) => { pen.strokeStyle = color; pen.lineWidth = width * S; pen.lineCap = pen.lineJoin = 'round'; pen.beginPath(); pts.forEach(([x, y], i) => pen[i ? 'lineTo' : 'moveTo'](X(x), Y(y))); pen.stroke(); };
   const oval = (x, y, rx, ry, color) => { pen.fillStyle = color; pen.beginPath(); pen.ellipse(X(x), Y(y), Math.max(0, rx) * S, Math.max(0, ry) * S, 0, 0, TAU); pen.fill(); };
   const drop = (x, y, r) => { pen.fillStyle = '#8fe3ff'; pen.strokeStyle = 'rgba(30,110,170,.65)'; pen.lineWidth = .018 * S; pen.beginPath(); pen.moveTo(X(x), Y(y + r * 2.2)); pen.quadraticCurveTo(X(x + r * 1.5), Y(y - r * .2), X(x), Y(y - r)); pen.quadraticCurveTo(X(x - r * 1.5), Y(y - r * .2), X(x), Y(y + r * 2.2)); pen.fill(); pen.stroke(); };
 
+  const lash = (s, x, y, rise) => { for (const [a, b, l] of [[0, 0, .115], [-.045, .035, .10]]) line([[x + s * a, y + b * (rise < 0 ? -1 : 1)], [x + s * (a + l), y + b * (rise < 0 ? -1 : 1) + rise * .11]], .036, ink); };
   function eye(s, f, lids, look) {
     const x = s * eyeX + look[0] * .045, y = eyeY + look[1] * .04, happy = f.smile > .6 && f.squint > .36, wide = f.open > 1.09 || pale;
-    if (lids < .22 || happy) { const up = happy || f.smile > .3 ? 1 : -1; line(Array.from({ length: 13 }, (_, i) => { const u = i / 6 - 1; return [s * eyeX + u * .135, eyeY - .02 + up * (1 - u * u) * .11 - (up > 0 ? .02 : -.02)]; }), .062, ink); return; }
-    const w = wide ? .175 : .105, h = wide ? .205 : .165; pen.save();
+    if (lids < .22 || happy) { const up = happy || f.smile > .3 ? 1 : -1; line(Array.from({ length: 13 }, (_, i) => { const u = i / 6 - 1; return [s * eyeX + u * .135, eyeY - .02 + up * (1 - u * u) * .11 - (up > 0 ? .02 : -.02)]; }), .062, ink); if (fem) lash(s, s * eyeX + s * .12, eyeY - .02, up > 0 ? .4 : -.5); return; }
+    const w = (wide ? .175 : .105) * (fem ? 1.12 : 1), h = (wide ? .205 : .165) * (fem ? 1.08 : 1); pen.save();
     // The lid: a straight cut, which slopes in for anger and out for sadness.
     const cut = wide ? 1.3 : clamp(lids * 1.12, .3, 1.3), inner = -s, slope = clamp(f.slant * 2.6, -.9, .8) * h * .85, lidAt = y - h + 2 * h * cut, under = clamp(f.squint - .12, 0, .6) * h * 1.1;
     pen.beginPath(); pen.moveTo(X(x - w * 1.4), Y(lidAt + slope * (inner < 0 ? 1 : -1))); pen.lineTo(X(x + w * 1.4), Y(lidAt + slope * (inner < 0 ? -1 : 1))); pen.lineTo(X(x + w * 1.4), Y(y - h * 1.2 + under)); pen.lineTo(X(x - w * 1.4), Y(y - h * 1.2 + under)); pen.closePath(); pen.clip();
     if (wide) { oval(x, y, w, h, ink); oval(x, y, w - .024, h - .024, '#fffdf8'); if (!pale) { const r = lerp(.035, .085, clamp((f.pupil - .2) / .5)); oval(x + look[0] * .05, y + look[1] * .06, r, r * 1.1, ink); } else oval(x, y, .026, .026, '#9fb0a8'); }
     else { oval(x, y, w, h, ink); if (iris) oval(x, y - h * .22, w * .72, h * .60, iris); oval(x, y, w * (iris ? .5 : 0), h * (iris ? .55 : 0), ink); oval(x - w * .30, y + h * .42, w * .36, h * .30, '#fff'); oval(x + w * .32, y - h * .42, w * .18, h * .14, 'rgba(255,255,255,.8)'); if (f.tear > .2) oval(x, y - h * .72, w * .8, h * .26, 'rgba(150,225,255,.85)'); }
     pen.restore();
+    if (fem) { const top = Math.min(y + h * .62, lidAt - .01); lash(s, x + s * w * (top > y + h * .4 ? .74 : .95), top, .75); line([[x - s * w * .55, Math.min(y + h * .93, lidAt)], [x + s * w * .3, Math.min(y + h * .97, lidAt)], [x + s * w * .86, top]], .036, ink); }
     if (!wide && (cut < .95 || Math.abs(slope) > h * .25)) line([[x - w * 1.06, Math.min(y + h, lidAt) + slope * (inner < 0 ? 1 : -1) * .75], [x + w * 1.06, Math.min(y + h, lidAt) + slope * (inner < 0 ? -1 : 1) * .75]], .034, ink);
   }
   function mouth(f, open, shape, t) {
     const round = { E: .55, F: .9 }[shape] || 0, worry = f.shiver > .2 || (f.smile < -.05 && f.tilt > .32) || f.tear > .5, w = .25 * (o.mouthSize ?? 1) * (1 + .40 * Math.max(0, f.smile)) * lerp(1, .55, round), skew = f.skew * .10;
     if (open < .06) {
-      if (worry) line(Array.from({ length: 25 }, (_, i) => { const u = i / 12 - 1; return [u * w * .92, mouthY + .034 * Math.sin(u * 8.2 + (f.shiver > .5 ? t * 22 : 0)) - .02 * u * u]; }), .058, ink);
-      else line(Array.from({ length: 13 }, (_, i) => { const u = i / 6 - 1; return [u * w, mouthY + f.smile * .15 * (u * u * 1.3 - .4) + skew * u]; }), .056, ink);
+      if (worry) line(Array.from({ length: 25 }, (_, i) => { const u = i / 12 - 1; return [u * w * .92, mouthY + .034 * Math.sin(u * 8.2 + (f.shiver > .5 ? t * 22 : 0)) - .02 * u * u]; }), .058, lip);
+      else line(Array.from({ length: 13 }, (_, i) => { const u = i / 6 - 1; return [u * w, mouthY + f.smile * .15 * (u * u * 1.3 - .4) + skew * u]; }), fem ? .064 : .056, lip);
       return;
     }
     const h = open * .40, scream = f.smile < -.2, top = u => mouthY + .05 + (scream ? h * .30 * (1 - u * u) : f.smile * .10 * (u * u - .3)) + skew * u, low = u => top(scream ? 0 : u) - (scream ? h * .30 * (1 - u * u) : 0) - h * (1 - Math.abs(u) ** (round > .4 ? 2 : 2.6)) ** .5 - .02;
     pen.save(); pen.beginPath(); for (let i = 0; i <= 24; i++) { const u = i / 12 - 1; pen[i ? 'lineTo' : 'moveTo'](X(u * w), Y(top(u))); } for (let i = 24; i >= 0; i--) { const u = i / 12 - 1; pen.lineTo(X(u * w), Y(low(u))); } pen.closePath();
-    pen.fillStyle = '#5a1018'; pen.fill(); pen.lineWidth = .046 * S; pen.lineJoin = 'round'; pen.strokeStyle = ink; pen.stroke(); pen.clip(); if (open > .22) oval(0, low(0) + h * .02, w * .62, h * .34, '#f0737c'); if (open > .14 && round < .7) { pen.fillStyle = '#fffaf2'; pen.fillRect(X(-w), Y(top(0) + .06), w * 2 * S, (.06 + Math.min(.075, h * .28)) * S); } pen.restore();
+    pen.fillStyle = '#5a1018'; pen.fill(); pen.lineWidth = .046 * S; pen.lineJoin = 'round'; pen.strokeStyle = lip; pen.stroke(); pen.clip(); if (open > .22) oval(0, low(0) + h * .02, w * .62, h * .34, '#f0737c'); if (open > .14 && round < .7) { pen.fillStyle = '#fffaf2'; pen.fillRect(X(-w), Y(top(0) + .06), w * 2 * S, (.06 + Math.min(.075, h * .28)) * S); } pen.restore();
   }
   let drawn = '';
   rig.express = (f, { t = 0, gaze = [0, 0], mouth: mm = { open: 0, shape: 'X' }, seed = 0, shut = 0 } = {}) => {
@@ -117,7 +119,7 @@ function face(rig, F, o) {
     const key = [lids, open, mm.shape, ...look, f.open, f.squint, f.slant, f.pupil, f.brow, f.tilt, f.smile, f.tear, f.shiver, f.skew, busy ? t : 0].map(x => typeof x === 'number' ? x.toFixed(2 + (busy ? 1 : 0)) : x).join(); if (key === drawn) return; drawn = key;
     pen.clearRect(0, 0, PX, PX); const blush = clamp(.12 + .5 * Math.max(0, f.smile) + .25 * f.tear, 0, .6) * (pale ? 0 : 1);
     for (const s of [-1, 1]) { pen.globalAlpha = blush; oval(s * .60, -.20, .15, .095, css(o.blush ?? new THREE.Color(skin).lerp(new THREE.Color(0xff4a4a), .6).getHex())); pen.globalAlpha = 1; eye(s, f, lids, look); }
-    if (!pale || f.brow) for (const s of [-1, 1]) { const x = s * eyeX, y = eyeY + .30 + .15 * f.brow + (f.open > 1.09 ? .06 : 0), tilt = clamp(f.tilt, -.8, .8) * .20, inner = -s; line([[x + inner * .16, y + tilt], [x, y + .025], [x - inner * .16, y - tilt * .8]], .074, brow); }
+    if (!pale || f.brow) for (const s of [-1, 1]) { const x = s * eyeX, y = eyeY + .30 + .15 * f.brow + (f.open > 1.09 ? .06 : 0), tilt = clamp(f.tilt, -.8, .8) * .20, inner = -s; line([[x + inner * .16, y + tilt], [x, y + .025], [x - inner * .16, y - tilt * .8]], fem ? .048 : .074, brow); }
     mouth(f, open, mm.shape, t);
     if (o.freckles) for (const s of [-1, 1]) for (const [a, b] of [[.52, -.10], [.62, -.15], [.70, -.08]]) oval(s * a, b, .02, .02, css(tint(skin, .68)));
     if (o.wrinkles || o.age === 'elder') for (const s of [-1, 1]) line([[s * .56, -.26], [s * .50, -.36]], .022, css(tint(skin, .72)));
@@ -131,8 +133,11 @@ function face(rig, F, o) {
 
 // ---------------------------------------------------------------- body
 
+/** Whoever is a girl or a woman reads as one at a glance: lashes, finer brows, coloured lips, hair that falls round the face. */
+const FEMALE = o => o.is === 'girl' || o.is === 'woman', SOFT = ['long', 'bob', 'braids', 'ponytail', 'bun', 'pigtails'], soft = o => FEMALE(o) || (!o.is && SOFT.includes(o.hair));
+
 export function toyActor(o) {
-  const P = { ...PLANS[o.age in PLANS ? o.age : 'adult'] }, c = o.colors || {}, wide = o.build === 'round' ? 1.24 : o.build === 'thin' ? .86 : 1; P.torso *= wide; P.deep *= o.build === 'round' ? 1.65 : 1;
+  const P = { ...PLANS[o.age in PLANS ? o.age : 'adult'] }, c = o.colors || {}, wide = o.build === 'round' ? 1.24 : o.build === 'thin' ? .86 : 1; if (FEMALE(o) && o.build !== 'round') { P.torso *= .92; P.arm *= .90; P.leg *= .94; } P.torso *= wide; P.deep *= o.build === 'round' ? 1.65 : 1;
   const { R, hip, torso: W, deep: D, arm: A, leg: L } = P, skin = o.pale ? c.skin ?? 0x9fb3ab : c.skin ?? 0xf6c79b, top = c.top ?? 0xd8322f, low = c.bottom ?? 0x34466b, shoe = c.shoes ?? 0xf4f1ea, trim = c.trim ?? 0xffd24a, outfit = o.outfit ?? 'tee', skirt = o.skirt || outfit === 'dress' || outfit === 'robe';
   if (!FRONTS[outfit]) throw new Error(`unknown outfit "${outfit}"; there are: ${OUTFITS.join(', ')}`);
   const headY = 1 - R * 1.02, neck = headY - R * .96, sh = neck - A * .92, chest = lerp(hip, neck, .20), reachOf = (sh - hip) * 1.02 + .045, X = W * .5, S = W + A * 1.02;
@@ -173,11 +178,16 @@ function hairAndHats(rig, F, o) {
     else if (style === 'spiky') { cap(); if (!covered) for (let i = 0; i < 17; i++) { const x = (i % 6 - 2.5) * .36, z = .80 - Math.floor(i / 6) * .72; horn([[x, .84, z], [x * 1.12, 1.34, z + .10], [x * 1.34 + .14, 1.72 + rnd() * .30, z + .24]], .34, i, .75); } }
     else if (style === 'mohawk') { on([0, .80, -.1], [2.02, .50, 1.92], tones[1], .24); for (let i = 0; i < 7; i++) { const z = .86 - i * .30; horn([[0, .86, z], [0, 1.50, z - .02], [0, 1.94 - Math.abs(i - 2) * .07, z - .26]], .34, i, .6); } }
     else {
-      cap(); if (!covered) { for (let i = 0; i < 6; i++) { const x = -.92 + i * .33; horn([[x + .22, 1.10, .30], [x - .02, 1.12, .92], [x - .24, .74, 1.02], [x - .40, .52 + (i % 2) * .08, .96]], .34, i, .5); } for (let i = 0; i < 5; i++) { const x = -.7 + i * .36; horn([[x + .3, 1.06, .62], [x + .1, 1.38, .10], [x - .18, 1.24, -.72]], .36, i + 1, .55); } if (style === 'swoop') for (let i = 0; i < 4; i++) horn([[-.7 + i * .2, 1.06, .7], [-.1 + i * .3, 1.56 + i * .06, .80], [.72 + i * .22, 1.50 + i * .10, .50], [1.16 + i * .12, 1.20 + i * .2, .24]], .40, i, .55); } else if (!wear.includes('hood')) for (const s of [-1, 1]) horn([[s * .3, .74, .94], [s * .78, .62, 1.0], [s * .98, .26, .92]], .20, 0, .5);
+      cap();
+      if (soft(o)) { // parted, lying smooth over the brow and falling past the cheeks; a tuft on top is what makes a boy of everybody
+        if (!covered) { for (let i = 0; i < 5; i++) horn([[.30, 1.16, .62 - i * .06], [.02 - i * .16, 1.17 - i * .015, .99], [-.52 - i * .11, .92 - i * .05, 1.05 - i * .03], [-1.05, .46 - i * .10, .84 - i * .05]], .33, i, .42); for (let i = 0; i < 3; i++) horn([[.28, 1.16, .62 - i * .08], [.60 + i * .08, 1.10, .98], [.92 + i * .04, .82 - i * .06, .96 - i * .04], [1.06, .42 - i * .10, .80 - i * .05]], .32, i + 1, .42); on([0, 1.04, -.12], [2.02, .42, 1.86], tones[2], .21); }
+        if (!['short', 'swoop'].includes(style)) for (const s of [-1, 1]) horn([[s * 1.0, .80, .62], [s * 1.12, .25, .78], [s * 1.10, -.35, .76], [s * .98, -.86, .74]], .26, s > 0 ? 0 : 1, .62);
+        else for (const s of [-1, 1]) horn([[s * 1.0, .80, .50], [s * 1.14, .2, .62], [s * 1.10, -.30, .66], [s * .92, -.58, .78]], .30, s > 0 ? 0 : 1, .6);
+      } else if (!covered) { for (let i = 0; i < 6; i++) { const x = -.92 + i * .33; horn([[x + .22, 1.10, .30], [x - .02, 1.12, .92], [x - .24, .74, 1.02], [x - .40, .52 + (i % 2) * .08, .96]], .34, i, .5); } for (let i = 0; i < 5; i++) { const x = -.7 + i * .36; horn([[x + .3, 1.06, .62], [x + .1, 1.38, .10], [x - .18, 1.24, -.72]], .36, i + 1, .55); } if (style === 'swoop') for (let i = 0; i < 4; i++) horn([[-.7 + i * .2, 1.06, .7], [-.1 + i * .3, 1.56 + i * .06, .80], [.72 + i * .22, 1.50 + i * .10, .50], [1.16 + i * .12, 1.20 + i * .2, .24]], .40, i, .55); } else if (!wear.includes('hood')) for (const s of [-1, 1]) horn([[s * .3, .74, .94], [s * .78, .62, 1.0], [s * .98, .26, .92]], .20, 0, .5);
       const drop = { long: 2.7, bob: 1.35, braids: .5 }[style];
       if (drop) { on([0, .70 - drop / 2, -.92], [2.14, drop, .46], tones[0], .20); for (const s of [-1, 1]) { horn([[s * .94, .84, .60], [s * 1.12, .2, .74], [s * 1.10, .62 - drop * .62, .70], [s * .92, .60 - drop * .82, .72]], .30, 1, .6); on([s * 1.02, .64 - drop * .42, -.24], [.26, drop * .88, 1.20], tones[0], .11); } }
-      if (style === 'ponytail') { orb([0, .62, -1.12], .32, paint(c.band ?? c.top ?? 0xe0483f)); horn([[0, .66, -1.12], [0, .50, -1.72], [0, -.40, -1.86], [0, -1.30, -1.50]], .56, 2, .7); }
-      if (style === 'bun') { orb([0, 1.44, -.40], .52, tones[2]); orb([0, 1.10, -.40], .36, paint(c.band ?? c.top ?? 0xe0483f), [1.05, .35, 1.05]); }
+      if (style === 'ponytail') { orb([0, .62, -1.12], .32, paint(c.band ?? c.top ?? 0xe0483f)); horn(soft(o) ? [[0, .80, -1.10], [.62, 1.02, -1.50], [1.42, .10, -1.34], [1.50, -1.20, -.92]] : [[0, .66, -1.12], [0, .50, -1.72], [0, -.40, -1.86], [0, -1.30, -1.50]], .56, 2, .7); }
+      if (style === 'bun') { const y = covered ? .55 : 1.58, z = covered ? -1.30 : -.30; orb([0, y, z], .60, tones[2]); orb([.10, y + .12, z + .08], .50, tones[0]); orb([0, covered ? .5 : 1.22, covered ? -1.05 : z], .44, paint(c.band ?? c.trim ?? 0xe0483f), [1.05, .35, 1.05]); }
       if (style === 'pigtails' || style === 'braids') for (const s of [-1, 1]) { orb([s * 1.10, .52, -.20], .22, paint(c.band ?? 0xffd24a)); horn([[s * 1.10, .52, -.20], [s * 1.62, .20, -.10], [s * 1.54, -.72, .10], [s * 1.36, -1.20, .20]], .40, s > 0 ? 1 : 2, .8); }
     }
   }

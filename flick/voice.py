@@ -472,8 +472,19 @@ def align(text: str, heard: list[dict], length: float) -> list[dict]:
     return [{"w": w, "start": h["start"], "end": min(h["end"], length)} for w, h in zip(words, heard)]
 
 
-def cut_up(audio: np.ndarray, texts: list[str], heard: list[dict]) -> list[tuple[np.ndarray, list[dict]]] | None:
-    """One recording into its lines: [(sound, words with times)]. None if any line was not said as it was written."""
+LAUGHS = re.compile(r"^(?:(?:ha|he|hee|hah|heh)+|h+m+|u+g+h+|a+h+|o+h+|huh|phew|sigh\w*|gasp\w*|laugh\w*)$")
+
+
+def noises(texts: list[str], heard: list[dict]) -> list[dict]:
+    """What was heard without the laughs and sighs that were asked for: the ear writes them down as words nobody wrote."""
+    written = {w for t in texts for w in normal(t)}
+    return [w for w in heard if (said := "".join(normal(w["w"]))) in written or not LAUGHS.match(said)]
+
+
+def cut_up(audio: np.ndarray, texts: list[str], heard: list[dict], loose: bool = False) -> list[tuple[np.ndarray, list[dict]]] | None:
+    """One recording into its lines: [(sound, words with times)]. None if any line was not said as it was written.
+
+    `loose` is for the pieces of one sentence, which cannot be told apart from each other: the best places there are, whatever was said."""
     ends, at, slipped = [], 0, 0.0
     for text in texts:  # the words heard are shared out in order; a name written another way may be one word more or less
         want, best = len(text.split()), None
@@ -482,11 +493,13 @@ def cut_up(audio: np.ndarray, texts: list[str], heard: list[dict]) -> list[tuple
             if best is None or (slips, abs(n - want)) < best[:2]:
                 best = (slips, abs(n - want), n)
         slipped += best[0] * want
-        if best[0] > 0.25 or at + best[2] > len(heard):
+        if (best[0] > 0.25 and not loose) or at + best[2] > len(heard):
             return None
         at += best[2]
         ends.append(at)
-    if at != len(heard) or slipped > 0.08 * at:
+    if loose:
+        ends[-1] = max(ends[-1], len(heard))
+    elif at != len(heard) or slipped > 0.08 * at:
         return None  # something was said that nobody wrote
     window, cuts = SR // 200, [0]
     for e in ends[:-1]:
@@ -507,18 +520,30 @@ def cut_up(audio: np.ndarray, texts: list[str], heard: list[dict]) -> list[tuple
     return out
 
 
-def passages(said: list[dict]) -> list[list[dict]]:
-    """Which lines are told in one go: the same person, straight on, in feelings that are close, up to about fifteen seconds."""
-    runs: list[list[dict]] = []
+def breaths(said: list[dict]) -> list[list[dict]]:
+    """Lines that are pieces of one thought, together. Nobody stops in the middle of a sentence because the picture changes."""
+    out: list[list[dict]] = []
     for line in said:
-        run = runs[-1] if runs else None
-        a, b = (TONE[x.get("emotion", "neutral")] for x in (run[-1], line)) if run else (None, None)
-        near = run and None not in (a[0], b[0]) and abs(a[0] - b[0]) <= 2.2 and abs(a[2] - b[2]) <= .2
-        if near and line.get("pace") and run[-1]["speaker"] == line["speaker"] and "[" not in line["text"] + run[-1]["text"] and not line.get("seed") \
-                and len(run) < 5 and sum(len(x["text"].split()) for x in run) + len(line["text"].split()) <= 48:
-            run.append(line)
+        if line.get("of") and out and out[-1][0]["id"] == line["of"]:
+            out[-1].append(line)
         else:
-            runs.append([line])
+            out.append([line])
+    return out
+
+
+def passages(said: list[dict]) -> list[list[dict]]:
+    """Which lines are told in one go: a whole thought always, and short ones that follow each other in the same person and nearly the
+    same feeling, up to about fifteen seconds. A thought with a feeling of its own is played on its own, or the feeling is lost in the average."""
+    runs: list[list[dict]] = []
+    size = lambda some: sum(len(x["text"].split()) for x in some)
+    for thought in breaths(said):
+        run, line = runs[-1] if runs else None, thought[0]
+        a, b = (TONE[x.get("emotion", "neutral")] for x in (run[-1], line)) if run else (None, None)
+        near = run and None not in (a[0], b[0]) and abs(a[0] - b[0]) <= 1.3 and abs(a[2] - b[2]) <= .13 and MOOD.get(run[-1].get("emotion")) == MOOD.get(line.get("emotion"))
+        if near and line.get("pace") and run[-1]["speaker"] == line["speaker"] and not line.get("seed") and len(breaths(run)) < 4 and size(run) + size(thought) <= 34:
+            run.extend(thought)
+        else:
+            runs.append(list(thought))
     return runs
 
 
@@ -657,42 +682,72 @@ class Booth:
     def passage(self, run: list[dict]) -> list[dict]:
         """Lines that follow each other, told in one go, as a person would: one breath leads to the next sentence. Every word is
         checked, and the recording is cut where it is quietest. A passage that goes wrong is told in halves, and then line by line."""
-        if len(run) < 2 or not self.actor or not self.ear or any(self.recorded(x) for x in run):
+        if len(run) < 2 or not self.actor or not self.ear:
             return [self.perform(x) for x in run]
-        texts = [spoken(x.get("say", x["text"])) for x in run]
+        kept = [self.recorded(x) for x in run]
+        if all(kept):
+            return kept
+        thoughts = breaths(run)
+        if len(thoughts) > 1 and any(kept):  # one of them was written again: only that one is said again
+            return [take for thought in thoughts for take in self.passage(thought)]
+        asked, texts = [x.get("say", x["text"]) for x in run], [spoken(x.get("say", x["text"])) for x in run]
+        whole_text, plain = " ".join(asked), " ".join(texts)
         lead = max(run, key=lambda x: abs(TONE[x.get("emotion", "neutral")][0] or 0) + len(x["text"]) / 40).get("emotion", "neutral")
-        cast, how = self.play["characters"][run[0]["speaker"]].get("voice", {}), DIRECTION[lead]
-        best = None
-        for n in range(2):
-            audio = trim(self.actor.say(" ".join(texts), self.reference(run[0]["speaker"], lead), how["temp"], run[0].get("seed", 0) * 100 + 50 + n))
-            audio = level(shift_pitch(audio, tuning(cast)), -20)
-            if run[0].get("pace"):
-                audio = hurry(audio, " ".join(texts), run[0]["pace"])
+        speaker, cast, how = run[0]["speaker"], self.play["characters"][run[0]["speaker"]].get("voice", {}), DIRECTION[lead]
+        alive, still, pace = person(cast.get("ref", "af_heart")), self.calm(speaker), run[0].get("pace")
+        cue, best, spare = CUE.get(lead) if "[" not in whole_text else None, None, None
+        for n in range(self.takes + 1):
+            if n == self.takes and best:
+                break
+            # The first try is played to the hilt. If words were lost every time, the last one is steadier.
+            say = f"{cue} {whole_text}" if cue and n == 1 else whole_text if n < self.takes else plain
+            audio = trim(self.actor.say(say, self.reference(speaker, lead), how["temp"] * (1 if n < self.takes else .6), run[0].get("seed", 0) * 100 + 50 + n))
+            audio = audio if alive else nudge(audio, voiceprint(audio, plain), still, lead)
+            audio = level(breathe(shift_pitch(audio, tuning(cast)), how.get("breath", 0)), -20 + how["gain"])
+            if pace:
+                audio = hurry(audio, plain, pace * (1 + (TONE[lead][2] - 1) * .6))
             whole = self.folder / "takes" / f"{run[0]['id']}-{run[-1]['id']}-{n}.wav"
             write_wav(whole, audio)
-            parts = cut_up(audio, texts, self.ear.words(whole))
+            words = self.ear.words(whole)
+            heard = noises(texts, words) if "[" in say else words
+            slips = word_errors(plain, " ".join(w["w"] for w in heard), self.names)
+            if spare is None or slips < spare[0]:
+                spare = (slips, n, audio, heard)
+            parts = cut_up(audio, texts, heard)
             if not parts:
                 continue
-            # The pace of the whole can be right while one sentence is rushed. Then it is told again, and the calmer one is kept.
-            fastest = max(len(normal(text)) / max(len(piece) / SR, .1) for text, (piece, _) in zip(texts, parts))
-            if best is None or fastest < best[0]:
-                best = (fastest, n, parts, len(audio) / SR)
-            if fastest <= RUSHED * (run[0].get("pace") or CALM):
+            # The pace of the whole can be right while one sentence is rushed; and of two good readings the one that means it is kept.
+            fastest = max(len(normal(text)) / max(len(piece) / SR, .1) for text, (piece, _) in zip(texts, parts) if len(normal(text)) > 3) if any(len(normal(x)) > 3 for x in texts) else 0
+            now, (tune, _) = voiceprint(audio, plain), melody(audio)
+            away = off_tone({**now, "pitch": now["pitch"] and now["pitch"] / 2 ** (tuning(cast) / 12)}, still, lead)
+            rushed = max(0, fastest - RUSHED * (pace or CALM))
+            score = min(tune, 5) * .15 * how["range"] - 1.4 * away - rushed
+            if best is None or score > best[0]:
+                best = (score, n, parts, len(audio) / SR, away, tune)
+            if not self.patient and away <= NEAR and not rushed and tune >= 1.7 * how["range"]:
                 break
+        if not best and len(thoughts) == 1 and spare:  # one sentence stays one sentence, even with a word that the ear did not catch
+            slips, n, audio, heard = spare
+            if parts := cut_up(audio, texts, heard, loose=True):
+                best = (0, n, parts, len(audio) / SR, 0, 0)
+                if slips > GARBLED:
+                    self.log(f"  {run[0]['id']} heard: {' '.join(w['w'] for w in heard)}  <-- CHECK")
         if best:
-            _, n, parts, total = best
+            _, n, parts, total, away, tune = best
             out = []
             for line, text, (piece, words) in zip(run, texts, parts):
                 write_wav(self.folder / f"{line['id']}.wav", piece)
                 length = len(piece) / SR
-                take = dict(key=self.key(line, VERSION), engine=self.actor.name, take=n, wav=f"{line['id']}.wav", duration=round(length, 4), errors=0.0, passage=run[0]["id"],
-                            rate=round(len(normal(text)) / max(length, .1), 2), heard=" ".join(w["w"] for w in words), words=align(text, words, length))
+                take = dict(key=self.key(line, VERSION), engine=self.actor.name, take=n, wav=f"{line['id']}.wav", duration=round(length, 4), errors=round(word_errors(text, " ".join(w["w"] for w in words), self.names), 3), passage=run[0]["id"],
+                            rate=round(len(normal(text)) / max(length, .1), 2), tone=away, melody=round(tune, 2), heard=" ".join(w["w"] for w in words), words=align(text, words, length))
                 (self.folder / f"{line['id']}.json").write_text(json.dumps(take, indent=1), encoding="utf-8")
                 out.append(take)
-            self.log(f"  {run[0]['id']}-{run[-1]['id']} told in one go, {total:.1f}s")
+            self.log(f"  {run[0]['id']}-{run[-1]['id']} {lead}, told in one go, {total:.1f}s, tone off by {away:.2f}, melody {tune:.1f}st")
             return out
-        half = len(run) // 2
-        return [*self.passage(run[:half]), *self.passage(run[half:])]
+        half = max(1, len(thoughts) // 2)
+        if len(thoughts) == 1:  # the ear heard fewer words than there are pieces
+            return [self.perform(x) for x in run]
+        return [*self.passage(sum(thoughts[:half], [])), *self.passage(sum(thoughts[half:], []))]
 
     def perform(self, line: dict) -> dict:
         emotion = line.get("emotion", "neutral")
@@ -727,10 +782,11 @@ class Booth:
             if line.get("lively") and not how.get("breath"):
                 audio = liven(audio, line["lively"])
             if line.get("pace"):
-                audio = hurry(audio, text, line["pace"])
+                audio = hurry(audio, text, line["pace"] * (1 + (TONE[emotion][2] - 1) * .6))
             wav = self.folder / "takes" / f"{line['id']}-{n}.wav"
             write_wav(wav, audio)
             heard = self.ear.words(wav) if self.ear else []
+            heard = noises([spoken(text)], heard) if "[" in text else heard
             errors = word_errors(spoken(text), " ".join(w["w"] for w in heard), self.names) if self.ear else 0.0
             length, (tune, voiced) = len(audio) / SR, melody(audio)
             # The size of the body is not a feeling: take the character's own pitch out again before judging the tone.

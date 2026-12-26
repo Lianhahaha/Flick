@@ -13,6 +13,10 @@ All notable changes to Flick are documented here. The format follows
 
 ### Added
 
+- Lines are whole thoughts now, told the way one tells a friend, and the pictures change while the voice goes on ("//" in a script). A guide to it, `flick/guides/spoken.md`, and a check that says so when the telling is a list of facts
+- Two skills for how people talk, `dialogue` and `humanizer`; the writer works by them and the chat can read them
+- Everybody in a script says whether they are a girl, a boy, a woman or a man, and the voice and the figure follow it. Girls and women in the toy world have lashes, finer brows, coloured lips and hair that falls round the face
+- Sighs, laughs, gasps and sniffs inside a sentence, understood by the ear and left out of the captions; a sad line is slower than a happy one; the reading that means it most wins
 - The chat can do what a coding agent can, for films: search the web and open public pages, use your connectors, read the skills you installed, see pictures and notes you drop in, watch movement, listen to the lines, send out up to three helpers at once, ask you with answers to press, and go on with a talk after Flick was closed
 - The chat is an agent loop: look at frames, search the models, check, read up on a craft, write down steps, remember. It sees what came of every change and mends it before it answers, with Claude Code, Codex and OpenCode alike. [How it works](docs/harness.md)
 - `/plan` says what it would do and changes nothing; `/fix`, `/dress`, `/punch-up`, `/shoot-better` and `/review` are saved requests, and `commands/*.md` adds your own

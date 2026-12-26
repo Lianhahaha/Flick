@@ -35,7 +35,7 @@ A line is something one person does to another: tease, corner, dodge, bribe, con
 - **The word that surprises goes last.** "She left me for a man who owns a boat" is funnier than "A man who owns a boat is who she left me for". Then stop. Never explain,
   never talk over a laugh, at most one topper.
 - **The calm one gets the best line.**
-- **Say it as people do.** Most sentences are 8 to 18 words and carry a thought to its end. None over 24. Build them differently: a question, an accusation, an offer, half a
+- **Say it as people do** ("Talking, not summing up" has more on it). Most sentences are 8 to 18 words and carry a thought to its end. None over 24. Build them differently: a question, an accusation, an offer, half a
   memory, an order. At most every third line has a "because" or a ", so" in it. Four words or fewer is a punch: one in four at
   most, never two in a row, never a line of a single word.
 - **Once, plainly.** However strange the story is, one line near the middle says the answer or the point in words a ten-year-old would use, and somebody reacts to it badly.
@@ -123,7 +123,7 @@ Return one JSON object. Shots hold beats in playing order. Never write times exc
   "learn": [ { "line": "<line id>", "knows": "what they can repeat tomorrow" } ],
   "plain": "<id of the line that says the answer straight, in films that explain something>", "asked_for": {},
   "format": "<format>", "aspect": "9:16", "fps": 24, "look": "<look>", "key": "D",
-  "characters": { "id": { "name": "...", "kind": "human", "narrator": true, "role": "who they are, how old, what they want, how they talk",
+  "characters": { "id": { "name": "...", "kind": "human", "is": "girl|boy|woman|man|creature|thing", "narrator": true, "role": "who they are, how old, what they want, how they talk",
       "voice": { "ref": "<installed voice>", "pitch": 0, "speed": 1.0 } } },
   "shots": [ { "id": "snake_case", "place": "the laundrette on Mill Road", "outside": false, "mood": "silence|dread|mischief|action|tender|wonder|longing|grief|hope|triumph",
       "intensity": 0.0-1.0, "intent": "why this shot exists", "action": "what we see",
@@ -134,5 +134,6 @@ Return one JSON object. Shots hold beats in playing order. Never write times exc
 
 `asked_for` stays empty unless the brief rules out a default. Then: { "viewer" | "funny" | "learn" | "cast" | "human" | "places" | "detail": "<the exact words of the brief
 that rule it out>" }: "cast" for one or two people, "human" for animals, objects or creatures, "places" for one place, "detail" for a film told only by a narrator, "narrator" for no storyteller, "fight" for no fight, "powers" for a fight without powers.
+`is` decides how somebody looks and sounds: a girl or a woman has a voice marked f, a boy or a man one marked m, and every "he" and "she" agrees with it.
 `pitch` is in semitones: monsters -2 to -4, small children +3 to +5. One shot for every 4 to 7 seconds. A `mark` names every moment something visible happens, because
 the director and the sound both hang off marks.

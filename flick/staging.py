@@ -11,6 +11,7 @@ import re
 from pathlib import Path
 
 from flick import assets
+from flick.cast import SEXES
 from flick.screenplay import Note, spoken
 from flick.timeline import bare, compile_timeline
 
@@ -108,6 +109,8 @@ def check(plan: dict, play: dict) -> list[Note]:
         if sid not in ids:
             err(sid, f"is not a shot in the screenplay; those are: {', '.join(ids)}")
     for who, c in plan["cast"].items():
+        if isinstance(c, dict) and c.get("is") is not None and c["is"] not in SEXES:
+            err(f"cast.{who}", f"'is' says '{c['is']}'; it is one of {', '.join(SEXES)}")
         if isinstance(c, dict) and c.get("kind", "person") not in KINDS:
             err(f"cast.{who}", f"'{c['kind']}' is not a kind of actor: {', '.join(KINDS)}; a cat is kind \"animal\" with species \"cat\", a cup is kind \"thing\" with shape \"cup\"")
     for name, s in plan["sets"].items():
@@ -293,6 +296,27 @@ WRITTEN_ON = {"sign", "shop"}
 INDOOR = {"room", "studio", "stage", "void"}  # the props that show their text
 
 
+def role_of(who: str, people: dict) -> dict:
+    """The person of the script behind an actor: "pilarTiny" is Pilar, seen small."""
+    names = [k for k in people if who == k or who.lower().startswith(k.lower())]
+    return people.get(max(names, key=len)) or {} if names else {}
+
+
+def dress(plan: dict, play: dict) -> dict:
+    """Whoever is a girl, a boy, a woman or a man in the script is one in the picture, whatever the director wrote."""
+    people = play.get("characters") or {}
+    for who, c in (plan.get("cast") or {}).items():
+        is_ = role_of(who, people).get("is")
+        if isinstance(c, dict) and c.get("kind", "person") == "person" and is_ in SEXES:
+            c["is"] = is_
+            if is_ in ("girl", "boy") and c.get("age") in (None, "adult", "elder"):
+                c["age"] = "teen"
+            if SEXES[is_] == "f":
+                c.pop("beard", None)
+                c.pop("moustache", None)
+    return plan
+
+
 def lint(plan: dict, play: dict) -> list[Note]:
     """What plays, but does not show what was meant. Goes to the director with the first frames."""
     out: list[Note] = []
@@ -308,6 +332,8 @@ def lint(plan: dict, play: dict) -> list[Note]:
         kind = str(((play.get("characters") or {}).get(who) or {}).get("kind", "")).lower()
         if kind == "human" and isinstance(c, dict) and c.get("kind") != "person":
             warn(f"cast.{who}", f"the script says a person, but this is a {c.get('kind')}; use kind \"person\"")
+        if isinstance(c, dict) and c.get("kind", "person") == "person" and c.get("is") in ("girl", "woman") and c.get("hair") in ("spiky", "mohawk", "bald") and not re.search(r"spik|mohawk|bald|shav", role, re.I):
+            warn(f"cast.{who}", f"is a {c['is']} with {c['hair']} hair, which nobody asked for; long, bob, braids, ponytail, bun or pigtails are read at once")
         if not any(who in (s.get("actors") or {}) for s in plan.get("shots", {}).values() if isinstance(s, dict)):
             warn(f"cast.{who}", "is never in a shot")
     for name, s in (plan.get("sets") or {}).items():

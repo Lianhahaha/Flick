@@ -265,3 +265,74 @@ def test_a_camera_may_look_past_somebody_and_sameness_is_counted():
         plan["shots"][i]["camera"] = [{"on": "ida", "size": "close", "past": "tom", "move": "push"}, {"on": "tom", "size": "wide", "height": "low", "move": ("pull", "crash", "static")[n % 3]}, {"on": "ida", "size": "face", "height": "high", "move": "jolt"}]
     notes = " ".join(map(str, staging.lint_pictures(plan, play)))
     assert "same thing" not in notes and "straight in front" not in notes and "plain mediums" not in notes
+
+
+def a_talker():
+    """The same place, told by somebody and not summed up."""
+    told = [("In my town you're not allowed to finish a song, // and I know how that sounds, // but if you do, the lighthouse turns round and looks at you.", {"emotion": "nervous", "see": ["Ida stands in front of the huge lighthouse", "Ida pulls a face at us", "the lamp swings round onto a man"]}),
+            ("I'm Ida, I'm eleven, and I clean the windows up there, // which is 4 coins a week, so I'm not complaining.", {"emotion": "proud", "twist": True}),
+            ("So I opened the little door at the back, // because honestly, who wouldn't, and there was my brother Tom on a folding chair.", {"emotion": "wonder", "hold": .5})]
+    row = [("Six years?", "tom", "anger"), ("I didn't know there was a door!", "ida", "shock"), ("It's written on it. It says door.", "tom", "sarcastic"), ("I was five, Tom!", "ida", "pleading")]
+    end = [("[sigh] Anyway, we're allowed to finish songs now, // and it's still awful, because he does all the verses.", {"emotion": "amused"})]
+    return {**a_tale(), "lines": [*[{"part": "life", "text": t, "place": "town", "see": "Ida climbs the stairs with a bucket", **m} for t, m in told], *[{"part": "look", "text": t, "who": w, "emotion": e, "see": "Ida and Tom argue in the lamp room", "place": "lamp"} for t, w, e in row],
+                                  *[{"part": "after", "text": t, "place": "town", "see": "the whole pier sings along badly", **m} for t, m in end]]}
+
+
+def test_a_thought_runs_on_while_the_pictures_change():
+    play = tale.compile_play(a_talker(), {"look": "toy3d"})
+    assert screenplay.validate(play) == []
+    ids = [x["id"] for x in tale.told(play)]
+    assert ids[:5] == ["l01", "l01b", "l01c", "l02", "l02b"] and [x.get("of") for x in tale.told(play)][:4] == [None, "l01", "l01", None]
+    assert play["shots"][1]["action"] == "Ida pulls a face at us" and play["shots"][4]["action"] == "Ida climbs the stairs with a bucket"
+    clock = timeline.compile_timeline(play)["lines"]
+    assert clock[1]["start"] == clock[0]["end"] and clock[2]["start"] == clock[1]["end"]   # not a hair of silence inside a sentence
+    assert clock[5]["start"] - clock[4]["end"] >= tale.REST - .01                          # but a rest after the thought that turns the story
+    whole = tale.thoughts(play)
+    assert len(whole) == 8 and whole[0]["text"].startswith("In my town") and "//" not in tale.aloud(play) and "//" in tale.marked(play)
+    assert tale.longest(whole) == 4
+    assert len(voice.passages(tale.told(play))[0]) == 3
+    assert tale.pieces("one two // [sigh] // three four five // six") == ["one two [sigh]", "three four five six"]
+    assert tale.spread("Nobody told me that, and I was standing right there", 2) == ["Nobody told me that,", "and I was standing right there"] and tale.spread("No.", 3) == []
+
+
+def test_a_summary_is_told_from_somebody_talking():
+    clipped = a_tale()
+    clipped["lines"] = [{**clipped["lines"][0], "text": t, "emotion": "proud"} for t in ("I am small.", "The river rose.", "The clerk grew six metres.", "He got stuck in the door.", "I had a plan.", "It failed.")]
+    wrong = {n.where for n in tale.lint(tale.compile_play(clipped, {}))}
+    fine = {n.where for n in tale.lint(tale.compile_play(a_talker(), {}))}
+    assert {"summary", "voice"} <= wrong and not {"summary", "voice", "aloud"} & fine
+
+
+def test_new_words_for_a_thought_keep_its_pictures():
+    play = tale.compile_play(a_talker(), {"look": "toy3d"})
+    new, taken, _ = tale.liven(play, {"lines": {"l02": {"text": "I'm Ida, eleven, and I do the windows, and nobody else has ever wanted to.", "emotion": "smug"}}})
+    said = {x["id"]: x for x in tale.told(new)}
+    assert taken == 1 and said["l02"]["text"] == "I'm Ida, eleven, and I do the windows," or said["l02b"]["text"].endswith("wanted to.")
+    assert said["l02"]["emotion"] == said["l02b"]["emotion"] == "smug" and len(new["shots"]) == len(play["shots"])
+
+
+def test_everybody_sounds_like_who_they_are():
+    from flick import cast
+    play = tale.compile_play(a_tale(), {"look": "toy3d"})
+    people = play["characters"]
+    assert any(n.level == "error" for n in cast.unsaid(people))
+    people["ida"]["is"], people["tom"]["is"] = "girl", "boy"
+    assert not cast.agree(people) and not cast.unsaid(people)
+    people["ida"]["voice"], people["tom"]["voice"] = {"ref": "am_michael"}, {"ref": "bm_george"}
+    said = [str(n) for n in cast.agree(people)]
+    assert "is a girl and has the voice of a man" in said[0] and "grown-up" in said[1]
+    assert any("voice of a man" in str(n) for n in screenplay.validate(play))
+    cast.recast(play)
+    assert people["ida"]["voice"]["ref"] == "bf_lily" and screenplay.validate(play) == []
+    # A voice that was chosen by hand is kept, and the figure follows it.
+    cast.narrate(play, "am_puck")
+    assert people["ida"]["is"] == "boy" and people["ida"]["voice"]["ref"] == "am_puck" and screenplay.validate(play) == []
+    people["tom"]["is"] = "wizard"
+    assert any("'wizard'" in str(n) for n in screenplay.validate(play))
+
+
+def test_the_figure_is_who_the_script_says():
+    play = tale.compile_play(a_tale(), {"look": "toy3d"})
+    play["characters"]["ida"]["is"] = "girl"
+    plan = staging.dress({"cast": {"ida": {"kind": "person", "age": "adult", "moustache": True}, "idaTiny": {"kind": "person", "age": "child"}, "tom": {"kind": "person"}, "horse": {"kind": "animal"}}}, play)
+    assert plan["cast"]["ida"] == {"kind": "person", "age": "teen", "is": "girl"} and plan["cast"]["idaTiny"]["is"] == "girl" and "is" not in plan["cast"]["tom"] and "is" not in plan["cast"]["horse"]

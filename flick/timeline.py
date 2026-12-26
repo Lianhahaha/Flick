@@ -44,6 +44,8 @@ def compile_timeline(play: dict, takes: dict[str, dict] | None = None) -> dict:
                 line = beat["line"]
                 take = takes.get(line["id"], {})
                 length = take.get("duration") or estimate(line["text"], line.get("pace"))
+                if line.get("of") and said:
+                    t = said[-1]["end"]  # the same breath over a new picture: the cut waits for a whole frame, the voice does not
                 said.append({
                     "id": line["id"], "shot": shot["id"], "over": bool(line.get("over")),
                     # A narrated line is heard over the picture: nobody on screen mouths it, turns to it or is cut to for it.

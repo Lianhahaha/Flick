@@ -1,6 +1,6 @@
-## This film is told: one shot is one line, and one picture
+## This film is told: one shot is one line, or one piece of a line, and one picture
 
-A teller speaks over the pictures without a pause, and there is a cut at every line, and another inside most lines: **a new picture every 1.3 to 1.6 seconds**. That changes how you stage it:
+A teller speaks over the pictures without a pause, and there is a cut at every line or piece of one ("l05", "l05b", "l05c" are one sentence said in one breath, so their pictures belong together), and another inside the long ones: **a new picture every 1.3 to 1.6 seconds**. That changes how you stage it:
 
 - **Show exactly what the line says, happening.** "see" in the script is the order. If it says 47 refrigerators, build one as a model with "repeat" and we see 47 of
   them. If a thing in the line is not in the picture, the shot is wrong. With the sound off, the pictures alone must tell the story.

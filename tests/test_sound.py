@@ -155,3 +155,17 @@ def test_a_person_is_one_voice_that_is_left_alone(tmp_path, monkeypatch):
     assert voice.person("bf_lily", "joy").stem == voice.person("bf_lily", "deadpan").stem == "calm"  # a mood that was never recorded is played from the calm one
     assert voice.tuning(child) == 0 and voice.tuning(creature) == -4
     assert set(voice.MOOD) <= set(voice.DIRECTION)
+
+
+def test_a_laugh_is_not_a_word_that_went_wrong():
+    from flick.voice import noises
+    heard = [{"w": w} for w in ("And", "he", "stood", "there.", "Ha", "ha", "ha!", "Oh", "no.")]
+    assert [w["w"] for w in noises(["And he stood there, [laugh] oh no."], heard)] == ["And", "he", "stood", "there.", "Oh", "no."]
+
+
+def test_a_sentence_is_never_taken_apart():
+    from flick.voice import breaths, passages
+    line = lambda i, emotion, of=None, n=6: {"id": i, "speaker": "a", "text": "word " * n, "emotion": emotion, "pace": 2.7, **({"of": of} if of else {})}
+    said = [line("l1", "sad", n=20), line("l1b", "sad", "l1", 20), line("l1c", "sad", "l1", 20), line("l2", "sad"), line("l3", "joy"), line("l3b", "joy", "l3")]
+    assert [len(x) for x in breaths(said)] == [3, 1, 2]
+    assert [[x["id"] for x in run] for run in passages(said)] == [["l1", "l1b", "l1c"], ["l2"], ["l3", "l3b"]]

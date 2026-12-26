@@ -7,12 +7,12 @@ work that is written here. Their stories, people, names and lines are theirs: ne
 
 ### The other kind of story: the climb ("shape": "climb")
 A place with one strange rule ("shape": "rule") is about the place. A climb is about **one person who is underrated, or in far over their head, and wants one exact thing.**
-1. **The world and me** (2 lines, 6 seconds). "In this city, everybody ..." and at once "but I ...". A child could repeat both. The second line is the whole film: the wrong person, in the wrong job, with
+1. **The world and me** (one or two sentences, 8 seconds). "In this city, everybody ..." and at once "but I ...". A child could repeat both. The second half is the whole film: the wrong person, in the wrong job, with
    the wrong tool. Something loud and large is seen under it.
 2. **What I want, as a number or a thing one can hold** (by 15 seconds): 50 stamps, the last seat, a door that opens at six. From here on we always know how far away it is.
 3. **What we know and they do not** (by 30 seconds). We see what the hero can really do, or what the ugly thing really is. Everybody else laughs. From now on every insult is a promise.
 4. **The plan fails one step at a time, out loud counted.** Six of them, then five, then four, and one of ours left. Each step gets its own trick, its own small win and its own bill.
-5. **The worst moment is a person, not an explosion**: somebody who has been turned down by everybody sits alone with the form in their hand. Stay there for three lines.
+5. **The worst moment is a person, not an explosion**: somebody who has been turned down by everybody sits alone with the form in their hand. Stay there for a while.
 6. **The turn costs something or is bargained for.** Help arrives, and wants sixty percent. The rival's own cruelty is what gave the hero the thing: "Remember where you pushed me? It was there."
 7. **The silence after it lands.** The room goes quiet, a half slides off, a jaw drops. Give it a line of its own of two or three words. Then the smallest possible boast.
 8. **The last line opens a door.** The win is counted and it is not enough, or something far too big has just walked in. Stop there, on the face. If the film has to stand alone, bring an early line back instead.
@@ -20,7 +20,7 @@ A place with one strange rule ("shape": "rule") is about the place. A climb is a
 Win by what was set up. A power we were shown at 0:20 may win at 2:10; one that arrives when it is needed may not. The hero is funny because they are poor, proud, tired or greedy like us.
 
 ### Talk
-- **A third to a half of a climb is people talking**, in lines of one to nine words. The teller says what happened; the people say what they want. Tell: "I called an emergency meeting." Then play it.
+- **A third to a half of a climb is people talking**, mostly in one short sentence at a time, and now and then in one that got away from them. The teller says what happened; the people say what they want. Tell: "I called an emergency meeting." Then play it.
 - **Two people who want opposite things, both reasonable.** One panics, the other drinks coffee. The calm one is always funnier. Nobody ever says that something is funny or strange.
 - **Ping-pong.** Six to ten lines without the teller, each an answer to the one before, each shorter: "Seven thousand." "One thousand." "Five thousand." "Eight hundred." "Wait."
 - **Everybody has one want and one way of talking**, so a line needs no name: the one who only says one word, the one who quotes the regulations, the one who is always about to send a bill.
@@ -30,7 +30,7 @@ Win by what was set up. A power we were shown at 0:20 may win at 2:10; one that 
 - One long cry in a film at most, spelled as it sounds. Swearing never.
 
 ### Sentences that carry
-Then, but, so, the moment, meanwhile, one by one, before he could: every told line starts where the last one stopped. Say the action with its object: "He looked at his clipboard. Then he looked at her."
+Then, but, so, the moment, meanwhile, one by one, before he could: every told line starts where the last one stopped, and most of them hold two or three steps. Say the action with its object: "He looked at his clipboard. Then he looked at her."
 Repeat a sentence on purpose with one word changed: "His level was the same. His skills were the same. Only his name had changed." Put the word that matters last.
 
 ## For the director

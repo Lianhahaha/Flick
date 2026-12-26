@@ -81,7 +81,7 @@ def part_before(film: Path) -> Path | None:
 
 
 def tale_guide() -> str:
-    return "\n".join((guide("tale"), better("writer"), guide("lively")))
+    return "\n".join((guide("spoken"), guide("tale"), better("writer"), guide("lively")))
 
 
 def staging_guide(play: dict) -> str:
@@ -119,8 +119,8 @@ Use aspect {options['aspect']!r}, look {options['look']!r} and format {kind.name
         with agent.session("You tell very short stories about impossible places, and people listen to the end. You use plain words, and the people who say them are never plain: they want things, they have opinions, and they are funny because they mean it. When asked for JSON, reply with the JSON and nothing else.",
                            web=bool(getattr(agent, "connectors", None))) as s:
             play = tale.write(s, answer, tale_guide(), rules, brief, options, log, stage, ask if pace.edit else None, screenplay.validate,
-                              lambda play: ask(tale.liven_task(play, guide("lively"))))
-        errors = [n for n in screenplay.validate(play) if n.level == "error"]
+                              lambda play: ask(tale.liven_task(play, guide("spoken") + "\n" + guide("lively"))))
+        errors = [n for n in screenplay.validate(cast.recast(play) if play else play) if n.level == "error"]
         if errors:
             raise screenplay.ScreenplayError("\n".join(map(str, errors)))
         play.pop("aim", None)
@@ -130,7 +130,7 @@ Use aspect {options['aspect']!r}, look {options['look']!r} and format {kind.name
         def first():
             if script:
                 return answer(s, f"{guide('writing', options['look'])}\n\n{rules}\n\n{writers.own_task(script)}")
-            found = answer(s, f"{guide('writing', options['look'])}\n\n{formats.rules(kind)}\n{rules}\n\n{writers.pitch_task(brief, kind.facts)}")
+            found = answer(s, f"{guide('writing', options['look'])}\n\n{guide('spoken')}\n\n{formats.rules(kind)}\n{rules}\n\n{writers.pitch_task(brief, kind.facts)}")
             idea = writers.choose(found)
             missing = writers.gaps(idea) if idea else ["no pitches"]
             if len(missing) > 1:
@@ -166,6 +166,8 @@ Write the full screenplay. Return only the JSON.""")
             play = writers.keep_words(play, script)
         else:
             play = improve(agent, s, play, brief, pace, log, stage)
+    if isinstance(play, dict) and isinstance(play.get("characters"), dict):
+        cast.recast(play)
     errors = [n for n in screenplay.validate(play) if n.level == "error"]
     if errors:
         raise screenplay.ScreenplayError("\n".join(map(str, errors)))
@@ -320,7 +322,8 @@ def save_plan(film: Path, change: dict) -> dict:
     plan = staging.merge(plan_of(film), change)
     if (film / "screenplay.json").exists():
         try:
-            plan = staging.keep_cutting(plan, json.loads((film / "screenplay.json").read_text(encoding="utf-8")))
+            play = json.loads((film / "screenplay.json").read_text(encoding="utf-8"))
+            plan = staging.keep_cutting(staging.dress(plan, play), play)
         except (KeyError, TypeError, ValueError, AttributeError):  # a broken plan is reported by the check, in words
             pass
     (film / "staging.json").write_text(json.dumps(plan, indent=1), encoding="utf-8")
@@ -343,7 +346,7 @@ def script_for_director(play: dict) -> str:
     shots = {s["id"]: s for s in clock["shots"]}
     lines = {x["id"]: x for x in clock["lines"]}
     out = [f"{play['title']}: {play['logline']}", f"Turn: {play.get('turn', '-')}", f"Frame {play.get('aspect', '9:16')}, look {play.get('look')}", "Characters:"]
-    out += [f"  {k}: {c.get('name', k)}, {c.get('role', '')}{' (tells the film)' if c.get('narrator') else ''}" for k, c in play["characters"].items()]
+    out += [f"  {k}: {c.get('name', k)}, {c.get('is') + ', ' if c.get('is') else ''}{c.get('role', '')}{' (tells the film)' if c.get('narrator') else ''}" for k, c in play["characters"].items()]
     if play.get("places"):
         out += ["Places:"] + [f"  {k}: {v}" for k, v in play["places"].items()]
     noises = {}
@@ -854,7 +857,8 @@ sentence or two what you changed, then put the change in one block like this, wi
  "edits": [{{"file": "scene.js", "old": "<text that is there exactly once>", "new": "..."}}]}}
 ```
 
-lines: what is said and how; it is recorded again by itself. cast, sets, shots: entries of the staging plan, each one complete, because it
+lines: what is said and how; it is recorded again by itself. A line with "of" goes on with the sentence of that line over the next picture, in the same breath: change them together. New words have to sound like this person telling a friend,
+in whole joined sentences with contractions, never like a summary; read up on "talking" first when you write more than two lines. Whoever is a girl or a woman ("is") has a voice marked f, a boy or a man one marked m. cast, sets, shots: entries of the staging plan, each one complete, because it
 replaces the old entry whole. screenplay: the complete screenplay, only when shots, marks or the order change. code and edits: only for
 what the plan cannot do. Change only what they asked for, and say nothing about the block: they do not see it. After a change you are shown
 what it looks like.
