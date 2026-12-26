@@ -8,6 +8,7 @@ All notable changes to Flick are documented here. The format follows
 
 ### Added
 
+- Series: "Make the next part" in the studio, or `--after <film>`: the same people, places and voices, what was won or owed, and what the last film left open
 - A second kind of world story, the climb: somebody underrated or in over their head, a third to a half of it people talking, and an ending that opens a door
 - `flick/guides/better-films.md`: what story shorts that people finish have in common, half for the writer and half for the director
 - Worlds with instruments: panels, health meters, counters, sounds one can read and emotes beside a head, magic circles, columns of light, and rooms that take the colour of the feeling

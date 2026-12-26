@@ -351,6 +351,9 @@ class Room:
             elif k == "voice":
                 if v is not None and v not in cast.VOICES:
                     raise Refused("there is no such voice")
+            elif k == "after":  # the next part of a film that is there
+                if not isinstance(v, str) or not (self.folder(v) / "screenplay.json").exists():
+                    raise Refused("there is no such film to go on from")
             elif k == "approve":
                 if not isinstance(v, bool):
                     raise Refused("approve is yes or no")
@@ -360,7 +363,7 @@ class Room:
         return out
 
     def set_options(self, given: dict) -> None:
-        self.options.update(self.clean_options(given))
+        self.options.update({k: v for k, v in self.clean_options(given).items() if k != "after"})  # that is about one film, not about all of them
         settings.save(film=self.options)
         self.tell("state")
 

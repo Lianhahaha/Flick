@@ -65,6 +65,7 @@ export default function film(main, name) {
   const item = (what, label, about, go, off) => ({ close }) => h('button.item', { disabled: off, onclick: () => { close(); go(); } }, icon(what), h('span', h('b', label), h('small', about)));
   popover(more, tools => [
     item('film', 'Draw in full quality', 'Every frame at full size', () => tap('render', { film: name, draft: false })), item('play', 'Draw a quick version', 'Half size, to check a change', () => tap('render', { film: name, draft: true })),
+    item('plus', 'Make the next part', 'The same people and places, and what was left open', () => tap('make', { brief: 'The next part.', options: { after: name } }, () => { location.hash = '#/making'; }), !f?.complete),
     item('wand', 'Ask the director to improve it', 'Looks at every shot again; takes a few minutes', () => tap('resume', { film: name })), item('undo', 'Take back the last change', f?.undo ? `${f.undo} to go back through` : 'Nothing has been changed yet', () => tap('undo', { film: name }), !f?.undo),
     item('trash', 'Move to the trash', 'You can put it back', trash),
   ].map(x => x(tools)), { label: 'More for this film' });

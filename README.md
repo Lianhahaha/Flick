@@ -98,7 +98,7 @@ average, and the time left by 12 to 15% of the run, with little or no history to
 |---|---|
 | `python -m flick web` | The studio in your browser. `--port`, `--no-open` |
 | `python -m flick` | The studio in a terminal: talk, choose models, change films |
-| `python -m flick make "brief"` | One film without the conversation. `--format`, `--seconds`, `--aspect`, `--look`, `--pace fast\|balanced\|best`, `--agent`, `--model`, `--effort`, `--voice`, `--connect` |
+| `python -m flick make "brief"` | One film without the conversation. `--format`, `--seconds`, `--aspect`, `--look`, `--pace fast\|balanced\|best`, `--agent`, `--model`, `--effort`, `--voice`, `--connect`, and `--after <film>` for the next part of a story |
 | `python -m flick study <links or files>` | Measure videos that work: first words, words a minute, picture length, camera moves. `--use` gives your films their pace, `--forget` stops that |
 | `python -m flick make --script my.txt "deadpan, at a bus stop"` | Film your own script, word for word |
 | `python -m flick models` | The models your plan offers, and their effort levels |

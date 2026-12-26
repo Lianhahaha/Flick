@@ -403,3 +403,14 @@ def test_the_chosen_voice_tells_the_film_and_nobody_shares_it():
     assert play["characters"]["a"]["voice"] == {"ref": "bm_fable"} and play["characters"]["b"]["voice"] == {"ref": "af_sky", "pitch": -2}
     talk = {"characters": {"a": {}, "b": {}}, "shots": [{"lines": [{"speaker": "b"}, {"speaker": "b"}, {"speaker": "a"}]}]}
     assert cast.narrate(talk, "am_puck")["characters"] == {"a": {}, "b": {"voice": {"ref": "am_puck"}}} and cast.narrate(talk, None) is talk
+
+
+def test_the_next_part_is_of_a_film_that_is_there_and_is_not_a_setting(room, monkeypatch):
+    monkeypatch.setattr(room, "add", lambda kind, film, text, **more: more["options"])
+    assert room.make("The next part.", {"after": "tiny"})["after"] == "tiny"
+    for wrong in ("gone", "../tiny", 3):
+        with pytest.raises(rooms.Refused):
+            room.make("The next part.", {"after": wrong})
+    monkeypatch.setattr(rooms.settings, "save", lambda **k: None)
+    room.set_options({"after": "tiny", "pace": "fast"})
+    assert "after" not in room.options

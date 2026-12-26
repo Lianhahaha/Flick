@@ -68,6 +68,16 @@ def better(who: str) -> str:
     return "# Better films\n" + re.split(r"(?m)^## For the (?:writer|director)\n", (GUIDES / "better-films.md").read_text(encoding="utf-8"))[1 if who == "writer" else 2]
 
 
+def part_before(film: Path) -> Path | None:
+    """The film this one goes on from, if it does and it is still there."""
+    try:
+        name = json.loads((film / "build" / "idea.json").read_text(encoding="utf-8"))["options"].get("after")
+    except (OSError, ValueError, KeyError, AttributeError):
+        return None
+    before = ROOT / "films" / Path(str(name)).name if name else None
+    return before if before and (before / "staging.json").exists() else None
+
+
 def tale_guide() -> str:
     return (GUIDES / "tale.md").read_text(encoding="utf-8") + "\n" + better("writer")
 
@@ -377,9 +387,16 @@ def build_world(s: Session, film: Path, log=print) -> None:
 # Task one: the cast and the places
 Do not stage the shots yet. Go through the lines and list for yourself every person, place and thing that is said or seen; each of them has to exist. Then build them: everybody who is named or
 seen close, every place as its own set, the huge or odd thing with its moving parts, the props people use, the crowds. Return only the JSON with "cast", "sets" and, if you like, "accent"."""
+    plan: dict = {}
+    if before := part_before(film):
+        old = plan_of(before)
+        plan = {"cast": {k: v for k, v in (old.get("cast") or {}).items() if k in play["characters"]}, "sets": old.get("sets") or {}, **({"accent": old["accent"]} if old.get("accent") else {})}
+        task += f"""
+
+These are the people and places of the part before this one, and people know them. They stay as they are; return only who and what is new or has changed since, and null for a set nobody goes to:
+{json.dumps(plan, ensure_ascii=False)}"""
     change = answer(s, task)
     folder.mkdir(parents=True, exist_ok=True)
-    plan: dict = {}
     for _ in range(4):
         plan = staging.merge(plan, {k: v for k, v in change.items() if k in ("cast", "sets", "accent")} if isinstance(change, dict) else {})
         small, look_ = recce_of(plan, play)
@@ -632,7 +649,13 @@ def make(brief: str, options: dict, agent: Agent | None = None, log=print, show=
     """Make a film. Returns the path of the MP4, or (path, session) when the session is to stay open."""
     agent = agent or Agent()
     options = {"study": settings.load().get("study"), "seconds": 45, "aspect": "9:16", "look": "toy3d", "format": formats.DEFAULT, "pace": "balanced", **{k: v for k, v in options.items() if v is not None}}
-    pace = PACES[options["pace"]]
+    pace, before = PACES[options["pace"]], ""
+    if options.get("after") and not options.get("film"):
+        last = ROOT / "films" / Path(str(options["after"])).name
+        if not (last / "screenplay.json").exists():
+            raise AgentError(f"there is no film called {last.name} to go on from")
+        options |= {"after": last.name, "format": tale.NAME}
+        before = "\n\n" + tale.recap(play_of(last))
     script = None if options.get("film") else options.get("script") or writers.own_script(brief)
     if script:
         options |= {"script": script, "seconds": max(8, round(script.words / 2.4))}  # as long as their words take
@@ -674,7 +697,7 @@ def make(brief: str, options: dict, agent: Agent | None = None, log=print, show=
             if "write" not in have:
                 threading.Thread(target=warm_up, daemon=True).start()
                 log("writing the script")
-                play = write(agent, brief, options, pace, log, step)
+                play = write(agent, brief + before, options, pace, log, step)
                 if film is None:
                     film = ROOT / "films" / slug(play["title"])
                     while film.exists():

@@ -98,6 +98,24 @@ Return only this JSON:
 
 # ---------------------------------------------------------------- into a screenplay
 
+def recap(play: dict) -> str:
+    """What happened last time, for a writer who was not there: who they are, where it is, how it ended and what is still open."""
+    people = {k: {x: c[x] for x in ("name", "role", "voice", "narrator") if c.get(x)} for k, c in play["characters"].items()}
+    lines = told(play)
+    text = lambda some: "\n".join(f"{'' if x.get('over') else str(play['characters'][x['speaker']].get('name') or x['speaker']) + ': '}{x['text']}" for x in some)
+    return f"""# This is the next part of a story people already follow
+Last part: "{play.get('title')}". {play.get('logline') or ''}
+Everything that was said in it:
+{text(lines)}
+{'Still open: ' + play['next'] if play.get('next') else ''}
+The people, with their ids and voices: {json.dumps(people, ensure_ascii=False)}
+The places, with their ids: {json.dumps(play.get('places') or {}, ensure_ascii=False)}
+- Whoever comes back keeps their id, their name, their voice and their way of talking, and so does every place. The same teller tells it. Add one new person or one new place at most.
+- What was won, lost, owed or broken stays so. Bring back one joke from last time, meaning something else.
+- Somebody who never saw the last part understands this one: the first line says how this world works, the second where we stand now. Then straight into what was left open. It is a story of its own, with its own turn.
+- "shape" is "{shape_of(play)}" again."""
+
+
 def shape_of(found) -> str:
     """A place with a rule, or somebody on their way up. What is not said is a rule: that is what films were before."""
     return found["shape"] if isinstance(found, dict) and found.get("shape") in SHAPES else "rule"

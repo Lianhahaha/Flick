@@ -189,3 +189,19 @@ def test_the_writer_and_the_director_each_read_their_half():
     assert "instruments" in stage and "Ping-pong" not in stage
     assert director.tale_guide().endswith(writer) and stage in director.staging_guide({"format": "world", "look": "toy3d"}) and stage not in director.staging_guide({"format": "explainer"})
     assert '"part": "world|want' in tale.draft_task({"shape": "climb"}, "x", 300) and '"part": "rule|life' in tale.draft_task({"rule": "x"}, "x", 300)
+
+
+def test_the_next_part_knows_what_happened(tmp_path, monkeypatch):
+    last = tale.compile_play(a_climb(), {"look": "toy3d"})
+    told = tale.recap(last)
+    for word in ("Whoever opened the gate", "Tom: Two.", '"ida"', "bf_lily" if "bf_lily" in json.dumps(last) else "voice", '"climb" again'):
+        assert word in told
+    monkeypatch.setattr(director, "ROOT", tmp_path)
+    old, new = tmp_path / "films" / "one", tmp_path / "films" / "two"
+    for film in (old, new):
+        (film / "build").mkdir(parents=True)
+    (old / "staging.json").write_text("{}")
+    (new / "build" / "idea.json").write_text(json.dumps({"options": {"after": "one"}}))
+    assert director.part_before(new) == old and director.part_before(old) is None
+    (new / "build" / "idea.json").write_text(json.dumps({"options": {"after": "../../gone"}}))
+    assert director.part_before(new) is None

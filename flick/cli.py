@@ -64,6 +64,7 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--model", help="a model from `flick models`")
     p.add_argument("--effort", help="low, medium, high, xhigh or max, where the model has it")
     p.add_argument("--connect", action="append", default=[], metavar="NAME", help="let the writer use one of your MCP connectors")
+    p.add_argument("--after", metavar="FILM", help="the next part of a film: the same people and places, and what was left open")
     p.add_argument("--resume", metavar="FILM", help="continue or improve a film")
 
     p = sub.add_parser("study", help="measure how videos that work are made: opening, words a minute, cuts, camera")
@@ -175,12 +176,15 @@ def make(ap, a) -> int:
         text = a.script.read_text(encoding="utf-8") if a.script.is_file() else ap.error(f"there is no file {a.script}")
         a.brief = f"{a.brief}\n\n{text}".strip()
         own = writers.own_script(text, sure=True) or ap.error("there are no spoken lines in that file; write them as NAME: what they say")
+    if a.after and not a.brief:
+        a.brief = "The next part."
     if not a.brief and not a.resume:
         ap.error("make needs a brief, a --script or --resume")
     wanted = {k: getattr(a, k) for k in ("format", "seconds", "aspect", "look", "pace", "voice")}
     options = {**settings.load().get("film", {}), **{k: v for k, v in wanted.items() if v is not None}}
     options["seconds"] = a.seconds or FORMATS[options.get("format") or DEFAULT].seconds
     options["film"] = str(resumable(a.resume)) if a.resume else None
+    options["after"] = resumable(a.after).name if a.after else None
     if a.script:
         own.notes.insert(0, a.brief[:-len(text.strip())].strip() or "(nothing else)")
         options["script"] = own
