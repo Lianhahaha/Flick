@@ -8,6 +8,7 @@ All notable changes to Flick are documented here. The format follows
 
 ### Added
 
+- The first voices designed as people, not made from another machine's voice: a girl of twelve and a boy of sixteen, each with a calm, bright, scared, sad and angry side. They copy nobody
 - World stories are told calmly: about 165 words a minute instead of 234, with pauses kept and a rest after a turn. Study a video and `--use` it if you want a racing teller
 - Every long line gets its second picture; before, only the first line of a film did
 - Voices tell a whole passage in one go instead of one sentence at a time, so sentences run into each other the way people talk

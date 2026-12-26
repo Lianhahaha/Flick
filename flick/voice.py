@@ -32,6 +32,7 @@ from flick.screenplay import lines, spoken
 warnings.filterwarnings("ignore", message=".*Compilation requested for previously compiled argument types.*")
 
 MODELS = Path(__file__).resolve().parent / "models"
+PEOPLE = Path(__file__).resolve().parent / "voices"   # people who do not exist: <ref>/<mood>.ogg, one long reading each, cut by mood
 SR = 24000
 # Two lines are read at once. Memory bandwidth, not cores, is the limit: more readers or threads gain nothing.
 READERS = 2
@@ -111,6 +112,23 @@ TONE = {
 # Cues the actor knows. Measured over two voices: these push the delivery the right way. [fear] garbles words, and [crying] sends
 # grief up instead of down, so they are left out. Even a good cue is only tried on one take, and has to win.
 CUE = {"excited": "[happy]", "cheerful": "[happy]", "sarcastic": "[sarcastic]", "shock": "[surprised]", "irritated": "[angry]", "anger": "[angry]", "wonder": "[surprised]", "joy": "[happy]", "amused": "[sarcastic]", "menace": "[dramatic]"}
+
+
+# Which of a person's five moods the actor listens to before playing a feeling.
+MOODS = {"bright": ("joy", "excited", "cheerful", "playful", "hope", "wonder"), "scared": ("fear", "whisper", "nervous", "panic", "awe", "shock"),
+         "sad": ("grief", "sad", "tender", "resigned", "longing"), "angry": ("anger", "irritated", "defiant", "menace")}
+MOOD = {feeling: mood for mood, feelings in MOODS.items() for feeling in feelings}
+
+
+def person(ref: str, emotion: str = "neutral") -> Path | None:
+    """This voice as a person talks, if Flick has one: a recording in the mood asked for, or else in the calm one."""
+    return next((p for m in (MOOD.get(emotion, "calm"), "calm") if (p := PEOPLE / ref / f"{m}.ogg").exists()), None)
+
+
+def tuning(cast: dict) -> float:
+    """How far the finished voice is moved up or down. A person's voice is left alone; only creatures are made large or small."""
+    pitch = cast.get("pitch", 0)
+    return 0 if abs(pitch) <= 3 and person(cast.get("ref", "af_heart")) else pitch
 
 
 class VoiceError(RuntimeError):
@@ -548,6 +566,9 @@ def liven(audio: np.ndarray, by: float) -> np.ndarray:
     return (audio * (1 - moved) + out / np.maximum(weight, .5) * moved).astype(np.float32)
 
 
+CALM = 3.2  # words a second; from here down it is a person talking, not a person racing
+
+
 def hurry(audio: np.ndarray, text: str, pace: float) -> np.ndarray:
     """An even pace at the same pitch. Somebody racing through a story takes no pauses and can be made two fifths faster; somebody
     telling it calmly keeps their pauses, and is hardly touched, because stretched speech is what sounds like a machine."""
@@ -568,9 +589,6 @@ def hurry(audio: np.ndarray, text: str, pace: float) -> np.ndarray:
     out = subprocess.run(["ffmpeg", "-v", "error", "-f", "f32le", "-ar", str(SR), "-ac", "1", "-i", "-", "-af", f"atempo={factor:.4f}", "-f", "f32le", "-"], input=audio.astype(np.float32).tobytes(), capture_output=True, check=True)
     return np.frombuffer(out.stdout, np.float32).copy()
 
-CALM = 3.2  # words a second; from here down it is a person talking, not a person racing
-
-
 
 class Booth:
     def __init__(self, play: dict, folder: Path, takes: int = 3, log=print, patient: bool = False):
@@ -589,6 +607,8 @@ class Booth:
         cast = self.play["characters"][character].get("voice", {})
         how = DIRECTION[emotion]
         voice = cast.get("ref", "af_heart")
+        if self.actor and (alive := person(voice, emotion)):
+            return alive
         # The actor gets a natural voice to follow. Shifting the reference to monster
         # depth makes it croak; the character's size is added to the finished read.
         pitch = how["pitch"] * 0.5
@@ -608,13 +628,17 @@ class Booth:
         if character not in self.prints:
             import soundfile as sf
             audio, _ = sf.read(self.reference(character, "neutral"), dtype="float32")
-            self.prints[character] = voiceprint(audio, DIRECTION["neutral"]["read"])
+            words = PEOPLE / "calm.txt"
+            alive = self.actor and person(self.play["characters"][character].get("voice", {}).get("ref", "af_heart"))
+            self.prints[character] = voiceprint(audio, words.read_text(encoding="utf-8") if alive else DIRECTION["neutral"]["read"])
         return self.prints[character]
 
     def key(self, line: dict, version: int) -> str:
         emotion = line.get("emotion", "neutral")
+        # A person is one voice through the whole film: when it gets a new one, every line it says is told again.
+        alive = person(self.play["characters"][line["speaker"]].get("voice", {}).get("ref", "af_heart")) if self.actor else None
         return hashlib.sha1(json.dumps([line.get("say", line["text"]), emotion, self.play["characters"][line["speaker"]].get("voice", {}), DIRECTION[emotion], (self.actor or self.kokoro).name, self.takes, bool(self.ear),
-                                        line.get("seed", 0), version, *([line["pace"]] if line.get("pace") else []), *([line["lively"]] if line.get("lively") else [])], sort_keys=True).encode()).hexdigest()[:12]
+                                        line.get("seed", 0), version, *([line["pace"]] if line.get("pace") else []), *([line["lively"]] if line.get("lively") else []), *([alive.stat().st_size] if alive else [])], sort_keys=True).encode()).hexdigest()[:12]
 
     def recorded(self, line: dict) -> dict | None:
         final, meta = self.folder / f"{line['id']}.wav", self.folder / f"{line['id']}.json"
@@ -634,7 +658,7 @@ class Booth:
         cast, how = self.play["characters"][run[0]["speaker"]].get("voice", {}), DIRECTION[lead]
         for n in range(2):
             audio = trim(self.actor.say(" ".join(texts), self.reference(run[0]["speaker"], lead), how["temp"], run[0].get("seed", 0) * 100 + 50 + n))
-            audio = level(shift_pitch(audio, cast.get("pitch", 0)), -20)
+            audio = level(shift_pitch(audio, tuning(cast)), -20)
             if run[0].get("pace"):
                 audio = hurry(audio, " ".join(texts), run[0]["pace"])
             whole = self.folder / "takes" / f"{run[0]['id']}-{run[-1]['id']}-{n}.wav"
@@ -678,7 +702,8 @@ class Booth:
                 audio = self.actor.say(spoken(text) if calm else f"{cue} {text}" if cue and n == 0 else text, self.reference(line["speaker"], emotion),
                                        how["temp"] * (0.6 if calm else 1), line.get("seed", 0) * 100 + n)
                 audio = trim(audio)
-                audio = shift_pitch(nudge(audio, voiceprint(audio, text), still, emotion), cast.get("pitch", 0))
+                audio = audio if person(cast.get("ref", "af_heart")) else nudge(audio, voiceprint(audio, text), still, emotion)
+                audio = shift_pitch(audio, tuning(cast))
             else:
                 audio = self.kokoro.say(spoken(text), cast.get("ref", "af_heart"), how["speed"] * cast.get("speed", 1))
                 audio = shift_pitch(audio, cast.get("pitch", 0) + how["pitch"])
@@ -696,7 +721,7 @@ class Booth:
             now = voiceprint(audio, text)
             if line.get("lively") and now["move"]:
                 now["move"] /= line["lively"]
-            away = off_tone({**now, "pitch": now["pitch"] and now["pitch"] / 2 ** (cast.get("pitch", 0) / 12)}, still, emotion)
+            away = off_tone({**now, "pitch": now["pitch"] and now["pitch"] / 2 ** (tuning(cast) / 12)}, still, emotion)
             rate = len(normal(spoken(text))) / max(length, 0.1)
             # Words first, then expression; a read faster than speech is a glitch.
             score = -8 * errors + min(tune, 5) * 0.12 * how["range"] - 1.6 * away - max(0, rate - (line.get("pace") or 2.8) - 0.8) * 1.5 - max(0, 0.9 - rate) * 2 \

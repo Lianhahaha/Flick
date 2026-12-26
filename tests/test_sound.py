@@ -130,3 +130,17 @@ def test_a_passage_is_cut_where_it_is_quiet_and_only_if_every_word_is_there():
     assert cut_up(audio, ["My name is Ida.", "I clean the boats and sing."], words) is None
     line = lambda who, how, text="One two three four.": {"speaker": who, "emotion": how, "text": text, "pace": 3.9}
     assert [len(r) for r in passages([line("a", "neutral"), line("a", "deadpan"), line("b", "neutral"), line("a", "panic"), line("a", "resigned")])] == [2, 1, 1, 1]
+
+
+def test_a_person_is_one_voice_that_is_left_alone(tmp_path, monkeypatch):
+    from flick import voice
+    monkeypatch.setattr(voice, "PEOPLE", tmp_path)
+    child, creature = {"ref": "bf_lily", "pitch": 2}, {"ref": "bf_lily", "pitch": -4}
+    assert voice.person("bf_lily") is None and voice.tuning(child) == 2
+    (tmp_path / "bf_lily").mkdir()
+    for mood in ("calm", "scared"):
+        (tmp_path / "bf_lily" / f"{mood}.ogg").write_bytes(b"x")
+    assert voice.person("bf_lily", "fear").stem == "scared"
+    assert voice.person("bf_lily", "joy").stem == voice.person("bf_lily", "deadpan").stem == "calm"  # a mood that was never recorded is played from the calm one
+    assert voice.tuning(child) == 0 and voice.tuning(creature) == -4
+    assert set(voice.MOOD) <= set(voice.DIRECTION)

@@ -9,7 +9,7 @@ from __future__ import annotations
 import json
 import re
 
-from flick import study
+from flick import study, voice
 from flick.screenplay import CLICHES, EMOTIONS, MOODS, Note, content, sentences, spoken
 
 NAME = "world"
@@ -74,7 +74,7 @@ Return only this JSON:
  "lines": [{{"id": "l01", "part": "{'|'.join(PARTS)}", "text": "...", "emotion": "...", "see": "...", "place": "<place id>", "outside": true, "twist": false, "mood": "...", "sfx": "..."}}]}}
 - post: what stands under the film when it is posted. title: the impossible rule as a plain claim, 3 to 7 words, then one emoji; it makes somebody ask how, and gives nothing away. about: two short
   sentences, the second a question people will want to argue about in the comments. tags: 5 to 8 plain words somebody would search for, no names of games, brands or channels.
-- characters: the teller first, then everybody named or seen close (four to eight people). A child's voice is a light one with "pitch": 1.5 to 3. Everybody who speaks has their own voice.
+- characters: the teller first, then everybody named or seen close (four to eight people). A child is cast from the voices that are children or teenagers. Everybody who speaks has their own voice.
 - "who": "<id>" on a line that somebody else, or the teller, says out loud in the scene. Every other line is told by the teller. A line is one breath: never put told words and spoken
   words in the same line.
 - "twist": true on the four to seven lines that turn the story, never more than 20 seconds (about 75 words) apart. The first comes in the first 15 seconds.
@@ -248,7 +248,7 @@ def lint(play: dict) -> list[Note]:
     voices: dict = {}
     for who in {x["speaker"] for x in said}:
         v = chars[who].get("voice") or {}
-        key = (v.get("ref"), round(float(v.get("pitch") or 0) / 2))
+        key = (v.get("ref"), round(voice.tuning(v) / 2))   # a person's voice is not tuned a little up or down to make another person
         if key in voices and key[0]:
             warn(f"characters.{who}", f"sounds the same as {voices[key]}; cast another voice")
         voices[key] = who
