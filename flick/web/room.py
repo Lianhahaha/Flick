@@ -688,8 +688,9 @@ class Room:
             raise Refused("that video took too long to fetch; try a shorter one") from None
         except ValueError as e:
             raise Refused(str(e)) from None
-        self.studied = {**study.lesson([found]), "opens": found.get("opens", ""), "link": job["text"], "views": found.get("views")}
-        settings.save(study=self.studied)
+        learned = {**study.lesson([found]), "opens": found.get("opens", ""), "link": job["text"], "views": found.get("views")}
+        settings.save(study=learned)   # written down first: whoever sees it in the studio finds it in the settings too
+        self.studied = learned
         return ""
 
     def do_talk(self, job: dict) -> str:
