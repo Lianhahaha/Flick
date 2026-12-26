@@ -185,16 +185,31 @@ class Studio:
         if film:
             options["film"] = str(film)
         out, self.session = director.make(brief, options, self.agent, self.screen.log, self.screen.show, keep_session=True, opened=self.opened)
-        self.briefed = False
+        self.drop_session()  # the talk about it starts light, and may use the web and the connectors
         self.screen.say(f"{BOLD}{out}{OFF}\nfinished in {clock_text(time.monotonic() - began)}. /watch to see it, or tell me what to change.")
 
     def talk(self, text: str) -> None:
         from flick import director
         if not self.session:
-            self.session = self.agent.session(director.TALKER)
-        text, plan = harness.spoken(text)
-        _, changed = director.revise(self.session, self.film, text, self.screen.log, first=not self.briefed, plan=plan)
-        self.briefed = True
+            self.session = director.rejoin(self.agent, self.film)
+            self.briefed = getattr(self.session, "briefed", False)
+        asked, (text, plan) = text, harness.spoken(text)
+        text, pictures = harness.mentioned(text, self.film)
+        if picked := getattr(self.session, "asks", None):
+            if text.strip().isdigit() and 0 < int(text) <= len(picked["options"]):
+                text = picked["options"][int(text) - 1]
+        try:
+            _, changed = director.revise(self.session, self.film, text, self.screen.log, first=not self.briefed, plan=plan, pictures=pictures)
+        except AgentError as e:
+            if isinstance(e, Interrupted) or not getattr(self.session, "rejoined", False):
+                raise
+            director.forget_talk(self.film)
+            self.drop_session()
+            return self.talk(asked)
+        self.briefed, self.session.rejoined = True, False
+        director.keep_talk(self.session, self.film)
+        if self.session.asks:
+            self.screen.say("\n".join(f"  {BOLD}{n}{OFF} {o}" for n, o in enumerate(self.session.asks["options"], 1)))
         if changed:
             self.screen.say(f"{DIM}checked. /sheet shows the frames, /draft is a quick render, /render is the finished film, /undo takes it back{OFF}")
 
@@ -244,6 +259,9 @@ class Studio:
             say(f"{DIM}{harness.MEMORY}{OFF}")
         elif name == "clear":
             self.drop_session()
+            if self.film:
+                from flick import director
+                director.forget_talk(self.film)
             say("a new conversation; the film is as it was")
         elif name == "new":
             if rest:

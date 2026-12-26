@@ -12,6 +12,7 @@ All notable changes to Flick are documented here. The format follows
 
 ### Added
 
+- The chat can do what a coding agent can, for films: search the web and open public pages, use your connectors, read the skills you installed, see pictures and notes you drop in, watch movement, listen to the lines, send out up to three helpers at once, ask you with answers to press, and go on with a talk after Flick was closed
 - The chat is an agent loop: look at frames, search the models, check, read up on a craft, write down steps, remember. It sees what came of every change and mends it before it answers, with Claude Code, Codex and OpenCode alike. [How it works](docs/harness.md)
 - `/plan` says what it would do and changes nothing; `/fix`, `/dress`, `/punch-up`, `/shoot-better` and `/review` are saved requests, and `commands/*.md` adds your own
 - `FLICK.md`: what you want in every film. A line that starts with `#` adds to it, the studio has a page for it, and the writer and the director read it

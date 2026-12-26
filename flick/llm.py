@@ -203,15 +203,21 @@ class Agent:
             except ValueError as e:
                 return parse_json(s.send(f"That is not valid JSON ({e}). Send the complete corrected JSON and nothing else.", (), minutes))
 
-    def session(self, system: str | None = None, web: bool = False) -> "Session":
-        """A conversation that can think and answer. web: it may search, and use the connectors that were switched on."""
-        return {"claude": ClaudeSession, "codex": CodexSession, "opencode": OpenCodeSession}[self.backend](self, system, web)
+    def session(self, system: str | None = None, web: bool = False, resume: str | None = None) -> "Session":
+        """A conversation that can think and answer. web: it may search, and use the connectors that were switched on. resume: the id of one to go on with."""
+        return {"claude": ClaudeSession, "codex": CodexSession, "opencode": OpenCodeSession}[self.backend](self, system, web, resume)
+
+    def helper(self) -> "Agent":
+        """Somebody else to ask at the same time, on the same model. What they say is not shown; stopping this agent stops them too."""
+        other = Agent(self.backend, self.model, self.effort, self.connectors)
+        other.open = self.open
+        return other
 
 
 class Session:
-    def __init__(self, agent: Agent, system: str | None = None, web: bool = False):
+    def __init__(self, agent: Agent, system: str | None = None, web: bool = False, resume: str | None = None):
         self.agent, self.system, self.web = agent, system or QUIET, web
-        self.id: str | None = None
+        self.id: str | None = resume if resume and re.fullmatch(r"[\w-]{6,80}", resume) else None
         self.stopped = False
         agent.halt()
         self.start()
@@ -273,6 +279,8 @@ class ClaudeSession(Session):
         if not (a.connectors and self.web):
             cmd += ["--strict-mcp-config", "--setting-sources", ""]
         cmd += ["--disable-slash-commands", "--system-prompt", self.system]
+        if self.id:
+            cmd += ["--resume", self.id]
         # Searching settles most facts in seconds; opening pages one by one took longer than the rest of the script.
         cmd += ["--tools", "WebSearch" if self.web else "", "--permission-mode", "default"]
         if self.web:

@@ -25,9 +25,27 @@ export default function film(main, name) {
   const take = c => { box.value = typed[name] = `/${c.id} `; saved(); box.fit(); box.focus(); };
   function saved() { const all = fits(); menu.hidden = !all.length; box.setAttribute('aria-expanded', String(!!all.length)); redraw(menu, [all.map(c => c.id), pickAt], () => all.map((c, i) => h('button', { role: 'option', 'aria-selected': String(i === pickAt), onmousedown: e => e.preventDefault(), onclick: () => take(c) }, h('b', `/${c.id}`), h('span', c.about)))); }
   box.addEventListener('keydown', e => { const all = fits(); if (!all.length) return; const step = { ArrowDown: 1, ArrowUp: -1 }[e.key]; if (step) pickAt = (pickAt + step + all.length) % all.length; else if (e.key === 'Tab' || e.key === 'Enter' && all[pickAt] && box.value !== `/${all[pickAt].id}`) take(all[pickAt]); else if (e.key === 'Escape') { menu.hidden = true; return; } else return; e.preventDefault(); e.stopImmediatePropagation(); saved(); }, true);
-  const talk = h('div.talk', chat, starters, menu, h('div.say', box, h('button.round.main', { 'aria-label': 'Send', onclick: () => send() }, icon('send')))), script = h('div.script'), notes = h('div.notes'), post = h('div.notes.post'), pip = new Pip('idle', 'small');
+  // Pictures and notes that go with the next message: chosen, pasted or dropped. A picture is made smaller here, before it is sent.
+  let files = []; const tray = h('div.tray', { hidden: true }), pick = h('input', { type: 'file', multiple: true, hidden: true, accept: 'image/*,.txt,.md,.srt,.csv', onchange: () => { add(pick.files); pick.value = ''; } });
+  const showTray = () => { tray.hidden = !files.length; tray.replaceChildren(...files.map((x, i) => h('span.given', x.image ? h('img', { src: `data:image/jpeg;base64,${x.image}`, alt: '' }) : icon('copy', 16), h('span', x.name), h('button', { 'aria-label': `Leave out ${x.name}`, onclick: () => { files.splice(i, 1); showTray(); box.focus(); } }, icon('close', 14))))); };
+  async function add(list) {
+    for (const x of [...list]) {
+      if (files.length >= 4) { toast('Four files at a time.', { bad: true }); break; }
+      try {
+        if (x.type.startsWith('image/')) { const b = await createImageBitmap(x), k = Math.min(1, 1600 / Math.max(b.width, b.height)), c = document.createElement('canvas'); c.width = Math.max(1, b.width * k | 0); c.height = Math.max(1, b.height * k | 0); const pen = c.getContext('2d'); pen.fillStyle = '#fff'; pen.fillRect(0, 0, c.width, c.height); pen.drawImage(b, 0, 0, c.width, c.height); files.push({ name: x.name || 'picture.jpg', image: c.toDataURL('image/jpeg', .88).split(',')[1] }); }
+        else if (/^text\/|\.(txt|md|srt|csv)$/i.test(x.type || x.name) || /\.(txt|md|srt|csv)$/i.test(x.name)) files.push({ name: x.name, text: (await x.text()).slice(0, 20000) });
+        else toast(`${x.name} is not a picture or a text file.`, { bad: true });
+      } catch { toast(`${x.name} could not be read.`, { bad: true }); }
+    }
+    showTray(); box.focus();
+  }
+  box.addEventListener('paste', e => { if (e.clipboardData.files.length) { e.preventDefault(); add(e.clipboardData.files); } });
+  const talk = h('div.talk', chat, starters, menu, tray, pick, h('div.say', h('button.round', { 'aria-label': 'Add a picture or notes', title: 'Add a picture or notes', onclick: () => pick.click() }, icon('plus')), box, h('button.round.main', { 'aria-label': 'Send', onclick: () => send() }, icon('send')))), script = h('div.script'), notes = h('div.notes'), post = h('div.notes.post'), pip = new Pip('idle', 'small');
   const page = h('div.film', h('header', h('div', title, facts), save, more), h('div.watch', work, notice, stage, h('div.reel', shots, head), transport), h('section.card', tabs, side));
   main.replaceChildren(page);
+  talk.addEventListener('dragover', e => { if (e.dataTransfer.types.includes('Files')) { e.preventDefault(); talk.classList.add('over'); } });
+  talk.addEventListener('dragleave', e => { if (!talk.contains(e.relatedTarget)) talk.classList.remove('over'); });
+  talk.addEventListener('drop', e => { if (e.dataTransfer.files.length) { e.preventDefault(); talk.classList.remove('over'); add(e.dataTransfer.files); } });
 
   // ---------------------------------------------------------------- playing
 
@@ -53,8 +71,8 @@ export default function film(main, name) {
   // ---------------------------------------------------------------- doing
 
   async function send(text) {
-    text = (text ?? box.value).trim(); if (!text) return;
-    try { await act('talk', { film: name, text }); box.value = typed[name] = ''; saved(); box.fit(); await load(); chat.scrollTop = chat.scrollHeight; } catch (e) { toast(sentence(e.message), { bad: true }); }
+    text = (text ?? box.value).trim(); if (!text && files.length) text = 'Have a look at this.'; if (!text) return;
+    try { await act('talk', { film: name, text, files }); files = []; showTray(); box.value = typed[name] = ''; saved(); box.fit(); await load(); chat.scrollTop = chat.scrollHeight; } catch (e) { toast(sentence(e.message), { bad: true }); }
   }
   const redo = (i, s) => { tab = 'talk'; show(); box.value = typed[name] = `Shot ${i + 1}, at ${clock(s.start)}: `; box.fit(); box.focus(); box.setSelectionRange(box.value.length, box.value.length); jump(s.start); box.placeholder = 'What is wrong with it, or what should we see?'; };
   const copied = (label, el) => h('button.pill', { onclick: () => navigator.clipboard.writeText(el.value).then(() => toast(`${label} copied.`), () => { el.select(); toast('Press Ctrl C to copy it.'); }) }, icon('copy', 16), 'Copy');
@@ -120,7 +138,7 @@ export default function film(main, name) {
     const low = chat.scrollHeight - chat.scrollTop - chat.clientHeight < 60, waiting = store.state.queue.filter(j => j.film === name && j.kind === 'talk'), answer = live?.kind === 'talk';
     if (f && redraw(chat, [f.chat.length, f.chat.at(-1)?.at, waiting.map(j => j.id), answer && [live.reply, live.feed.length, live.feed.at(-1)?.text, live.doing], store.online, !!live], () => [
       !f.chat.length && !answer && h('div.hello', new Pip('idle').el, h('h2', 'What should be different?'), h('p', 'Say it the way you would to a person. The director changes the film and shows you.')),
-      ...f.chat.map((c, i) => h(`div.msg.${c.who}`, c.film && Date.now() / 1000 - c.at < 600 && new Pip('done').el, c.who === 'problem' && i === f.chat.length - 1 && new Pip('sorry').el, c.who === 'flick' ? prose(c.text) : h('p', c.text), c.did?.length ? fold(`${c.did.length} ${c.did.length === 1 ? 'step' : 'steps'}`, h('ol', c.did.map(d => h('li', d)))) : null, c.detail && fold('What went wrong', h('p', c.detail)), i === f.chat.length - 1 && !live && (c.fix === 'resume' ? h('button.pill', { onclick: () => tap('resume', { film: name }, () => { location.hash = '#/making'; }) }, 'Carry on') : c.fix === 'redraw' && h('button.pill', { onclick: () => tap('render', { film: name, draft: !!c.draft }) }, 'Draw it again')), c.fix === 'accounts' && h('a.pill', { href: '#/settings/accounts' }, 'Open accounts'), c.fix === 'model' && h('a.pill', { href: '#/settings/model' }, 'Choose another model'), h('time', { title: new Date(c.at * 1000).toLocaleString() }, ago(c.at)))),
+      ...f.chat.map((c, i) => h(`div.msg.${c.who}`, c.film && Date.now() / 1000 - c.at < 600 && new Pip('done').el, c.who === 'problem' && i === f.chat.length - 1 && new Pip('sorry').el, c.who === 'flick' ? prose(c.text) : h('p', c.text), c.given?.length ? h('p.with', icon('copy', 14), c.given.join(', ')) : null, c.options?.length && i === f.chat.length - 1 && !live ? h('div.answers', c.options.map(o => h('button.pill', { onclick: () => send(o) }, o))) : null, c.did?.length ? fold(`${c.did.length} ${c.did.length === 1 ? 'step' : 'steps'}`, h('ol', c.did.map(d => h('li', d)))) : null, c.detail && fold('What went wrong', h('p', c.detail)), i === f.chat.length - 1 && !live && (c.fix === 'resume' ? h('button.pill', { onclick: () => tap('resume', { film: name }, () => { location.hash = '#/making'; }) }, 'Carry on') : c.fix === 'redraw' && h('button.pill', { onclick: () => tap('render', { film: name, draft: !!c.draft }) }, 'Draw it again')), c.fix === 'accounts' && h('a.pill', { href: '#/settings/accounts' }, 'Open accounts'), c.fix === 'model' && h('a.pill', { href: '#/settings/model' }, 'Choose another model'), h('time', { title: new Date(c.at * 1000).toLocaleString() }, ago(c.at)))),
       answer && h('div.msg.flick.now', h('ol', live.feed.slice(-6).map(d => h('li', { title: d.detail || null }, d.text === 'Steps' ? h('span.steps', d.detail) : d.text))), live.reply && prose(live.reply), !live.reply && h('p.doing', live.doing || 'Reading your film')),
       ...waiting.map(j => h('div.waiting', h('span', `Next: ${j.text}`), h('button.quiet', { onclick: () => tap('forget', { job: j.id }) }, 'Take it back'))),
     ]) && (low || answer)) chat.scrollTop = chat.scrollHeight;

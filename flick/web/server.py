@@ -151,7 +151,7 @@ DO = {
     "study": lambda s, g: {"job": s.room.study(word(g, "link", 600))},
     "unstudy": lambda s, g: s.room.unstudy(),
     "unpitch": lambda s, g: s.room.unpitch(),
-    "talk": lambda s, g: {"job": s.room.talk(g.get("film"), word(g, "text"))},
+    "talk": lambda s, g: {"job": s.room.talk(g.get("film"), word(g, "text"), g.get("files") or [])},
     "line": lambda s, g: {"job": s.room.line(g.get("film"), word(g, "line", 80), word(g, "text"), word(g, "emotion", 40))},
     "render": lambda s, g: {"job": s.room.render(g.get("film"), bool(g.get("draft")))},
     "resume": lambda s, g: {"job": s.room.resume(g.get("film"))},
@@ -242,10 +242,10 @@ class Page(BaseHTTPRequestHandler):
             return self.fail(415, "JSON only")
         try:
             size = int(self.headers.get("Content-Length") or 0)
-            if not 0 <= size <= 100_000:
+            name = self.path.removeprefix("/api/")
+            if not 0 <= size <= (12_000_000 if name == "talk" else 100_000):  # pictures come with a message
                 return self.fail(413, "that is too long")
             given = json.loads(self.rfile.read(size) or b"{}")
-            name = self.path.removeprefix("/api/")
             if name not in DO or not isinstance(given, dict):
                 return self.fail(404, "not here")
             self.json(DO[name](self.server, given) or {})

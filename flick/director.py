@@ -14,10 +14,12 @@ leaves its result on disk, so a film that stops can be picked up again.
 
 from __future__ import annotations
 
+import hashlib
 import json
 import re
 import shutil
 import threading
+import time
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
 from pathlib import Path
@@ -920,13 +922,13 @@ ONLY_PLAN = """
 (They want a plan first. Look at whatever you need, but change nothing: no change block. Answer with a short numbered list of what you would do and what it will look like, and end by asking whether to go ahead.)"""
 
 
-def revise(s: Session, film: Path, request: str, log=print, tick=None, first: bool = False, plan: bool = False) -> tuple[str, bool]:
+def revise(s: Session, film: Path, request: str, log=print, tick=None, first: bool = False, plan: bool = False, pictures=()) -> tuple[str, bool]:
     """One request from the owner, worked on until it is right: the agent looks, changes, sees what came of it, and mends. Returns the reply, and whether the film changed."""
     before = snapshot(film)
     told = getattr(s, "knows", None)
     news = "" if told == before else ("# The film as it is now\n\n" if told else "# The film\n\n") + film_as_text(film) + "\n\n# They say\n"
-    reply = s.send((brief_for_changes(film) + "\n\n" if first or not told else "") + news + request + (ONLY_PLAN if plan else ""))
-    s.knows = before
+    reply = s.send((brief_for_changes(film) + "\n\n" if first or not told else "") + news + request + ("\n\n(They gave you the pictures with this message.)" if pictures else "") + (ONLY_PLAN if plan else ""), pictures)
+    s.knows, s.asks = before, None
     tell, said, bad = harness.event(s), "", 0
     try:
         for turn in range(harness.TURNS):
@@ -952,8 +954,11 @@ def revise(s: Session, film: Path, request: str, log=print, tick=None, first: bo
                 elif shots := harness.touched(film, change):
                     text, pages = harness.use({"tool": "look", "at": shots}, film, tell)
                     results.append(f"The change is in, and it plays. {text}\nIs it what they asked for, and is nothing broken: nobody cut off, floating, inside something or hidden? Mend what is not right with another change. If it is right, answer them now: a sentence or two on what is different, nothing about how.")
+            if ask := harness.question(asked):
+                s.asks, said = ask, f"{said}\n\n{ask['question']}".strip()
+                break
             for call in asked:
-                text, more = harness.use(call, film, tell)
+                text, more = harness.use(call, film, tell, getattr(s, "agent", None))
                 results.append(text)
                 pages += more
             if not results:
@@ -975,6 +980,32 @@ def revise(s: Session, film: Path, request: str, log=print, tick=None, first: bo
         return said, False
     keep_version(film, before, request)
     return said, True
+
+
+def rejoin(agent: Agent, film: Path) -> Session:
+    """The conversation about this film, where it was left; also after Flick was closed. A new one if there is none."""
+    kept = settings.read(f"talks/{film.name}.json", {})
+    if kept.get("on") == [agent.backend, agent.model] and time.time() - kept.get("at", 0) < 7 * 86400:
+        s = agent.session(TALKER, web=True, resume=kept.get("id"))
+        s.rejoined = bool(s.id)
+        if s.rejoined and kept.get("film") == mark_of(film):
+            s.knows, s.briefed = snapshot(film), True
+        return s
+    return agent.session(TALKER, web=True)
+
+
+def mark_of(film: Path) -> str:
+    return hashlib.sha256(json.dumps(snapshot(film), sort_keys=True).encode()).hexdigest()[:20]
+
+
+def keep_talk(s: Session, film: Path) -> None:
+    if getattr(s, "id", None):
+        (settings.HOME / "talks").mkdir(parents=True, exist_ok=True)
+        settings.write(f"talks/{film.name}.json", {"id": s.id, "on": [s.agent.backend, s.agent.model], "at": time.time(), "film": mark_of(film)})
+
+
+def forget_talk(film: Path) -> None:
+    (settings.HOME / "talks" / f"{film.name}.json").unlink(missing_ok=True)
 
 
 def trouble(film: Path) -> str:

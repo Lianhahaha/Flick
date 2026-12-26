@@ -201,6 +201,12 @@ def test_claude_has_no_files_and_no_shell():
     assert facts[facts.index("--tools") + 1] == "WebSearch" and facts[facts.index("--allowedTools") + 1] == "WebSearch,mcp__My_Notes"
 
 
+def test_claude_goes_on_with_a_talk():
+    s = llm.ClaudeSession.__new__(llm.ClaudeSession)
+    s.agent, s.web, s.system, s.id = Agent("claude"), True, "x", "abc-123"
+    assert s.command()[s.command().index("--resume") + 1] == "abc-123" and "WebSearch" in s.command()
+
+
 def test_codex_has_its_hands_tied(monkeypatch):
     monkeypatch.setattr(llm, "codex_hands", lambda: ("shell_tool", "unified_exec"))
     cmd = command(llm.CodexSession, Agent("codex"))

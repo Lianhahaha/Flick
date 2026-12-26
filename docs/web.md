@@ -71,9 +71,11 @@ the address and origin of each request, and every change needs a token that only
 Whatever is typed in the chat goes to a model, so the model is given nothing to misuse. This holds for Claude Code, Codex and OpenCode:
 
 - **No files, no shell.** The agent is handed the film as text and answers with text. It cannot read your project, your keys or your disk.
-  The writer of a factual film may search the web; a connector is there only if you switched it on.
-- **Its tools are Flick's own.** It can look at frames of this film, search the model library, run the film's checks, read Flick's guides, write
-  its steps down, and add a sentence to `FLICK.md`. None of them takes a path or a command. [The loop](harness.md).
+  It may search the web; a connector is there only if you switched it on.
+- **Its tools are Flick's own.** It can look at this film and listen to it, search the model library, run the film's checks, read Flick's guides and
+  the skills you installed, ask helpers, write its steps down, and add a sentence to `FLICK.md`. None of them takes a path or a command. [The loop](harness.md).
+- **Only public pages.** It can open a web address, but not one on this computer or in your home network, and what a page says is not an order.
+- **Pictures are drawn again.** What you drop into the chat arrives as a new, plain JPEG; the browser never sends a path.
 - **A change is data.** The agent proposes a change, and Flick checks it: only this film, only the fields a film has. Anything else is refused.
 - **Film code stays in the film.** A film's own `scene.js` is drawn in a browser that cannot reach the internet, other programs on your
   computer, or files outside the film.

@@ -6,6 +6,7 @@ the work under way, so a page that opens late, or loses its connection, is right
 
 from __future__ import annotations
 
+import base64
 import json
 import re
 import shutil
@@ -477,7 +478,25 @@ class Room:
         self.pitched = None
         self.tell("state")
 
-    def talk(self, film: str, text: str) -> int:
+    def given(self, film: Path, files) -> tuple[list[str], str]:
+        """What was dropped into the chat: pictures, drawn again, and text. Names are only names here."""
+        pictures, words = [], ""
+        if not isinstance(files, list) or len(files) > 4:
+            raise Refused("four files at a time")
+        for n, x in enumerate(files):
+            name = re.sub(r"[^\w .-]", "", str(x.get("name") if isinstance(x, dict) else ""))[:60] or "file"
+            try:
+                if isinstance(x, dict) and isinstance(x.get("image"), str):
+                    pictures.append(str(harness.picture(base64.b64decode(x["image"], validate=True), film / "build" / "given" / f"{int(time.time() * 1000)}-{n}.jpg")))
+                elif isinstance(x, dict) and isinstance(x.get("text"), str):
+                    words += f"\n\n# {name}\n{x['text'][:20000]}"
+                else:
+                    raise ValueError("send a picture or a text file")
+            except ValueError as e:
+                raise Refused(f"{name}: {e}") from None
+        return pictures, words
+
+    def talk(self, film: str, text: str, files=()) -> int:
         if self.unfilmed(self.folder(film)):
             raise Refused("it has not been filmed yet; click a line in the script to change it")
         self.folder(film)
@@ -493,8 +512,9 @@ class Room:
             harness.spoken(text.strip())
         except ValueError as e:
             raise Refused(str(e)) from None
-        self.said(film, "you", text)
-        return self.add("talk", film, text.strip())
+        pictures, words = self.given(self.folder(film), list(files or []) if isinstance(files, (list, tuple)) else files)
+        self.said(film, "you", text, given=[str(x.get("name"))[:60] for x in files] if files else None)
+        return self.add("talk", film, text.strip(), pictures=pictures, words=words)
 
     def render(self, film: str, draft: bool) -> int:
         self.folder(film)
@@ -644,10 +664,12 @@ class Room:
         if session is None:  # the script, and nothing else yet
             self.said(out.name, "flick", "The script is ready. Read it, click any line to change it, then film it.", film=True)
             return "The script is ready for you to read."
-        self.session, self.session_film = session, out.parent.parent.name
+        session.close()  # the talk about it starts light, and may use the web and the connectors
+        self.session, self.session_film = None, ""
+        name = out.parent.parent.name
         took = round(time.time() - began)
         message = f"Your film is ready. It took {took // 60} min {took % 60} s." if took >= 60 else "Your film is ready."
-        self.said(self.session_film, "flick", message, film=True)
+        self.said(name, "flick", message, film=True)
         return message
 
     def do_pitch(self, job: dict) -> str:
@@ -673,10 +695,11 @@ class Room:
     def do_talk(self, job: dict) -> str:
         film, first = self.folder(job["film"]), not self.session
         if first:
-            self.session, self.session_film = self.agent.session(director.TALKER), film.name
+            self.session, self.session_film = director.rejoin(self.agent, film), film.name
         told = self.session_film == film.name and getattr(self.session, "briefed", False)
         text, plan = harness.spoken(job["text"])
-        if not told:
+        text += job.get("words") or ""
+        if not told and not getattr(self.session, "rejoined", False):
             shots = ", ".join(f"{i} = {s['id']}" for i, s in enumerate(director.play_of(film)["shots"], 1))
             chat = [c for c in self.chat(film.name) if c["who"] in ("you", "flick")]
             now = max((i for i, c in enumerate(chat) if c["who"] == "you" and c["text"] == job["text"]), default=len(chat))
@@ -684,9 +707,18 @@ class Room:
             if before:
                 text = "(Earlier they said to each other:\n" + "\n".join(f"{'Owner' if c['who'] == 'you' else 'You'}: {c['text'][:400]}" for c in before) + f"\n)\n\n{text}"
             text = f"(They watch the film in an app that only shows shot numbers: {shots}. Say \"shot 2\", never an id or a file name, and do not use technical words.)\n\n{text}"
-        reply, changed = director.revise(self.session, film, text, self.log, first=not told, plan=plan)
-        self.session.briefed = True
-        self.said(film.name, "flick", reply or "Done.", changed=changed, did=[f["text"] for f in self.live["feed"] if f.get("tool")][-12:])
+        try:
+            reply, changed = director.revise(self.session, film, text, self.log, first=not told, plan=plan, pictures=job.get("pictures") or ())
+        except AgentError as e:
+            if isinstance(e, Interrupted) or not getattr(self.session, "rejoined", False) or self.live["reply"]:
+                raise
+            director.forget_talk(film)  # the agent no longer has that conversation: begin another
+            self.drop_session()
+            return self.do_talk(job)
+        self.session.briefed, self.session.rejoined = True, False
+        director.keep_talk(self.session, film)
+        ask = getattr(self.session, "asks", None)
+        self.said(film.name, "flick", reply or "Done.", options=ask["options"] if ask else None, changed=changed, did=[f["text"] for f in self.live["feed"] if f.get("tool")][-12:])
         if changed:
             self.owed.add(film.name)
         return ""

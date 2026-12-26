@@ -127,7 +127,7 @@ def test_a_film_is_made_and_its_story_is_kept(room, films, monkeypatch):
     monkeypatch.setattr(rooms.director, "make", make)
     room.make("a dot that moves", {"seconds": 20})
     wait(lambda: room.last)
-    assert room.last["status"] == "done" and room.last["film"] == "tiny" and room.session_film == "tiny"
+    assert room.last["status"] == "done" and room.last["film"] == "tiny" and room.session is None
     assert [c["who"] for c in room.chat("tiny")] == ["you", "flick"]
 
 
@@ -144,7 +144,7 @@ def test_several_changes_end_in_one_video(room, films, monkeypatch):
     drawn, hold = [], threading.Event()
     monkeypatch.setattr(rooms.Agent, "session", lambda self, *a, **k: Talk(self))
 
-    def revise(session, film, text, log, first, plan):
+    def revise(session, film, text, log, first, plan, pictures):
         hold.wait(5)
         return f"did: {text.splitlines()[-1]}", "why" not in text.splitlines()[-1]
     monkeypatch.setattr(rooms.director, "revise", revise)
@@ -155,6 +155,25 @@ def test_several_changes_end_in_one_video(room, films, monkeypatch):
     wait(lambda: drawn and not room.live)
     assert drawn == [True]  # the question came after the change, and the change was still shown
     assert [c["text"] for c in room.chat("tiny") if c["who"] == "flick"] == ["did: make it blue", "did: why blue?"]
+
+
+def test_a_picture_goes_with_a_message_and_a_path_does_not(room, films, monkeypatch):
+    import base64
+    import io
+
+    from PIL import Image
+    raw, seen = io.BytesIO(), []
+    Image.new("RGB", (20, 20), "red").save(raw, "PNG")
+    monkeypatch.setattr(rooms.Agent, "session", lambda self, *a, **k: Talk(self))
+    monkeypatch.setattr(rooms.director, "revise", lambda session, film, text, log, first, plan, pictures: seen.append((text, list(pictures))) or ("ok", False))
+    room.talk("tiny", "like this @/etc/passwd", [{"name": "../a.png", "image": base64.b64encode(raw.getvalue()).decode()}, {"name": "notes.md", "text": "It rains."}])
+    wait(lambda: seen and not room.live)
+    text, pictures = seen[0]
+    assert "It rains." in text and "root:" not in text and len(pictures) == 1 and str(films / "build" / "given") in pictures[0]
+    assert room.chat("tiny")[0]["given"] == ["../a.png", "notes.md"]
+    for bad in ([{"name": "a.png", "image": "bm90IGEgcGljdHVyZQ=="}], [{"name": "a", "path": "/etc/passwd"}], [{}] * 5, "x"):
+        with pytest.raises(rooms.Refused):
+            room.talk("tiny", "look", bad)
 
 
 def test_a_line_can_be_rewritten_without_a_model_and_a_bad_recording_changes_nothing(room, films, monkeypatch):
