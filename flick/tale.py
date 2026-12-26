@@ -38,12 +38,12 @@ Do not write the story yet. Think of five stories: two of "shape" "rule" (a plac
 who wants one exact thing). The brief wins: whatever it asks for, all five do, and if it clearly wants one shape, all five have it. They have nothing in common with each other or with
 the example, and nothing from any film, game, book or channel that exists. Skip the first two that come to mind; everybody had those (no memories being sold, no stolen time, no colours or emotions that are forbidden, no clones,
 no masks). A good one makes you ask "but then how do they..." and you want to know. For each one, under 25 words a field. In a climb, "rule" is the first line (how this world works, and at once why I am the wrong person for it),
-"cost" is what they lose if they fail, "life" is five steps of the climb with a trick and a price in each, "loophole" is what we know about the hero or the thing and nobody else does, "change" is the moment they can no longer
+"cost" is what they lose if they fail, "life" is the three moments of the climb, each a place, a person in the way and what goes wrong there, "loophole" is what we know about the hero or the thing and nobody else does, "change" is the moment they can no longer
 hide or wait, "disaster" is the plan falling apart one by one, "truth" is why the one who laughed made it possible, "choice" is the bargain that saves them, "last" is the line that lets something bigger in.
 - "shape": "rule" or "climb".
 - "rule": the first line of the film, said by somebody who lives there. Under 14 words, main clause first, every word a child knows.
 - "cost": what happens if you break it, as a picture: large, physical, dangerous, and it can reach everybody.
-- "life": five practical, absurd things that follow from it, each about a different part of life (school, shops, sleep, love, the law, animals, old people).
+- "life": three practical, absurd things that follow from it, each about a different part of life (school, shops, sleep, love, the law, animals, old people).
 - "thing": the huge or odd thing we see in the middle of it, how big it is and what it does.
 - "teller": name, age, small job, what they are proud of, what they are sore about, what they are wrong about, and the one person or thing they stand to lose.
 - "engine": the trouble that goes on making jokes by itself until it is solved, and the two people in it who cannot get away from each other.
@@ -54,7 +54,9 @@ hide or wait, "disaster" is the plan falling apart one by one, "truth" is why th
 - "choice": how the teller uses the loophole on purpose to put it right, step by step, and what it costs them. It could only work in this place.
 - "last": the last line, an early joke or the first line turned round.
 - "under": the true thing about real people it is about, in five words. It is never said in the film.
-- "retell": how a twelve-year-old tells it to a friend, under 20 words.
+- "retell": how a twelve-year-old tells it to a friend, under 20 words, with the reason why it came right in it.
+**Simple enough to be told properly.** One rule, one thing wanted, one thing in the way, and one other person who matters. There is time for three moments. If the retelling needs a second reason, an exception to the rule or a machine that has to be
+explained, take that out of the idea now; what is left gets the time to be funny and to hurt.
 Then choose with a cold eye: the one with the clearest rule, the most to lose, the biggest pictures, an engine that could run for an hour and a truth that hurts a little. If a bored teenager would not say "wait, WHAT?" at the rule, it is not that one. Return JSON: {{"ideas": [...], "best": <0 to 4>, "why": "..."}}"""
 
 
@@ -72,13 +74,34 @@ def pitches(found) -> list[dict]:
     return [first, *(x for x in found["ideas"] if isinstance(x, dict) and x is not first and x.get("rule"))][:5] if first and first.get("rule") else []
 
 
-def draft_task(idea, brief: str, words: int) -> str:
+def tell_task(idea, brief: str, words: int) -> str:
+    """Before there is a script somebody tells it. A form to fill in makes everybody sum up."""
+    talk = "two talks, of six to twelve lines each," if shape_of(idea) == "climb" else "one talk, of six to ten lines,"
+    return f"""# Now tell it
+{json.dumps(idea, ensure_ascii=False)}
+
+No script yet, and no JSON. You are the teller. It is over, you are sitting in a kitchen, and a friend who has never been to this place has just said "wait, what happened?". Write down what you say, word for word, like a recording that was
+typed out: about {round(words * .9)} to {round(words * 1.1)} words, because that is all the time there is. The brief, which wins over everything: {brief!r}
+
+There is far more in the idea than fits. **Choose three moments, four at most, and be in each of them for twenty to forty seconds.** Everything else is half a sentence on the way or it is gone, however good it was. Nobody tells a friend
+"plan one, plan two, plan three"; they tell the one that went wrong, from the beginning: what I had in my hand, what I thought would happen, what he said, what I said, what my stomach did. Change the idea where a simpler road leads to the same end.
+- One new fact at a time, and a bit of life around it before the next one. A sentence with three facts in it is a summary with commas. If something takes explaining, it is out.
+- A stranger still gets everything they need, once, in passing: how it works here and what it does to me, what I want and what happens if I do not get it, and at the end exactly how it came right.
+- Where two people have it out, I stop telling and we hear them: {talk} written as NAME: what they say. They want opposite things and neither says so.
+- One moment is not funny. I nearly do not tell it.
+- It sounds like me and nobody else: what I am proud of, what I am sore about, what I cannot leave alone. I correct myself, I get sidetracked for five words, I play something down.
+
+First name the moments, one line each. Then a line with only ---, and then the telling."""
+
+
+def draft_task(idea, brief: str, words: int, told: bool = False) -> str:
     climb = shape_of(idea) == "climb"
     parts = CLIMB if climb else PARTS
     talk = """In this climb a third to a half of the lines are said out loud in the scene: at least two exchanges of six to twelve lines where two people want opposite things and the telling stops.
   The teller speaks in the scene too ("who": the teller's own id)."""
+    before = "That is the film. Now put it into lines, in those words: what was good because it was said that way stays that way. Mend only what a stranger would trip over, what the pictures say already, and what the points below ask for. Do not add events." if told else json.dumps(idea, ensure_ascii=False)
     return f"""# Now write it
-{json.dumps(idea, ensure_ascii=False)}
+{before}
 
 Write the whole film in the voice and the shape of the guide: about {words} words in {round(words / (13 if climb else 17))} to {round(words / (9 if climb else 12))} lines. There is only room for what matters: take the idea's three or four best
 moments and tell each of them properly, as it felt to be there, and leave the rest of the idea out. First hear this person: how they start a sentence, what they cannot stop mentioning, what they play down. Then let them talk to one friend
@@ -521,7 +544,9 @@ def write(s, answer, guide_text: str, rules: str, brief: str, options: dict, log
             idea = choose(answer(s, f"{guide_text}\n\n{rules}\n\n{pitch_task(brief)}"))
         if idea:
             log(f"  the idea: {idea.get('rule')} ({idea.get('retell')})")
-        play = built(answer(s, draft_task(idea, brief, aim)))
+        heard = str(s.send(tell_task(idea, brief, aim)) or "")
+        log(f"  told once, freely: {len(heard.partition('---')[2].split()) or len(heard.split())} words")
+        play = built(answer(s, draft_task(idea, brief, aim, told=len(heard.split()) > aim / 3)))
         for _ in range(2):
             wrong = broken(play)
             if not wrong:
@@ -558,8 +583,8 @@ def write(s, answer, guide_text: str, rules: str, brief: str, options: dict, log
         except (ValueError, KeyError, TypeError) as e:  # a clear script is not lost because somebody mumbled
             log(f"  nobody looked for dull lines this time ({str(e)[:80]})")
             return play
-        if broken(new) or len(lint(new)) > len(lint(play)) + 2:
-            log("  the livelier lines broke something; keeping the script as it was")
+        if wrong := broken(new) or [str(n) for n in lint(new)][:3] * (len(lint(new)) > len(lint(play)) + 2):
+            log(f"  the livelier lines broke something ({'; '.join(wrong)[:200]}); keeping the script as it was")
             return play
         log(f"  {taken} of {offered} dull lines said better" + (", each chosen without knowing which was new" if reader else ""))
         return new

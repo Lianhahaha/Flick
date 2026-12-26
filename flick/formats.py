@@ -18,7 +18,7 @@ class Format:
 
 
 FORMATS = {f.name: f for f in [
-    Format("world", "World story", "somebody tells us, fast, about a place with one impossible rule", 100, True, False, """
+    Format("world", "World story", "somebody tells us what happened to them, in a place with one impossible rule", 150, True, False, """
 See the guide: a rule, how people live with it, who I am, what happened last night, how I use the rule to put it right. One line, one or two pictures.""", 3.8),
     Format("story", "Short story", "a short film with a want, a turn and a last image", 90, True, False, """
 Follow the shape in the guide. The viewer's game is a secret: they see what one of the characters does not. It may be sad in the end; it is funny on the way there."""),

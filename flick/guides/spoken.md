@@ -16,6 +16,8 @@ That was a year ago."
 - **The feeling is in how the sentence is built.** Scared: starts, stops, starts again, asks. Angry: short words, repeats what was said to them. Proud: one detail too many. Sad: talks about an object, gets quiet, changes the subject.
   Happy: cannot get it out in the right order. Read it in a flat voice; if the feeling is gone, it was only in the label.
 
+- **One new fact at a time.** Facts do not follow each other like beads: between two of them there is a person doing something about the first. "So nobody's both" after three facts in one breath is a riddle, and the listener is gone.
+
 ## When people talk to each other
 - Both want something from this talk, and what they say is not it. If somebody says exactly what they feel, give the line to an object, a complaint, or a question about dinner.
 - Every line does two jobs: it moves the thing forward and it shows who has the upper hand, or what they are to each other. When a line only informs, somebody disputes the information.

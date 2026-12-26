@@ -14,6 +14,7 @@ All notable changes to Flick are documented here. The format follows
 ### Added
 
 - Lines are whole thoughts now, told the way one tells a friend, and the pictures change while the voice goes on ("//" in a script). A guide to it, `flick/guides/spoken.md`, and a check that says so when the telling is a list of facts
+- Before there is a script the teller tells it once, freely, in three or four moments; ideas are kept simple enough for that, and a world story is two and a half minutes long unless you say otherwise
 - Two skills for how people talk, `dialogue` and `humanizer`; the writer works by them and the chat can read them
 - Everybody in a script says whether they are a girl, a boy, a woman or a man, and the voice and the figure follow it. Girls and women in the toy world have lashes, finer brows, coloured lips and hair that falls round the face
 - Sighs, laughs, gasps and sniffs inside a sentence, understood by the ear and left out of the captions; a sad line is slower than a happy one; the reading that means it most wins

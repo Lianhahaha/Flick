@@ -167,7 +167,9 @@ function addFace(rig, F, o) {
     const x = s * gap * (n === 3 ? 1.5 : 1), y = ey + (n === 3 && !s ? R * .28 : 0); e.position.set(x, y, frog ? R * .42 : surface(x, y) - E * (bot ? .86 : .52)); e.rotation.y = s * (F.flat !== undefined ? 0 : .20); e.side = s; g.add(e); return e;
   });
   const hairy = c.brows ?? (o.kind === 'person' ? c.hair ?? 0x3a2418 : bot ? c.glow ?? 0x62e6ff : tint(o.skin, .48));
-  rig.brows = o.brows === false ? [] : spots.filter(s => s || n === 1).map(s => { const b = new THREE.Mesh(new THREE.CapsuleGeometry(R * .042, R * .27, 6, 14), bot ? new THREE.MeshBasicMaterial({ color: hairy }) : paint(hairy, { rough: .9 })); b.side = s; b.home = [s * gap * 1.04, ey + E * 1.42]; g.add(b); return b; });
+  const fem = o.kind === 'person' && (o.is === 'girl' || o.is === 'woman');
+  if (fem) for (const s of spots) for (const [dx, dy, tilt] of [[.98, .52, .95], [.74, .84, .55]]) { const x = s * gap + s * E * dx, y = ey + E * dy, l = put(g, new THREE.CapsuleGeometry(R * .020, R * .13, 4, 8), paint(0x20130f, { rough: .6 }), [x + s * R * .035, y + R * .03, surface(x, y) + E * .34], [0, 0, -s * tilt]); l.castShadow = false; }
+  rig.brows = o.brows === false ? [] : spots.filter(s => s || n === 1).map(s => { const b = new THREE.Mesh(new THREE.CapsuleGeometry(R * (fem ? .026 : .042), R * .27, 6, 14), bot ? new THREE.MeshBasicMaterial({ color: hairy }) : paint(hairy, { rough: .9 })); b.side = s; b.home = [s * gap * 1.04, ey + E * 1.42]; g.add(b); return b; });
   if (o.kind === 'animal' && o.species !== 'bird' && !frog) { const z = { fox: 1.64, dog: 1.52, mouse: 1.44, pig: 0, bear: 1.36, lion: 1.38 }[o.species] ?? 1.16; if (z) put(g, new THREE.SphereGeometry(R * .105, 24, 16), paint(c.nose ?? (o.species === 'mouse' || o.species === 'rabbit' || o.species === 'cat' ? 0xd97f86 : 0x221a1e), { rough: .25 }), [0, -R * .22, R * z * .92 + pile * 1.4]).scale.set(1.25, .85, .8); else for (const s of [-1, 1]) put(g, new THREE.SphereGeometry(R * .05, 16, 10), paint(tint(o.skin, .5)), [s * R * .11, -R * .26, R * 1.44]); }
   if (o.species === 'bird') put(g, new THREE.ConeGeometry(R * .25, R * .62, 26), paint(c.beak ?? 0xf2a02c, { rough: .45 }), [0, -R * .18, R * 1.12], [Math.PI / 2, 0, 0]).scale.set(1, 1, .72);
   if (o.kind === 'person') put(g, new THREE.SphereGeometry(R * .105, 24, 18), paint(tint(o.skin, .97), { rough: .55, wrap: .4 }), [0, -R * .17, surface(0, -R * .17) + R * .03]).scale.set(1, .9, .9);
@@ -176,7 +178,7 @@ function addFace(rig, F, o) {
   // Mouth: a lip line when shut, a dark well with teeth and tongue when open, all lying on the face.
   const push = o.kind === 'animal' ? { fox: .38, dog: .50, mouse: .26, bear: .36, lion: .38, panda: .28, cat: .20, rabbit: .18, pig: .02, frog: .12 }[o.species] ?? 0 : 0, my = -R * (o.mouthY ?? (o.kind === 'person' ? .50 : o.kind === 'animal' ? .54 : .46)), ms = o.mouthSize ?? (o.kind === 'person' ? 1 : frog ? 1.8 : 1.12), wide0 = R * .27 * ms;
   const skinAt = (x, y) => surface(x, my + y) + R * (push + (F.flat !== undefined ? .015 : .02)) - (push ? x * x * 2.4 / R : 0), glow = bot ? new THREE.Color(c.glow ?? 0x62e6ff).multiplyScalar(1.5) : null;
-  const lip = tube(bot ? new THREE.MeshBasicMaterial({ color: glow }) : paint(o.lips ?? (o.kind === 'person' ? tint(o.skin, .50) : tint(o.skin, .30)), { rough: .7 }), 20, 8); lip.castShadow = false; g.add(lip);
+  const lip = tube(bot ? new THREE.MeshBasicMaterial({ color: glow }) : paint(o.lips ?? c.lips ?? (fem ? 0xa84450 : o.kind === 'person' ? tint(o.skin, .50) : tint(o.skin, .30)), { rough: .7 }), 20, 8); lip.castShadow = false; g.add(lip);
   const CUT = 24, ROW = 8, hole = new THREE.PlaneGeometry(1, 1, CUT, ROW), well = new THREE.Mesh(hole, new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide })); well.frustumCulled = false; hole.setAttribute('color', new THREE.BufferAttribute(new Float32Array((CUT + 1) * (ROW + 1) * 3), 3)); g.add(well);
   rig.talk = (open, smile = 0, round = 0, skew = 0) => {
     const w = wide0 * (1 + .28 * Math.max(0, smile)) * lerp(1, .52, round), h = R * (.06 + .46 * open) * ms, corner = smile * R * .115, topY = x => corner * (x * x * 1.25 - .4) + skew * x * R * .08 + open * R * .06 * (1 - x * x), lowY = x => topY(x) - h * Math.sqrt(Math.max(0, 1 - x * x)), shut = open < .045;
@@ -211,11 +213,14 @@ function dress(rig, F, o) {
     if (style === 'short') { add([-.45, .86, .48], [.40, .80, .60], .26, .20, 1.15); add([.2, .9, .3], [.62, .62, .52], .25, .15); }
     if (style === 'spiky') for (let i = 0; i < 13; i++) { const a = i * 2.4, q = .25 + .6 * ((i * 7 % 13) / 13), x = Math.cos(a) * q, z = Math.sin(a) * q - .08; add([x * .8, .78, z * .8], [x * 1.25, 1.18 + .25 * (1 - q), z * 1.3 + .1], .24, .03, i % 3 ? 1 : 1.2); }
     if (style === 'curly' || style === 'afro') { const big = style === 'afro' ? 1.2 : 1; for (let i = 0; i < 46; i++) { const y = 1 - i / 46 * 1.25, a = i * 2.399, q = Math.sqrt(Math.max(0, 1 - y * y)); if (Math.sin(a) * q > .45 && y < .62) continue; add([Math.cos(a) * q * big, y * big + .06, Math.sin(a) * q * big - .12], [Math.cos(a) * q * big, y * big + .06, Math.sin(a) * q * big - .12], .27 * big, .27 * big, i % 3 ? 1 : 1.18); } }
+    const fem = o.is === 'girl' || o.is === 'woman', tied = ['ponytail', 'bun', 'braids', 'pigtails'].includes(style);
+    if (fem && !['spiky', 'afro', 'curly', 'long', 'bob'].includes(style)) for (const s of [-1, 1]) add([s * .90, .30, .34], [s * (tied ? .96 : 1.02), tied ? -.52 : -.40, .40], .19, tied ? .07 : .15, 1.1);
+    if (style === 'braids' || style === 'pigtails') { add([-.55, .80, .48], [.1, .92, .52], .22, .24, 1.12); add([.1, .92, .52], [.74, .50, .50], .24, .16, 1.12); for (const s of [-1, 1]) { add([s * .92, .30, -.10], [s * 1.42, .16, -.06], .16, .26); add([s * 1.42, .16, -.06], [s * 1.40, style === 'braids' ? -1.30 : -.70, .10], .27, .09, 1.12); } }
     if (['long', 'bob', 'ponytail', 'bun'].includes(style)) {
       add([-.55, .80, .48], [.1, .92, .52], .22, .24, 1.12); add([.1, .92, .52], [.74, .50, .50], .24, .16, 1.12); const drop = style === 'long' ? -1.9 : style === 'bob' ? -.72 : 0;
       if (drop) for (let i = 0; i < 15; i++) { const a = lerp(-.30, Math.PI + .30, i / 14), x = Math.cos(a), z = -Math.sin(a) * .86 - .02; add([x * .88, .10, z * .86], [x * (style === 'bob' ? 1.0 : .92), drop + .1 * (i % 3), z * .95], .30, style === 'bob' ? .22 : .12, i % 4 ? 1 : 1.18); }
       if (style === 'ponytail') { add([0, .62, -.98], [0, .5, -1.42], .24, .34); add([0, .5, -1.42], [0, -.85, -1.62], .34, .09, 1.1); }
-      if (style === 'bun') add([0, .95, -.62], [0, 1.02, -.68], .42, .40, 1.08);
+      if (style === 'bun') add([0, 1.18, -.42], [0, 1.24, -.44], .42, .40, 1.08);
     }
     const mop = sculpt({ bones: { h: [null, 0, 0, 0] }, clay, detail: 72, blend: R * .07, material: paint(0xffffff, { vertex: true, rough: .52 }) }); head.add(mop); rig.mop = mop;
   }
