@@ -371,6 +371,27 @@ def lint(plan: dict, play: dict) -> list[Note]:
 FAR, NEAR = {"aerial", "vast"}, {"close", "face", "insert"}
 
 
+def strangers_first(plan: dict, play: dict) -> tuple[str, str, str] | None:
+    """(shot, who is seen, who tells it), if a film shows somebody else's face first. A voice belongs to the first face there is."""
+    people = play.get("characters") or {}
+    teller = next((k for k, c in people.items() if isinstance(c, dict) and c.get("narrator")), None)
+    if not teller:
+        return None
+    is_teller = lambda who: isinstance(who, str) and role_of(who, people) is people[teller]
+    for s in play["shots"]:
+        shot = (plan.get("shots") or {}).get(s["id"])
+        if not isinstance(shot, dict):
+            continue
+        actors = [a for a in shot.get("actors") or {} if (plan.get("cast") or {}).get(a, {}).get("kind", "person") == "person"]
+        for c in items(shot.get("camera")):
+            on = [x for x in items(c.get("on")) if x in actors] if isinstance(c, dict) else []
+            if any(map(is_teller, on)):
+                return None
+            if on and c.get("size") in ("medium", "close", "face", None):
+                return s["id"], on[0], str(people[teller].get("name") or teller)
+    return None
+
+
 def lint_pictures(plan: dict, play: dict) -> list[Note]:
     """For a film where every line is one picture: is each one different, alive, and big enough to feel?"""
     out: list[Note] = []
@@ -404,6 +425,8 @@ def lint_pictures(plan: dict, play: dict) -> list[Note]:
 
     def warn(where, message):
         out.append(Note("warn", where, message))
+    if early := strangers_first(plan, play):
+        warn(early[0], f"the first face we see is {early[1]}, while {early[2]} is telling us this, so everybody will think that the voice is {early[1]}'s; {early[2]} is in the very first picture, large enough to know, and nobody else is seen close before that")
     if len(air) > n * .12:
         warn("camera", f"{len(air)} cameras aim at a point in space ({some(air)}); name what the picture is of: an actor, a prop, \"lever.arm\", a crowd, a list of them, or \"place\"")
     every = [c for sid in order for c in items(shots[sid].get("camera")) if isinstance(c, dict) and not c.get("auto")]

@@ -357,3 +357,15 @@ def test_a_script_that_runs_long_loses_a_moment_and_is_told_first():
     play = tale.write(Writer(), answer, "GUIDE", "RULES", "a lighthouse", {"seconds": 40, "idea": {"rule": "x"}}, said.append, lambda name, go: go(), None, screenplay.validate)
     assert "# Now tell it" in asked[1] and "That is the film" in asked[2] and "Take out" in asked[3]
     assert len(tale.thoughts(play)) == len(short["lines"]) and any("takes something out" in x for x in said)
+
+
+def test_the_first_face_is_the_one_who_talks():
+    play = tale.compile_play(a_talker(), {"look": "toy3d"})
+    ids = [s["id"] for s in play["shots"]]
+    shot = lambda who, size: {"set": "town", "actors": {who: {"pos": [0, 0]}}, "camera": {"on": who, "size": size}}
+    plan = {"cast": {"tom": {"kind": "person"}, "idaTiny": {"kind": "person"}}, "sets": {"town": {"kind": "town"}}, "shots": {i: shot("idaTiny", "close") for i in ids}}
+    assert staging.strangers_first(plan, play) is None
+    plan["shots"][ids[0]] = shot("tom", "wide")   # far away anybody may be there
+    assert staging.strangers_first(plan, play) is None
+    plan["shots"][ids[0]] = shot("tom", "close")
+    assert staging.strangers_first(plan, play) == ("s01", "tom", "Ida") and "the first face" in " ".join(map(str, staging.lint(plan, play)))
