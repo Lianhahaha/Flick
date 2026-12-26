@@ -203,6 +203,12 @@ def check(plan: dict, play: dict) -> list[Note]:
             if isinstance(c.get("height"), str):
                 word(where, "heights", c["height"])
             target(where, c.get("behind"))
+            target(where, c.get("past"))
+            if c.get("past") is not None and (not isinstance(c["past"], str) or not isinstance(c.get("on"), str) or c["past"] == c["on"]):
+                err(where, "'past' is one actor or prop near the camera, and 'on' is somebody or something else further off")
+            if c.get("move") == "rack" and not (c.get("past") or c.get("focus")):
+                err(where, "a 'rack' goes from something to something: name what is sharp first in 'past' or 'focus'")
+            target(where, c.get("focus"))
             on = c.get("on")
             for x in [on] if on is None or isinstance(on, str) or (isinstance(on, list) and on and isinstance(on[0], (int, float))) else on:
                 target(where, x)
@@ -332,6 +338,18 @@ def lint_pictures(plan: dict, play: dict) -> list[Note]:
         out.append(Note("warn", where, message))
     if len(air) > n * .12:
         warn("camera", f"{len(air)} cameras aim at a point in space ({some(air)}); name what the picture is of: an actor, a prop, \"lever.arm\", a crowd, a list of them, or \"place\"")
+    every = [c for sid in order for c in items(shots[sid].get("camera")) if isinstance(c, dict) and not c.get("auto")]
+    if len(every) >= 12:
+        moves = [c.get("move") or "push" for c in every]
+        usual = max(set(moves), key=moves.count)
+        if moves.count(usual) > len(moves) * .5:
+            warn("camera", f"{moves.count(usual)} of {len(moves)} cameras do the same thing, a {usual}; choose the move by what the line should feel like: crash or jolt for a laugh, pull for alone, static for the worst news, rack when somebody notices, orbit for a decision")
+        level = [c for c in every if c.get("height") in (None, "eye") and not c.get("past") and not c.get("behind")]
+        if len(level) > len(every) * .5:
+            warn("camera", f"{len(level)} of {len(every)} cameras stand at eye height straight in front; from below for whoever has the power, from above for whoever has lost it, past a shoulder in a talk")
+        middle = [c for c in every if c.get("size") in (None, "medium") and not c.get("past")]
+        if len(middle) > len(every) * .4:
+            warn("camera", f"{len(middle)} of {len(every)} pictures are plain mediums; go close for the feeling, wide for how small they are, past somebody for a talk")
     if same:
         warn("camera", f"the same picture as the shot before in {some(same)}; change size and angle")
     if n >= 10 and far < n * .15:
@@ -368,7 +386,7 @@ def keep_cutting(plan: dict, play: dict) -> dict:
         return plan
     clock = compile_timeline(play)
     lines = {x["shot"]: x for x in clock["lines"]}
-    side, most = 1, float(play.get("picture") or PICTURE)
+    side, made, most = 1, 0, float(play.get("picture") or PICTURE)
     for s in clock["shots"]:
         shot, line = plan["shots"].get(s["id"]), lines.get(s["id"])
         if not isinstance(shot, dict) or not line:
@@ -397,6 +415,7 @@ def keep_cutting(plan: dict, play: dict) -> dict:
             others = [a for a in people if a != on and a not in items(on)]
             cue = {"at": f"{line['id']}:{name}", "move": "push", "auto": True}
             size = first.get("size") or "medium"
+            shoulder = n % 2 and others and isinstance(on, str) and on in people and size in ("close", "face", "medium")
             if n % 2 and isinstance(on, str) and on in people:
                 cue |= {"on": others[0], "size": "close"} if others and size in ("close", "face", "medium") else {"on": on, "size": CLOSER.get(size, "close")}
             elif n % 2 and people:
@@ -408,6 +427,11 @@ def keep_cutting(plan: dict, play: dict) -> dict:
             if cue.get("on") == on and first.get("height") in ("top", "bird", "high"):
                 cue["height"] = first["height"]  # somebody lying down is only seen from above
             cue["angle"] = round((first.get("angle") if isinstance(first.get("angle"), (int, float)) else 0) + 26 * side)
+            if shoulder:  # the one who listens, seen past the one who talks; the stage gives it up where there is no room
+                cue["past"] = on
+            elif made % 3 == 2 and "height" not in cue:
+                cue |= {"height": "low", "move": "drift"}
+            made += 1
             side, last = -side, t
             extra.append(cue)
         if extra:

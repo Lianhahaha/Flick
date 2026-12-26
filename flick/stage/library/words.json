@@ -219,7 +219,10 @@
   "drift",
   "rise",
   "crash",
-  "whip"
+  "whip",
+  "jolt",
+  "vertigo",
+  "rack"
  ],
  "graphics": [
   "title",

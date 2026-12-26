@@ -12,7 +12,7 @@ import { SHAPES, MATERIALS } from './model.js';
 import { inside, footing } from './solid.js';
 
 const RAD = Math.PI / 180, list = x => x === undefined || x === null ? [] : Array.isArray(x) ? x : [x], near = (a, b) => Math.atan2(Math.sin(b - a), Math.cos(b - a));
-export const SIZES = ['insert', 'face', 'close', 'medium', 'full', 'wide', 'vast', 'aerial'], HEIGHTS = { worm: -16, low: -7, eye: 3, high: 20, bird: 34, top: 58 }, MOVES = ['static', 'push', 'pull', 'orbit', 'drift', 'rise', 'crash', 'whip'];
+export const SIZES = ['insert', 'face', 'close', 'medium', 'full', 'wide', 'vast', 'aerial'], HEIGHTS = { worm: -16, low: -7, eye: 3, high: 20, bird: 34, top: 58 }, MOVES = ['static', 'push', 'pull', 'orbit', 'drift', 'rise', 'crash', 'whip', 'jolt', 'vertigo', 'rack'];
 
 /** direct({ build?(stage), shots?: { id(t, stage) }, after?(t, stage) }) -> what scene.js default-exports */
 export function direct(extra = {}) {
@@ -143,6 +143,13 @@ export function direct(extra = {}) {
 
     // ---------------------------------------------------------- camera
     const VERT = tallFrame ? { insert: 1.9, face: 2.7, close: 4.0, medium: 1.12, full: 1.75, wide: 2.9, vast: 5.5, aerial: 1 } : { insert: 1.4, face: 1.6, close: 2.5, medium: .74, full: 1.28, wide: 2.1, vast: 4.2, aerial: 1 };
+    /** Past somebody, or something, that is near and soft at the edge of the picture. Null if they stand too close together for it. */
+    function shoulder(c, a, S, t, V, aspect, bend) {
+      const id = String(c.past).split('.')[0]; if (!S.actors[id] && !S.set.props[id]) return null; const b = bounds(id, S, t), gap = Math.hypot(b.x - a.x, b.z - a.z); if (gap < .55) return null;
+      const dx = (b.x - a.x) / gap, dz = (b.z - a.z) / gap, back = Math.min(b.wide, 1.4) * 1.5 + .4, D = gap + back, lens = clamp(2 * Math.atan(V / 2 / D) / RAD, 15, 62), half = Math.tan(lens * RAD / 2) * aspect * back;
+      const side = (c.side === 'left' ? -1 : 1) * (half * .26 + Math.min(b.wide, 1.4) * .5) + bend / 60, y = Math.max(.12, (S.actors[id] ? b.face : lerp(b.low, b.top, .8)) + ({ worm: -.7, low: -.4, high: .45, bird: .8 }[c.height] || 0));
+      return { lens, D, from: [b.x + dx * back + dz * side, y, b.z + dz * back - dx * side] };
+    }
     function shootFrom(c, S, t, bend = c.bend || 0) {
       const who = list(Array.isArray(c.on) && typeof c.on[0] === 'number' ? [c.on] : c.on ?? Object.keys(S.actors)[0] ?? [[0, .8, 0]]), one0 = who.length === 1, size = c.size || (one0 ? 'medium' : 'full'), all = who.map(id => bounds(id, S, t, size)), one = one0 ? all[0] : null;
       if (!(size in VERT)) throw new Error(`staging, shot "${S.id}": camera size "${size}"; there are: ${SIZES.join(', ')}`);
@@ -159,10 +166,16 @@ export function direct(extra = {}) {
       if (c.behind) { // somebody small with something huge at their back: low, wide, from the far side
         const b = bounds(c.behind, S, t), a = one || all[0]; lens = c.fov ?? 58; V = Math.max(V, (a.top - a.low) * 2.5); D = V / 2 / Math.tan(lens * RAD / 2); angle = Math.atan2(a.x - b.x, a.z - b.z) / RAD + (c.angle ?? 0) * .5 + bend; up = typeof c.height === 'number' ? c.height : HEIGHTS[c.height ?? 'low']; cy = a.low + V * .30 + Math.min(V * .10, b.top * .02);
       }
+      const over = one && c.past !== undefined && !Array.isArray(c.past) ? shoulder(c, one, S, t, V, aspect, bend) : null; if (over) { lens = over.lens; D = over.D; }
       const u = clamp((t - c.t) / Math.max(.2, c.end - c.t)), p = ease.soft(u), k = c.amount ?? 1; if (c.move && !MOVES.includes(c.move)) throw new Error(`staging, shot "${S.id}": camera move "${c.move}"; there are: ${MOVES.join(', ')}`);
       if (c.move === 'push') D *= 1 - .20 * k * p; if (c.move === 'pull') D *= .78 + .30 * k * p; if (c.move === 'orbit') angle += (p - .5) * 26 * k; if (c.move === 'drift') cx += (u - .5) * V * .12 * k; if (c.move === 'rise') up += 16 * k * p; if (c.move === 'crash') D *= lerp(1 + .9 * k, 1, ease.snap(clamp((t - c.t) / .45))); if (c.move === 'whip') angle += (1 - ease.snap(clamp((t - c.t) / .35))) * 70 * k;
+      if (c.move === 'jolt') D *= 1 + .62 * k * (1 - [0, .3, .6].reduce((s, at) => s + ease.snap(clamp((t - c.t - at) / .1)), 0) / 3);   // closer, closer, closer: three knocks
+      if (c.move === 'vertigo') { const size0 = D * Math.tan(lens * RAD / 2); lens = lerp(lens * .6, Math.min(80, lens * 2), ease.inOut(u) * Math.min(1, k)); D = size0 / Math.tan(lens * RAD / 2); }   // they stay as big, the world runs away
       const a = angle * RAD, e = up * RAD, at = [cx + (c.offset?.[0] ?? 0), cy + (c.offset?.[1] ?? 0), z], from = [at[0] + Math.sin(a) * Math.cos(e) * D, Math.max(.07, at[1] + Math.sin(e) * D), at[2] + Math.cos(a) * Math.cos(e) * D];
-      return { at, from, fov: lens, roll, D, focus: [one ? one.x : cx, one ? one.face : cy, (one || all[0]).z + (one && one.actor ? one.R * .7 : 0)], aperture: c.blur ?? (across && across > 9 ? 0 : null) ?? ({ insert: 12, face: 15, close: 12, medium: 8, full: 5, wide: 2.5, vast: 0, aerial: 0 }[size]) * (tallFrame ? 1 : .8), all, size, V };
+      const mine = [one ? one.x : cx, one ? one.face : cy, (one || all[0]).z + (one && one.actor ? one.R * .7 : 0)]; let sharp = mine;
+      if (over) { from.splice(0, 3, ...over.from); if (c.move !== 'vertigo') lens = clamp(lens * D / over.D, 9, 70); }   // held behind a shoulder: what moves is the lens
+      if (c.move === 'rack') { const b = spot(c.past ?? c.focus ?? mine, S, t), q = ease.inOut(clamp((u - .3) / Math.min(.4, .5 / Math.max(.5, c.end - c.t)))); sharp = mine.map((x, i) => lerp(b[i], x, q)); }
+      return { at, from, fov: lens, roll, D, focus: sharp, aperture: c.blur ?? (c.move === 'rack' ? 24 : over ? 13 : null) ?? (across && across > 9 ? 0 : null) ?? ({ insert: 12, face: 15, close: 12, medium: 8, full: 5, wide: 2.5, vast: 0, aerial: 0 }[size]) * (tallFrame ? 1 : .8), all, size, V };
     }
     function camAt(S, t) {
       const i = last(S.camera, t), c = S.camera[i], now = shootFrom(c, S, t); if (!i || !c.glide) return { now, c };
@@ -302,7 +315,7 @@ export function direct(extra = {}) {
         for (const b of turned ? [0, -14, 14] : ways) { c.bend = round + b; if (!(bad = hid())) break; }
         if (bad && talks && !away && list(c.on).length === 1 && a.visible) { c.cheat = who; for (const b of [...ways, -80, 80, -110, 110]) { c.bend = b; if (!(bad = hid())) break; } }   // no room to walk round: the actor turns to us instead
         if (tight && talks && list(c.on).length > 1 && a.visible && Math.abs(seen[2]) > 80 * RAD) c.cheat = who;   // two in the picture: the one who talks opens up to us
-        if (!bad) continue; c.bend = 0;
+        if (!bad) continue; c.bend = 0; if (c.past !== undefined) { delete c.past; if (c.move === 'rack') c.move = 'push'; solved.delete(c); continue; }   // no room behind that shoulder: an ordinary picture
         // Still hidden: a small thing in front of the face is put aside for this one picture.
         for (let n = 0; n < 3; n++) { const id = String(hid() || '').replace('prop:', ''), g = S.set.props[id]; if (!g || g.held || g.tall > .6 || list(c.on).includes(id)) break; c.aside.add(id); }
       }

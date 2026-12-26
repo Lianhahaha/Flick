@@ -3,7 +3,7 @@ import json
 import numpy as np
 import pytest
 
-from flick import director, screenplay, tale, timeline, voice
+from flick import director, screenplay, staging, tale, timeline, voice
 
 LINES = [("In my town you are not allowed to finish a song.", {}), ("If you do, the lighthouse looks at you.", {"emotion": "neutral", "mood": "dread"}), ("Weddings are very tense.", {"emotion": "playful", "mood": "wonder"}),
          ("My name is Ida. I'm eleven, and I clean the windows.", {"emotion": "proud"}), ("You took SIX YEARS?", {"who": "tom", "emotion": "anger", "mood": "action", "hold": 0.6}), ("Weddings are still very tense.", {"emotion": "relief"})]
@@ -195,7 +195,7 @@ def test_the_writer_and_the_director_each_read_their_half():
     writer, stage = director.better("writer"), director.better("director")
     assert "Ping-pong" in writer and "instruments" not in writer
     assert "instruments" in stage and "Ping-pong" not in stage
-    assert director.tale_guide().endswith(writer) and stage in director.staging_guide({"format": "world", "look": "toy3d"}) and stage not in director.staging_guide({"format": "explainer"})
+    assert writer in director.tale_guide() and "Not bland" in director.tale_guide() and stage in director.staging_guide({"format": "world", "look": "toy3d"}) and stage not in director.staging_guide({"format": "explainer"})
     assert '"part": "world|want' in tale.draft_task({"shape": "climb"}, "x", 300) and '"part": "rule|life' in tale.draft_task({"rule": "x"}, "x", 300)
 
 
@@ -223,3 +223,45 @@ def test_a_room_is_known_by_what_is_at_its_far_end():
     assert not [n for n in staging.validate(plan, play) if n.level == "error"]
     plan["sets"]["cell"]["back"] = "fireplace"
     assert "fireplace" in " ".join(map(str, staging.validate(plan, play)))
+
+
+def test_dull_lines_are_said_better_only_where_a_reader_prefers_them():
+    play = tale.compile_play(a_climb(), {"look": "toy3d"})
+    ids = [x["id"] for x in tale.told(play)]
+    asked = tale.liven_task(play, "GUIDE")
+    assert asked.startswith("GUIDE") and all(k in asked for k in ids)
+    better = {"lines": {ids[0]: {"text": "Everybody here has a lamp. Mine is the only one that tells on me.", "emotion": "proud", "see": "Ida hides a glowing lamp under her coat."},
+                        ids[1]: {"text": "So nobody hires me."}, ids[2]: {"text": "word " * 40}, ids[3]: "no", "l99": {"text": "Who?"}}}
+    seen = []
+
+    def reader(prompt):  # always likes A, whichever that is
+        seen.append(prompt)
+        return {ids[0]: "A", ids[1]: "A"}
+    new, taken, offered = tale.liven(play, better, reader)
+    assert (taken, offered) == (1, 5) and "Mine is the only one" in seen[0] and "l99" not in seen[0]
+    said = {x["id"]: x for x in tale.told(new)}
+    assert said[ids[0]]["text"] == tale.told(play)[0]["text"] and said[ids[1]]["text"] == "So nobody hires me."
+    every, taken, _ = tale.liven(play, better)  # in a hurry nobody is asked
+    assert taken == 2 and tale.told(every)[0]["emotion"] == "proud" and every["shots"][0]["action"].startswith("Ida hides")
+    assert "lamp" in tale.told(play)[0]["text"] and screenplay.validate(every) == []
+    assert tale.liven(play, {}, reader)[0] == play and tale.liven(play, better, lambda p: {})[1] == 0
+
+
+def test_a_camera_may_look_past_somebody_and_sameness_is_counted():
+    play = tale.compile_play(a_tale(), {"look": "toy3d"})
+    ids = [s["id"] for s in play["shots"]]
+    shot = {"set": "town", "actors": {"ida": {"pos": [0, 0]}, "tom": {"pos": [2, 0]}}}
+    plan = {"cast": {"ida": {"kind": "person"}, "tom": {"kind": "person"}}, "sets": {"town": {"kind": "hall"}}, "shots": {i: {**shot, "camera": {"on": "ida", "past": "tom", "move": "rack"}} for i in ids}}
+    assert [str(n) for n in staging.validate(plan, play) if n.level == "error"] == []
+    for wrong in ({"on": "ida", "past": "ida"}, {"on": ["ida", "tom"], "past": "tom"}, {"on": "ida", "move": "rack"}, {"on": "ida", "past": "nobody"}):
+        plan["shots"][ids[0]]["camera"] = wrong
+        assert any(n.level == "error" for n in staging.validate(plan, play)), wrong
+    dull = {"on": "ida", "size": "medium", "move": "push"}
+    plan["shots"] = {i: {**shot, "camera": [dict(dull), {**dull, "angle": 20}, {**dull, "angle": -20}]} for i in ids}
+    notes = " ".join(map(str, staging.lint_pictures(plan, play)))
+    for word in ("do the same thing, a push", "straight in front", "plain mediums"):
+        assert word in notes
+    for n, i in enumerate(ids):
+        plan["shots"][i]["camera"] = [{"on": "ida", "size": "close", "past": "tom", "move": "push"}, {"on": "tom", "size": "wide", "height": "low", "move": ("pull", "crash", "static")[n % 3]}, {"on": "ida", "size": "face", "height": "high", "move": "jolt"}]
+    notes = " ".join(map(str, staging.lint_pictures(plan, play)))
+    assert "same thing" not in notes and "straight in front" not in notes and "plain mediums" not in notes

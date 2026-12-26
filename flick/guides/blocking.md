@@ -75,6 +75,7 @@ shot of six seconds. A cue under 0.7 s is left out. Point it at a face, or at th
 furniture is a wasted cut.
 on: an actor, a prop, a point [x, y, z], or a list for a shot that holds them all. size: {sizes}. angle: degrees round the subject, 0 is the front, stay
 within ±50 in a room. height: {heights}. move: {moves} with amount. roll: degrees. shake: 1 for an impact.
+past: "<actor or prop>" films the one in "on" over the shoulder of somebody near (at least a metre apart; "side": "left" or "right"). behind: "<huge thing>" has it at their back. focus: what is sharp first in a rack.
 The stage does the framing: heads are placed, faces are kept clear of captions, and the camera walks round anything in the way.
 
 ### The colour of the room
