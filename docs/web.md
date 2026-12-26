@@ -72,6 +72,8 @@ Whatever is typed in the chat goes to a model, so the model is given nothing to 
 
 - **No files, no shell.** The agent is handed the film as text and answers with text. It cannot read your project, your keys or your disk.
   The writer of a factual film may search the web; a connector is there only if you switched it on.
+- **Its tools are Flick's own.** It can look at frames of this film, search the model library, run the film's checks, read Flick's guides, write
+  its steps down, and add a sentence to `FLICK.md`. None of them takes a path or a command. [The loop](harness.md).
 - **A change is data.** The agent proposes a change, and Flick checks it: only this film, only the fields a film has. Anything else is refused.
 - **Film code stays in the film.** A film's own `scene.js` is drawn in a browser that cannot reach the internet, other programs on your
   computer, or files outside the film.

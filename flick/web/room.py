@@ -14,7 +14,7 @@ import threading
 import time
 from pathlib import Path
 
-from flick import cast, director, formats, llm, produce, screenplay, settings, study, tale, voice
+from flick import cast, director, formats, harness, llm, produce, screenplay, settings, study, tale, voice
 from flick.llm import ROOT, Agent, AgentError, Event, Interrupted
 from flick.progress import Heartbeat, Progress, Step
 
@@ -34,6 +34,8 @@ class Refused(ValueError):
 
 def friendly(e: Event) -> tuple[str, str]:
     """What a tool call means for the film, and the plain fact of it."""
+    if e.data.get("name") == "flick":
+        return e.text, str(e.data.get("detail") or "")
     given, name = e.data.get("input") or {}, str(e.data.get("name") or "").lower()
     path = Path(str(given.get("file_path") or given.get("filePath") or given.get("path") or ""))
     what = WHAT.get(path.name, "the set" if path.suffix == ".js" else "")
@@ -224,7 +226,7 @@ class Room:
             review = {}
         stills = film / "build" / "look"
         return {**(self.card(name) or {}), "stale": self.stale(film, video), "duration": clock["duration"], "shots": shots, "chat": self.chat(name), "sources": play.get("sources") or [], "post": tale.posting(play.get("post")),
-                "brief": self.brief_of(film).get("brief", ""), "scores": review.get("scores") or {}, "fixes": [self.for_viewers(x, shots) for x in review.get("fixes") or []], "undo": len(list((film / "build" / "history").glob("*.json"))),
+                "brief": self.brief_of(film).get("brief", ""), "scores": review.get("scores") or {}, "fixes": [self.for_viewers(x, shots) for x in review.get("fixes") or []], "undo": len(kept := harness.versions(film)), "versions": kept[:30],
                 "size": video.stat().st_size if video else 0, "folder": str(film), "complete": (film / "scene.js").exists(), "stills": [p.stem for p in sorted(stills.glob("*.jpg"))] if stills.exists() else []}
 
     @staticmethod
@@ -325,7 +327,8 @@ class Room:
     def choices() -> dict:
         return {"formats": [{"id": f.name, "label": f.label, "about": f.about, "seconds": f.seconds, "facts": f.facts} for f in formats.FORMATS.values()], "aspects": [{"id": k, "label": v} for k, v in ASPECTS.items()],
                 "looks": [{"id": k, "label": a, "about": b} for k, (a, b) in LOOKS.items()], "paces": [{"id": k, "label": a, "about": b} for k, (a, b) in PACES.items()],
-                "voices": [{"id": k, "label": cast.name(k), "about": v} for k, v in cast.VOICES.items()], "emotions": sorted(screenplay.EMOTIONS), "backends": llm.BACKENDS, "backdrops": list(BACKDROPS)}
+                "voices": [{"id": k, "label": cast.name(k), "about": v} for k, v in cast.VOICES.items()], "emotions": sorted(screenplay.EMOTIONS), "backends": llm.BACKENDS, "backdrops": list(BACKDROPS),
+                "commands": [{"id": "plan", "about": "Hear what it would do before it does it"}, *({"id": k, "about": a} for k, (a, _) in harness.commands().items())]}
 
     def sample(self, ref: str) -> Path:
         if ref not in cast.VOICES:
@@ -478,6 +481,16 @@ class Room:
         self.folder(film)
         if not 1 <= len(text.strip()) <= 6000:
             raise Refused("write what should change")
+        if text.strip().startswith("#"):
+            try:
+                self.said(film, "note", f"For every film from now on: {harness.remember(text.strip().lstrip('# '))}")
+            except ValueError as e:
+                raise Refused(str(e)) from None
+            return 0
+        try:
+            harness.spoken(text.strip())
+        except ValueError as e:
+            raise Refused(str(e)) from None
         self.said(film, "you", text)
         return self.add("talk", film, text.strip())
 
@@ -495,6 +508,16 @@ class Room:
     def undo(self, film: str) -> int:
         self.folder(film)
         return self.add("undo", film)
+
+    def rewind(self, film: str, version: str) -> int:
+        if version not in {v["id"] for v in harness.versions(self.folder(film))}:
+            raise Refused("there is no such version")
+        return self.add("rewind", film, version=version)
+
+    def set_memory(self, text) -> None:
+        if not isinstance(text, str) or len(text) > 6000:
+            raise Refused("that is too long to read before every film")
+        harness.MEMORY.write_text(text.strip() + "\n" if text.strip() else "", encoding="utf-8")
 
     def line(self, film: str, line: str, text: str, emotion: str) -> int:
         play = json.loads((self.folder(film) / "screenplay.json").read_text(encoding="utf-8"))
@@ -592,7 +615,7 @@ class Room:
                 took = time.time() - self.live["began"]
                 self.last = {"id": job["id"], "kind": job["kind"], "film": film, "text": job["text"], "status": status, "message": message, "detail": detail, "fix": fix, "took": round(took), "draft": job.get("draft", False), "before": self.live["progress"] and [s["label"] for s in self.live["progress"]["steps"] if s["state"] == "now"]}
                 self.live, self.agent = None, None
-            if film and job["kind"] in ("talk", "line", "undo") and status != "stopped":
+            if film and job["kind"] in ("talk", "line", "undo", "rewind") and status != "stopped":
                 self.follow(film)
             self.tell("state")
             self.tell("live")
@@ -650,16 +673,16 @@ class Room:
         if first:
             self.session, self.session_film = self.agent.session(director.TALKER), film.name
         told = self.session_film == film.name and getattr(self.session, "briefed", False)
-        text = job["text"]
+        text, plan = harness.spoken(job["text"])
         if not told:
             shots = ", ".join(f"{i} = {s['id']}" for i, s in enumerate(director.play_of(film)["shots"], 1))
             chat = [c for c in self.chat(film.name) if c["who"] in ("you", "flick")]
-            now = max((i for i, c in enumerate(chat) if c["who"] == "you" and c["text"] == text), default=len(chat))
+            now = max((i for i, c in enumerate(chat) if c["who"] == "you" and c["text"] == job["text"]), default=len(chat))
             before = chat[max(0, now - 6):now]
             if before:
                 text = "(Earlier they said to each other:\n" + "\n".join(f"{'Owner' if c['who'] == 'you' else 'You'}: {c['text'][:400]}" for c in before) + f"\n)\n\n{text}"
             text = f"(They watch the film in an app that only shows shot numbers: {shots}. Say \"shot 2\", never an id or a file name, and do not use technical words.)\n\n{text}"
-        reply, changed = director.revise(self.session, film, text, self.log, first=not told)
+        reply, changed = director.revise(self.session, film, text, self.log, first=not told, plan=plan)
         self.session.briefed = True
         self.said(film.name, "flick", reply or "Done.", changed=changed, did=[f["text"] for f in self.live["feed"] if f.get("tool")][-12:])
         if changed:
@@ -697,7 +720,7 @@ class Room:
         except BaseException:
             director.restore(film, before)
             raise
-        director.keep_version(film, before)
+        director.keep_version(film, before, f"the line “{old[:60]}”")
         self.said(film.name, "note", f"New line recorded, {job['emotion']}: “{job['text']}”" if old != job["text"] else f"Recorded again, {job['emotion']}: “{job['text']}”")
         self.owed.add(film.name)
         return ""
@@ -709,6 +732,17 @@ class Room:
         self.renew = True  # the conversation remembers files that are not there any more
         if done:
             self.owed.add(film.name)
+        return ""
+
+    def do_rewind(self, job: dict) -> str:
+        film = self.folder(job["film"])
+        then = next((v for v in harness.versions(film) if v["id"] == job["version"]), None)
+        if not then:
+            raise Refused("there is no such version")
+        director.rewind(film, job["version"])
+        self.said(film.name, "note", f"Back to how it was on {then['when']}" + (f", before “{then['before']}”." if then["before"] else "."))
+        self.renew = True
+        self.owed.add(film.name)
         return ""
 
     def do_render(self, job: dict) -> str:
@@ -731,7 +765,7 @@ class Room:
         """After a change, show it: one video, when the last waiting change is in."""
         how = self.prefs["after_change"]
         with self.lock:
-            if film in self.owed and not any(j["film"] == film and j["kind"] in ("talk", "line", "undo", "render") for j in self.queue):
+            if film in self.owed and not any(j["film"] == film and j["kind"] in ("talk", "line", "undo", "rewind", "render") for j in self.queue):
                 self.owed.discard(film)
                 if how != "off":
                     self.add("render", film, draft=how == "draft")

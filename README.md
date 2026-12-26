@@ -95,6 +95,10 @@ average, and the time left by 12 to 15% of the run, with little or no history to
   motion blur in `--look storybook3d`. `--look blocks3d` builds everything from square blocks, with drawn faces; `--look cel2d` gives flat colour and ink lines.
 - **A stage that is ready.** Actors, sets, props, lights, cameras and motion graphics exist already. The director gives orders to
   them in a short plan that is checked before a frame is drawn. [The blocking guide](flick/guides/blocking.md).
+- **Works like a coding agent, for 3D films.** Ask for a change and it looks at the frames, searches, changes, looks again and mends before it answers, and
+  you see every step. `/plan`, saved `/commands`, versions to go back to, and a `FLICK.md` with what you want in every film. [How it works](docs/harness.md).
+- **Packed with models.** More than 1,300 ready-made ones by KayKit and Quaternius, all CC0: streets, homes, kitchens, castles, forests in four seasons,
+  animals, ships, robots, treasure. Real sizes, lids and doors that open, one word to repaint a house or strew a forest.
 - **It looks at its own work.** The director sees contact sheets of its film and corrects them. A fresh viewer who has never read the script
   says what they understood. Changes that leave more broken pictures than before are thrown away.
 
@@ -169,6 +173,7 @@ See [docs/roadmap.md](docs/roadmap.md) for what is next.
 - [Architecture](docs/architecture.md)
 - [Setup](docs/setup.md)
 - [The web studio](docs/web.md)
+- [The agent: tools, memory, commands](docs/harness.md)
 - [Skills](docs/skills.md)
 - [FAQ](docs/faq.md)
 - [Roadmap](docs/roadmap.md)

@@ -104,7 +104,7 @@ export const PROP_NAMES = Object.keys(PROPS);
 
 /** prop({ kind, height?, color?, color2?, text?, seed? }) */
 export function prop(o) {
-  const made = PROPS[o.kind] || isAsset(o.kind) && [null, 0, (g, c, d, o) => asset(g, o)]; if (!made) throw new Error(`unknown prop "${o.kind}"; there are: ${PROP_NAMES.join(', ')}, and everything in the asset library`);
+  const made = PROPS[o.kind] || isAsset(o.kind) && [null, 0, (g, c, d, o) => asset(g, o)]; if (!made) throw new Error(`unknown prop "${o.kind}"; there are: ${PROP_NAMES.join(', ')}, and everything in the asset library (a scene written as code has to call fetchAssets for it first)`);
   if (look.blocks && o.kind === 'sun') o = { height: 1, ...o }; // a square sun at full size reads as a wall
   const g = new THREE.Group(), body = new THREE.Group(); g.add(body); made[2](body, o.color ?? made[1], o.color2, o); if (o.kind === 'crowd' || body.many) o = { ...o, height: undefined }; const natural = made[0] ?? Math.max(.01, new THREE.Box3().setFromObject(body).getSize(new THREE.Vector3()).y); body.scale.setScalar(Math.min((o.height ?? natural) / natural, natural < .1 ? 6 : 999)); g.body = body; g.tall = o.height ?? natural;
   if (body.light && o.lit !== false) { const [x, y, z, c, k] = body.light, l = new THREE.PointLight(c, k * (g.tall / made[0]), 9, 1.8); l.position.set(x, y, z); body.add(l); g.lamp = l; l.full = l.intensity; }

@@ -18,8 +18,14 @@ export default function film(main, name) {
   const transport = h('div.transport', toggle, at, h('span.grow'), vol, level, full);
   const tabs = h('div.tabs', { role: 'tablist', 'aria-label': 'About this film' }, [['talk', 'Talk'], ['script', 'Script'], ['post', 'Post'], ['notes', 'Notes']].map(([id, label]) => h('button', { role: 'tab', id: `tab-${id}`, 'aria-controls': 'side', 'data-id': id, onclick: () => { tab = id; show(); } }, label)));
   const side = h('div.side', { id: 'side', role: 'tabpanel' }), chat = h('div.chat', { role: 'log', 'aria-label': 'Conversation' }), starters = h('div.ideas');
-  const box = field({ placeholder: 'Say what should change, or ask why', 'aria-label': 'Message', value: typed[name] || '', oninput: () => { typed[name] = box.value; } }, () => send());
-  const talk = h('div.talk', chat, starters, h('div.say', box, h('button.round.main', { 'aria-label': 'Send', onclick: () => send() }, icon('send')))), script = h('div.script'), notes = h('div.notes'), post = h('div.notes.post'), pip = new Pip('idle', 'small');
+  const box = field({ placeholder: 'Say what should change, or type / for more', 'aria-label': 'Message', 'aria-controls': 'saved', value: typed[name] || '', oninput: () => { typed[name] = box.value; pickAt = 0; saved(); } }, () => send());
+  // Saved requests: what fits what is typed after a slash. Arrows move, Tab or Enter takes one.
+  const menu = h('div.saved', { id: 'saved', role: 'listbox', 'aria-label': 'Saved requests', hidden: true }); let pickAt = 0;
+  const fits = () => /^\/[a-z-]*$/.test(box.value) ? store.choices.commands.filter(c => c.id.startsWith(box.value.slice(1))) : [];
+  const take = c => { box.value = typed[name] = `/${c.id} `; saved(); box.fit(); box.focus(); };
+  function saved() { const all = fits(); menu.hidden = !all.length; box.setAttribute('aria-expanded', String(!!all.length)); redraw(menu, [all.map(c => c.id), pickAt], () => all.map((c, i) => h('button', { role: 'option', 'aria-selected': String(i === pickAt), onmousedown: e => e.preventDefault(), onclick: () => take(c) }, h('b', `/${c.id}`), h('span', c.about)))); }
+  box.addEventListener('keydown', e => { const all = fits(); if (!all.length) return; const step = { ArrowDown: 1, ArrowUp: -1 }[e.key]; if (step) pickAt = (pickAt + step + all.length) % all.length; else if (e.key === 'Tab' || e.key === 'Enter' && all[pickAt] && box.value !== `/${all[pickAt].id}`) take(all[pickAt]); else if (e.key === 'Escape') { menu.hidden = true; return; } else return; e.preventDefault(); e.stopImmediatePropagation(); saved(); }, true);
+  const talk = h('div.talk', chat, starters, menu, h('div.say', box, h('button.round.main', { 'aria-label': 'Send', onclick: () => send() }, icon('send')))), script = h('div.script'), notes = h('div.notes'), post = h('div.notes.post'), pip = new Pip('idle', 'small');
   const page = h('div.film', h('header', h('div', title, facts), save, more), h('div.watch', work, notice, stage, h('div.reel', shots, head), transport), h('section.card', tabs, side));
   main.replaceChildren(page);
 
@@ -48,7 +54,7 @@ export default function film(main, name) {
 
   async function send(text) {
     text = (text ?? box.value).trim(); if (!text) return;
-    try { await act('talk', { film: name, text }); box.value = typed[name] = ''; box.fit(); await load(); chat.scrollTop = chat.scrollHeight; } catch (e) { toast(sentence(e.message), { bad: true }); }
+    try { await act('talk', { film: name, text }); box.value = typed[name] = ''; saved(); box.fit(); await load(); chat.scrollTop = chat.scrollHeight; } catch (e) { toast(sentence(e.message), { bad: true }); }
   }
   const redo = (i, s) => { tab = 'talk'; show(); box.value = typed[name] = `Shot ${i + 1}, at ${clock(s.start)}: `; box.fit(); box.focus(); box.setSelectionRange(box.value.length, box.value.length); jump(s.start); box.placeholder = 'What is wrong with it, or what should we see?'; };
   const copied = (label, el) => h('button.pill', { onclick: () => navigator.clipboard.writeText(el.value).then(() => toast(`${label} copied.`), () => { el.select(); toast('Press Ctrl C to copy it.'); }) }, icon('copy', 16), 'Copy');
@@ -62,11 +68,17 @@ export default function film(main, name) {
       h('section', h('h2', 'Files'), h('div.row', h('a.pill', { href: `/film/${name}/video?save`, download: '' }, icon('save', 16), 'Video'), h('a.pill', { href: `/film/${name}/captions`, download: '' }, icon('save', 16), 'Captions'))), f.draft && h('p', 'This is the quick version, at half size. Draw it in full quality before you post it.')];
   }
   const trash = () => tap('delete', { film: name }, r => { location.hash = '#/'; toast(`“${f.title}” is in the trash.`, { seconds: 12, action: { label: 'Put it back', go: () => tap('put_back', r, x => { location.hash = `#/film/${x.film}`; }) } }); });
+  /** Every version that was kept, in the chat, where the changes were asked for. */
+  function earlier() {
+    tab = 'talk'; show(); const list = h('div.earlier', h('b', 'Go back to before'), f.versions.map(v => h('button.item', { onclick: () => { list.remove(); tap('rewind', { film: name, version: v.id }); } }, h('span', h('b', v.before || 'An earlier change'), h('small', v.when)))), h('button.quiet', { onclick: () => list.remove() }, 'Stay here'));
+    talk.querySelector('.earlier')?.remove(); talk.insertBefore(list, starters); list.querySelector('button').focus();
+  }
   const item = (what, label, about, go, off) => ({ close }) => h('button.item', { disabled: off, onclick: () => { close(); go(); } }, icon(what), h('span', h('b', label), h('small', about)));
   popover(more, tools => [
     item('film', 'Draw in full quality', 'Every frame at full size', () => tap('render', { film: name, draft: false })), item('play', 'Draw a quick version', 'Half size, to check a change', () => tap('render', { film: name, draft: true })),
     item('plus', 'Make the next part', 'The same people and places, and what was left open', () => tap('make', { brief: 'The next part.', options: { after: name } }, () => { location.hash = '#/making'; }), !f?.complete),
     item('wand', 'Ask the director to improve it', 'Looks at every shot again; takes a few minutes', () => tap('resume', { film: name })), item('undo', 'Take back the last change', f?.undo ? `${f.undo} to go back through` : 'Nothing has been changed yet', () => tap('undo', { film: name }), !f?.undo),
+    item('clock', 'Go back to an earlier version', f?.versions?.length ? `${f.versions.length} kept` : 'Nothing has been changed yet', () => earlier(), !f?.versions?.length),
     item('trash', 'Move to the trash', 'You can put it back', trash),
   ].map(x => x(tools)), { label: 'More for this film' });
 
@@ -109,7 +121,7 @@ export default function film(main, name) {
     if (f && redraw(chat, [f.chat.length, f.chat.at(-1)?.at, waiting.map(j => j.id), answer && [live.reply, live.feed.length, live.feed.at(-1)?.text, live.doing], store.online, !!live], () => [
       !f.chat.length && !answer && h('div.hello', new Pip('idle').el, h('h2', 'What should be different?'), h('p', 'Say it the way you would to a person. The director changes the film and shows you.')),
       ...f.chat.map((c, i) => h(`div.msg.${c.who}`, c.film && Date.now() / 1000 - c.at < 600 && new Pip('done').el, c.who === 'problem' && i === f.chat.length - 1 && new Pip('sorry').el, c.who === 'flick' ? prose(c.text) : h('p', c.text), c.did?.length ? fold(`${c.did.length} ${c.did.length === 1 ? 'step' : 'steps'}`, h('ol', c.did.map(d => h('li', d)))) : null, c.detail && fold('What went wrong', h('p', c.detail)), i === f.chat.length - 1 && !live && (c.fix === 'resume' ? h('button.pill', { onclick: () => tap('resume', { film: name }, () => { location.hash = '#/making'; }) }, 'Carry on') : c.fix === 'redraw' && h('button.pill', { onclick: () => tap('render', { film: name, draft: !!c.draft }) }, 'Draw it again')), c.fix === 'accounts' && h('a.pill', { href: '#/settings/accounts' }, 'Open accounts'), c.fix === 'model' && h('a.pill', { href: '#/settings/model' }, 'Choose another model'), h('time', { title: new Date(c.at * 1000).toLocaleString() }, ago(c.at)))),
-      answer && h('div.msg.flick.now', h('ol', live.feed.slice(-5).map(d => h('li', { title: d.detail || null }, d.text))), live.reply && prose(live.reply), !live.reply && h('p.doing', live.doing || 'Reading your film')),
+      answer && h('div.msg.flick.now', h('ol', live.feed.slice(-6).map(d => h('li', { title: d.detail || null }, d.text === 'Steps' ? h('span.steps', d.detail) : d.text))), live.reply && prose(live.reply), !live.reply && h('p.doing', live.doing || 'Reading your film')),
       ...waiting.map(j => h('div.waiting', h('span', `Next: ${j.text}`), h('button.quiet', { onclick: () => tap('forget', { job: j.id }) }, 'Take it back'))),
     ]) && (low || answer)) chat.scrollTop = chat.scrollHeight;
     starters.hidden = !f || f.chat.some(c => c.who === 'you' && c.text !== f.brief) || !!live;

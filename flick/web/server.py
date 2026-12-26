@@ -22,7 +22,7 @@ import webbrowser
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
-from flick import accounts, llm, settings
+from flick import accounts, harness, llm, settings
 from flick.web.room import Refused, Room
 
 APP = Path(__file__).resolve().parent / "app"
@@ -155,6 +155,8 @@ DO = {
     "line": lambda s, g: {"job": s.room.line(g.get("film"), word(g, "line", 80), word(g, "text"), word(g, "emotion", 40))},
     "render": lambda s, g: {"job": s.room.render(g.get("film"), bool(g.get("draft")))},
     "resume": lambda s, g: {"job": s.room.resume(g.get("film"))},
+    "rewind": lambda s, g: {"job": s.room.rewind(g.get("film"), word(g, "version", 20))},
+    "memory": lambda s, g: s.room.set_memory(g.get("text")),
     "undo": lambda s, g: {"job": s.room.undo(g.get("film"))},
     "stop": lambda s, g: s.room.stop(),
     "forget": lambda s, g: s.room.forget(g.get("job")),
@@ -177,6 +179,7 @@ GET = {
     "choices": lambda s, q: s.room.choices(),
     "state": lambda s, q: s.room.state(),
     "film": lambda s, q: s.room.film(q.get("name")),
+    "memory": lambda s, q: {"text": harness.memory()},
     "cast": lambda s, q: {"cast": s.room.cast()},
     "models": lambda s, q: {"models": s.room.models(q.get("backend", ""), "fresh" in q)},
     "account": lambda s, q: accounts.status(backend_of(q)),

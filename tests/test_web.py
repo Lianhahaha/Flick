@@ -144,7 +144,7 @@ def test_several_changes_end_in_one_video(room, films, monkeypatch):
     drawn, hold = [], threading.Event()
     monkeypatch.setattr(rooms.Agent, "session", lambda self, *a, **k: Talk(self))
 
-    def revise(session, film, text, log, first):
+    def revise(session, film, text, log, first, plan):
         hold.wait(5)
         return f"did: {text.splitlines()[-1]}", "why" not in text.splitlines()[-1]
     monkeypatch.setattr(rooms.director, "revise", revise)

@@ -236,11 +236,12 @@ def film(tmp_path, monkeypatch):
     return folder
 
 
-def test_a_question_changes_nothing_and_a_change_is_not_shown(film):
+def test_a_question_changes_nothing_and_a_change_is_not_shown(film, monkeypatch):
     line = next(x for _, x in screenplay.lines(PLAY))["id"]
-    agent = Scripted("Because it is night.", 'Softer now.\n```change\n{"lines": {"%s": {"text": "Hush, now, little one."}}, "edits": [{"file": "scene.js", "old": "a = 1", "new": "a = 2"}]}\n```' % line)
+    agent = Scripted("Because it is night.", 'Softer now.\n```change\n{"lines": {"%s": {"text": "Hush, now, little one."}}, "edits": [{"file": "scene.js", "old": "a = 1", "new": "a = 2"}]}\n```' % line, "Softer now, and I looked at it.")
+    monkeypatch.setattr(director.harness, "frames", lambda film, times: (film / "seen.jpg", "s1 at 1.0s"))
     assert director.revise(agent, film, "why so dark?", **SAY) == ("Because it is night.", False)
-    assert director.revise(agent, film, "softer", **SAY) == ("Softer now.", True)
+    assert director.revise(agent, film, "softer", **SAY) == ("Softer now, and I looked at it.", True)
     assert "Hush, now" in (film / "screenplay.json").read_text() and (film / "scene.js").read_text() == "const a = 2;"
     assert "# The film" in agent.prompts[0] and "# The film" not in agent.prompts[1]
 

@@ -22,7 +22,7 @@ from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
 from pathlib import Path
 
-from flick import assets, formats, produce, screenplay, score, settings, staging, tale, timeline, writers
+from flick import assets, formats, harness, produce, screenplay, score, settings, staging, tale, timeline, writers
 from flick.llm import ROOT, Agent, AgentError, Session, parse_json
 from flick import cast
 from flick.progress import Heartbeat, Progress, Step
@@ -84,7 +84,7 @@ def tale_guide() -> str:
 
 def staging_guide(play: dict) -> str:
     ready = assets.shelf(play)
-    return guide("blocking", play.get("look")) + "\n" + (GUIDES / "shots.md").read_text(encoding="utf-8") + ("\n" + (GUIDES / "pictures.md").read_text(encoding="utf-8") + "\n" + better("director") if play.get("format") == tale.NAME else "") + (f"\n### Ready-made models that fit this story (name, height in metres, parts that move)\n{ready}\n" if ready else "")
+    return guide("blocking", play.get("look")) + "\n" + (GUIDES / "shots.md").read_text(encoding="utf-8") + ("\n" + (GUIDES / "pictures.md").read_text(encoding="utf-8") + "\n" + better("director") if play.get("format") == tale.NAME else "") + (f"\n### Ready-made models that fit this story (name, height in metres, parts that move)\n{ready}\nTo see what else there is, reply once with only {{\"find\": [\"a few words\", ...]}}, up to 8 searches; you are answered, and then send the plan.\n" if ready else "") + harness.wishes()
 
 
 def slug(title: str) -> str:
@@ -101,7 +101,7 @@ def write(agent: Agent, brief: str, options: dict, pace: Pace, log=print, stage=
 they are, their age and their mood; no two speakers share one. Use pitch and speed to age or size a voice.
 {cast.menu()}{cast.wish(options.get('voice'))}
 Effects: {', '.join(score.EFFECTS)}.
-Use aspect {options['aspect']!r}, look {options['look']!r} and format {kind.name!r}.{length}"""
+Use aspect {options['aspect']!r}, look {options['look']!r} and format {kind.name!r}.{length}{harness.wishes()}"""
     if script:
         log(f"  your script, word for word: {len(script.lines)} lines, {script.words} words")
     if kind.name == tale.NAME and not script:
@@ -290,9 +290,13 @@ def apply_notes(play: dict, notes: dict) -> dict:
 def answer(s: Session, prompt: str, images=(), minutes: float = 15):
     """A JSON answer from an open session."""
     reply = s.send(prompt, images, minutes)
-    for _ in range(2):
+    for _ in range(4):
         try:
-            return parse_json(reply)
+            data = parse_json(reply)
+            if not (isinstance(data, dict) and set(data) == {"find"}):
+                return data
+            found = [harness.use({"tool": "find", "words": w}, Path(), harness.event(s))[0] for w in staging.items(data["find"])[:8]]
+            reply = s.send("\n\n".join(found) + "\n\nNow send the JSON that was asked for.", (), minutes)
         except ValueError as e:
             reply = s.send(f"That is not valid JSON ({e}). Send the complete corrected JSON and nothing else.", (), minutes)
     return parse_json(reply)
@@ -850,7 +854,10 @@ sentence or two what you changed, then put the change in one block like this, wi
 
 lines: what is said and how; it is recorded again by itself. cast, sets, shots: entries of the staging plan, each one complete, because it
 replaces the old entry whole. screenplay: the complete screenplay, only when shots, marks or the order change. code and edits: only for
-what the plan cannot do. Change only what they asked for, and say nothing about the block: they do not see it."""
+what the plan cannot do. Change only what they asked for, and say nothing about the block: they do not see it. After a change you are shown
+what it looks like.
+
+{harness.tools()}{harness.wishes()}"""
 
 
 def film_as_text(film: Path) -> str:
@@ -863,7 +870,7 @@ def film_as_text(film: Path) -> str:
 
 def without_change(reply: str) -> str:
     """What the owner reads, also while it is still being written."""
-    return re.split(r"```(?:c|ch|cha|chan|chang|change\b|\Z)", reply, maxsplit=1)[0].strip()
+    return re.split(r"```(?:c|ch|cha|chan|chang|change\b|u|us|use\b|\Z)", reply, maxsplit=1)[0].strip()
 
 
 def apply_change(film: Path, change: dict) -> None:
@@ -908,32 +915,54 @@ def apply_change(film: Path, change: dict) -> None:
         (film / name).write_text(text, encoding="utf-8")
 
 
-def revise(s: Session, film: Path, request: str, log=print, tick=None, first: bool = False) -> tuple[str, bool]:
-    """One request from the owner. Returns the reply, and whether the film changed."""
+ONLY_PLAN = """
+
+(They want a plan first. Look at whatever you need, but change nothing: no change block. Answer with a short numbered list of what you would do and what it will look like, and end by asking whether to go ahead.)"""
+
+
+def revise(s: Session, film: Path, request: str, log=print, tick=None, first: bool = False, plan: bool = False) -> tuple[str, bool]:
+    """One request from the owner, worked on until it is right: the agent looks, changes, sees what came of it, and mends. Returns the reply, and whether the film changed."""
     before = snapshot(film)
     told = getattr(s, "knows", None)
     news = "" if told == before else ("# The film as it is now\n\n" if told else "# The film\n\n") + film_as_text(film) + "\n\n# They say\n"
-    reply = s.send((brief_for_changes(film) + "\n\n" if first or not told else "") + news + request)
+    reply = s.send((brief_for_changes(film) + "\n\n" if first or not told else "") + news + request + (ONLY_PLAN if plan else ""))
     s.knows = before
-    found = BLOCK.search(reply)
-    if not found:
-        return reply.strip(), False
-    said = without_change(reply)
+    tell, said, bad = harness.event(s), "", 0
     try:
-        for n in range(3):
-            wrong = ""
-            try:
-                apply_change(film, parse_json(found[1]) if found else {})
-                wrong = trouble(film)
-            except (ValueError, TypeError, KeyError, AttributeError) as e:
-                wrong = str(e) or type(e).__name__
-            if not wrong:
+        for turn in range(harness.TURNS):
+            said, found, asked = without_change(reply) or said, BLOCK.search(reply), harness.calls(reply)
+            results, pages = [], []
+            if found and plan:
+                results.append("Nothing was changed: they only want to hear the plan. Tell them the plan.")
+            elif found:
+                here, wrong, change = snapshot(film), "", {}
+                try:
+                    change = parse_json(found[1])
+                    apply_change(film, change)
+                    wrong = trouble(film)
+                except (ValueError, TypeError, KeyError, AttributeError) as e:
+                    wrong = str(e) or type(e).__name__
+                if wrong:
+                    bad += 1
+                    restore(film, here)
+                    if bad == 3:
+                        raise RuntimeError(wrong)
+                    log("  that does not play yet; the director is mending it")
+                    results.append(f"That change cannot be used, so the film is as it was before it:\n{wrong}\n\nSend the whole change again, corrected, in one ```change block.")
+                elif shots := harness.touched(film, change):
+                    text, pages = harness.use({"tool": "look", "at": shots}, film, tell)
+                    results.append(f"The change is in, and it plays. {text}\nIs it what they asked for, and is nothing broken: nobody cut off, floating, inside something or hidden? Mend what is not right with another change. If it is right, answer them now: a sentence or two on what is different, nothing about how.")
+            for call in asked:
+                text, more = harness.use(call, film, tell)
+                results.append(text)
+                pages += more
+            if not results:
                 break
-            if n == 2:
-                raise RuntimeError(wrong)
-            log("  that does not play yet; the director is mending it")
-            restore(film, before)
-            found = BLOCK.search(s.send(f"That change cannot be used, so the film is as it was before it:\n{wrong}\n\nSend the whole change again, corrected, in one ```change block."))
+            if turn == harness.TURNS - 2:
+                results.append("That was the last tool for this request. Answer them now.")
+            elif turn == harness.TURNS - 1:
+                break
+            reply = s.send("\n\n".join(results), pages)
         if snapshot(film).get("screenplay.json") != before.get("screenplay.json"):
             log("  recording the lines that changed")
             produce.perform(film, log=quiet(log))
@@ -941,10 +970,10 @@ def revise(s: Session, film: Path, request: str, log=print, tick=None, first: bo
         log("  went back to the version before this change")
         restore(film, before)
         raise
-    if snapshot(film) == before:
-        return said, False
-    keep_version(film, before)
     s.knows = snapshot(film)
+    if s.knows == before:
+        return said, False
+    keep_version(film, before, request)
     return said, True
 
 
@@ -962,18 +991,34 @@ def trouble(film: Path) -> str:
     return "\n".join(wrong)
 
 
-def keep_version(film: Path, files: dict[str, str]) -> None:
+def keep_version(film: Path, files: dict[str, str], request: str = "") -> None:
     folder = film / "build" / "history"
     folder.mkdir(parents=True, exist_ok=True)
     n = max((int(p.stem) for p in folder.glob("*.json")), default=0) + 1
-    (folder / f"{n:04d}.json").write_text(json.dumps(files), encoding="utf-8")
+    (folder / f"{n:04d}.json").write_text(json.dumps({"files": files, "request": request}), encoding="utf-8")
+
+
+def version(path: Path) -> dict[str, str]:
+    data = json.loads(path.read_text(encoding="utf-8"))
+    return data["files"] if isinstance(data.get("files"), dict) else data  # the first versions were only the files
 
 
 def undo(film: Path) -> bool:
     versions = sorted((film / "build" / "history").glob("*.json"))
     if not versions:
         return False
-    restore(film, json.loads(versions[-1].read_text(encoding="utf-8")))
+    restore(film, version(versions[-1]))
     versions[-1].unlink()
     produce.perform(film, log=lambda *_: None)
     return True
+
+
+def rewind(film: Path, name: str) -> None:
+    """Back to how the film was before one change. How it is now is kept as a version too, so this can be taken back."""
+    path = next((p for p in (film / "build" / "history").glob("*.json") if p.stem == name), None)
+    if not path:
+        raise ValueError("there is no such version")
+    files = version(path)
+    keep_version(film, snapshot(film), "going back to an earlier version")
+    restore(film, files)
+    produce.perform(film, log=lambda *_: None)

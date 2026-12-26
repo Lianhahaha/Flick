@@ -59,3 +59,7 @@ Thumbs.db
 /.impeccable/review/
 /.impeccable/shots/
 /.impeccable/payload.json
+
+# What the owner wants in every film, and their own commands
+/FLICK.md
+/commands/

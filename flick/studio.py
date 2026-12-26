@@ -1,5 +1,6 @@
 """`python -m flick`: talk to the studio.
 
+Works like a coding agent, for films: it looks at the frames, changes, looks again and mends, and you see every step.
 Type an idea and a film is made while you watch it happen. Then keep talking:
 "make her sadder in the second shot", "why did you cut there?", "shorter".
 You can type while it works; what you type waits its turn, and Ctrl-C stops
@@ -17,7 +18,7 @@ import threading
 import time
 from pathlib import Path
 
-from flick import formats, llm, settings
+from flick import formats, harness, llm, settings
 from flick.llm import ROOT, Agent, AgentError, Event, Interrupted
 from flick.progress import bar, clock_text
 
@@ -27,6 +28,7 @@ COMMANDS = {
     "effort": "how hard the model thinks: /effort low|medium|high|xhigh|max", "format": "kind of film: /format explainer", "seconds": "length: /seconds 30", "aspect": "/aspect 9:16|16:9|1:1",
     "look": "/look toy3d|storybook3d|blocks3d|cel2d", "pace": "/pace fast|balanced|best", "connect": "let the writer use your MCP connectors", "watch": "open the film in your player",
     "sheet": "open the contact sheet", "render": "render the film in full quality", "draft": "render a quick half-size version", "resume": "carry on with a film that was stopped, or improve a finished one", "undo": "take back the last change",
+    "plan": "hear what it would do before it does it: /plan <request>", "rewind": "go back to an earlier version", "memory": "what you want in every film; a line that starts with # adds to it", "clear": "forget this conversation and start a new one",
     "status": "settings, plan use, and how accurate the clock has been", "help": "this list", "quit": "leave",
 }
 
@@ -71,6 +73,8 @@ class Screen:
                 self.json = False
                 self.activity = e.text
                 print(f"{GREEN}●{OFF} {e.text}")
+                for row in str(e.data.get("detail") or "").splitlines():
+                    print(f"  {DIM}⎿ {row[:140]}{OFF}")
             elif e.kind == "result" and e.data.get("error"):
                 print(f"  {RED}⎿ {e.text.splitlines()[0][:140] if e.text else 'failed'}{OFF}")
             elif e.kind == "think":
@@ -81,7 +85,7 @@ class Screen:
                 self.typed += len(e.text)
                 self.line += e.text
                 # Plans are long JSON; show that they are being written, not all of it.
-                if not self.json and self.line.strip() and (self.line.lstrip()[:1] in "{[" or self.line.lstrip().startswith("```ch")):
+                if not self.json and self.line.strip() and (self.line.lstrip()[:1] in "{[" or self.line.lstrip().startswith(("```ch", "```us"))):
                     self.json = True
                 if self.json:
                     self.activity = f"Writing the plan, {self.typed / 1000:.1f}k characters"
@@ -186,7 +190,8 @@ class Studio:
         from flick import director
         if not self.session:
             self.session = self.agent.session(director.TALKER)
-        _, changed = director.revise(self.session, self.film, text, self.screen.log, first=not self.briefed)
+        text, plan = harness.spoken(text)
+        _, changed = director.revise(self.session, self.film, text, self.screen.log, first=not self.briefed, plan=plan)
         self.briefed = True
         if changed:
             self.screen.say(f"{DIM}checked. /sheet shows the frames, /draft is a quick render, /render is the finished film, /undo takes it back{OFF}")
@@ -218,14 +223,26 @@ class Studio:
         """Returns False to leave. `ask(title, rows)` lets the user pick a row, or returns None."""
         name, _, rest = text[1:].partition(" ")
         rest, say = rest.strip(), self.screen.say
-        full = [c for c in COMMANDS if c.startswith(name)]
-        name = name if name in COMMANDS else full[0] if len(full) == 1 else name
+        saved = harness.commands()
+        full = [c for c in (*COMMANDS, *saved) if c.startswith(name)]
+        name = name if name in COMMANDS or name in saved else full[0] if len(full) == 1 else name
         if name in ("quit", "exit"):
             return False
-        if name == "help" or name not in COMMANDS:
+        if name in saved and name not in COMMANDS or name == "plan":
+            if self.film or self.busy == "making":
+                self.jobs.put(("working", lambda: self.talk(f"/{name} {rest}".strip())))
+            else:
+                say("open a film first: /films")
+        elif name == "help" or name not in COMMANDS:
             if name != "help":
                 say(f"no command /{name}")
-            say("\n".join(f"  {GOLD}/{c:9}{OFF} {about}" for c, about in COMMANDS.items()))
+            say("\n".join(f"  {GOLD}/{c:11}{OFF} {about}" for c, about in [*COMMANDS.items(), *((c, a) for c, (a, _) in saved.items())]))
+        elif name == "memory":
+            say(harness.memory() or "nothing yet. Start a line with # to add to it: # no narrator jokes about food")
+            say(f"{DIM}{harness.MEMORY}{OFF}")
+        elif name == "clear":
+            self.drop_session()
+            say("a new conversation; the film is as it was")
         elif name == "new":
             if rest:
                 self.jobs.put(("making", lambda: self.make(rest)))
@@ -297,6 +314,14 @@ class Studio:
         elif name == "resume":
             film = self.film
             self.jobs.put(("making", lambda: self.make("", film)))
+        elif name == "rewind":
+            from flick import director
+            kept, film = harness.versions(self.film), self.film
+            n = ask("Go back to before", [(f"{v['when']}  {v['before'] or 'an earlier change'}", "") for v in kept]) if kept else None
+            if n is not None:
+                self.jobs.put(("going back", lambda: (director.rewind(film, kept[n]["id"]), say("back to how it was then; /undo returns to now"))))
+            elif not kept:
+                say("this is the first version")
         elif name == "undo":
             from flick import director
             self.jobs.put(("undoing", lambda: say("took back the last change" if director.undo(self.film) else "nothing to take back")))
@@ -356,6 +381,12 @@ class Studio:
             return True
         if text.startswith("/"):
             return self.command(text, ask)
+        if text.startswith("#"):
+            try:
+                self.screen.log(f"for every film: {harness.remember(text.lstrip('# '))}")
+            except ValueError as e:
+                self.screen.log(e)
+            return True
         if self.film or any(label == "making" for label, _ in list(self.jobs.queue)) or self.busy == "making":
             self.jobs.put(("working", lambda: self.talk(text)))
         else:
@@ -388,7 +419,7 @@ def main() -> int:
         def get_completions(self, document, _):
             text = document.text_before_cursor
             if text.startswith("/") and " " not in text:
-                for c, about in COMMANDS.items():
+                for c, about in [*COMMANDS.items(), *((c, a) for c, (a, _) in harness.commands().items())]:
                     if c.startswith(text[1:]):
                         yield Completion("/" + c, start_position=-len(text), display_meta=about)
 
