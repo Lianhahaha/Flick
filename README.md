@@ -71,6 +71,11 @@ average, and the time left by 12 to 15% of the run, with little or no history to
 - **World stories, by default.** Somebody who lives there tells us, calmly and plainly, about a place with one impossible rule: how people live with it, what
   happened last night, and what the rule is really for. One line, one picture, a cut about every two seconds, captions one word at a time.
   [How they are told](flick/guides/tale.md). The other nine formats are a `--format` away.
+- **Climbs, for bigger stories.** Somebody underrated has a plan, the plan fails one counted step at a time, people joke and haggle out loud in
+  between, and the ending leaves a door open. "Make the next part" goes through it, with the same people, places and voices.
+  What such films have in common, for the writer and for the director: [Better films](flick/guides/better-films.md).
+- **Things you can read at a glance.** Prices, health bars, counts, sounds in big letters and marks beside a face, all drawn on the word that needs them;
+  rings and columns of light for powers.
 - **A toy world as big as the story.** Block figures with printed cartoon faces that go from nothing to panic in a frame, whole towns that light up at
   night, islands, deserts and halls, crowds of a hundred, and landmarks built from parts for one film only. [What the stage can build](flick/guides/worlds.md).
 - **A writers' room, not one draft.** Before a line is written, three ideas are pitched, each with a situation that goes wrong by itself, people who want
@@ -80,7 +85,8 @@ average, and the time left by 12 to 15% of the run, with little or no history to
   characters who only agree, studies quoted out loud, nothing that comes back. Those lines are written again, whichever model wrote them.
 - **Fun by default, yours if you say so.** Films are playful, knowledgeable and let the viewer join in, unless the brief asks for something else.
   Bring your own script and every word is kept: code puts your lines back exactly, in your order. [How](docs/web.md#your-own-script).
-- **Acted, not read.** Thirty-five emotions, each with its own reference performance in the character's voice. Every line is
+- **Acted, not read.** Thirty-five emotions, each with its own reference performance in the character's voice. A growing set of voices is designed
+  as people from a written description, each with five moods; nobody real is copied. Every line is
   transcribed and scored for wrong words, flat pitch and croaking, and read again until a take is good. All voices are synthetic.
 - **The performance is the clock.** Picture, lip-sync, captions, music and effects are cut to the recorded voices, so
   nothing drifts when a line changes.
