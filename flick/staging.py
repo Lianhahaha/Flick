@@ -23,6 +23,7 @@ def items(x) -> list:
     return [] if x is None else x if isinstance(x, list) else [x]
 
 
+KINDS = ("person", "animal", "creature", "robot", "thing")
 THING_DOES = ("shake", "spin", "pop", "float", "bounce", "fall", "drop", "launch", "glow")
 
 
@@ -106,6 +107,9 @@ def check(plan: dict, play: dict) -> list[Note]:
     for sid in plan["shots"]:
         if sid not in ids:
             err(sid, f"is not a shot in the screenplay; those are: {', '.join(ids)}")
+    for who, c in plan["cast"].items():
+        if isinstance(c, dict) and c.get("kind", "person") not in KINDS:
+            err(f"cast.{who}", f"'{c['kind']}' is not a kind of actor: {', '.join(KINDS)}; a cat is kind \"animal\" with species \"cat\", a cup is kind \"thing\" with shape \"cup\"")
     for name, s in plan["sets"].items():
         word(f"sets.{name}", "sets", s.get("kind"))
         word(f"sets.{name}", "lights", s.get("light"))

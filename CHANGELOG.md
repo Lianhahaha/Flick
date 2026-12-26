@@ -6,6 +6,10 @@ All notable changes to Flick are documented here. The format follows
 
 ## [Unreleased]
 
+### Removed
+
+- The block world (`--look blocks3d`). A film that was made in it plays in the toy world. Talking animals, robots and things in the toy world are smooth now, not cubes
+
 ### Added
 
 - The chat is an agent loop: look at frames, search the models, check, read up on a craft, write down steps, remember. It sees what came of every change and mends it before it answers, with Claude Code, Codex and OpenCode alike. [How it works](docs/harness.md)

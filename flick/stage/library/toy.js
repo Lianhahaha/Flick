@@ -2,9 +2,22 @@
 // The joints have the same names and places as in actor.js, so everything an actor can do works here too.
 // Every face, haircut and outfit is drawn here; nothing is taken from a game or a toy brand.
 import { THREE, paint, put, slab, texture, lerp, clamp, blink, random, noise, TAU } from '../kit.js';
-import { skeleton } from './blocks.js';
 
 const tint = (c, k) => new THREE.Color(c).multiplyScalar(k).getHex(), css = c => '#' + new THREE.Color(c).getHexString(), SIDES = [[-1, 'L'], [1, 'R']];
+
+/** Bones without a skin: every part is a box that hangs on one joint, the way a toy is built. */
+function skeleton(bones) {
+  const root = new THREE.Group(), bone = {};
+  for (const [n, [parent, x, y, z]] of Object.entries(bones)) {
+    const b = bone[n] = new THREE.Group(), o = parent ? bones[parent].slice(1) : [0, 0, 0];
+    b.position.set(x - o[0], y - o[1], z - o[2]); b.home = b.position.clone(); b.name = n; b.rest = [x, y, z];
+    (parent ? bone[parent] : root).add(b);
+  }
+  root.bone = bone;
+  /** A box given in body space: centre and size. */
+  root.box = (n, at, size, material, r = .008) => { const o = bone[n].rest; return put(bone[n], slab(...size, r, 2), material, at.map((x, i) => x - o[i])); };
+  return root;
+}
 
 // R half a head, hip joint height, torso half width, deep half depth, arm and leg half widths
 const PLANS = {

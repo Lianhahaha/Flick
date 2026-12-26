@@ -292,8 +292,8 @@ def test_every_look_can_be_seen_and_staged():
     from flick import director
     for look in rooms.LOOKS:
         assert (server.APP / "looks" / f"{look}.webp").exists()
-    assert "toy world" in director.guide("blocking", "toy3d") and "toy world" not in director.guide("blocking", "blocks3d")
-    assert "block world" in director.guide("blocking", "blocks3d") and "block world" not in director.guide("blocking", "storybook3d")
+    assert "toy world" in director.guide("blocking", "toy3d") and "toy world" not in director.guide("blocking", "storybook3d")
+    assert "blocks3d" not in rooms.LOOKS
     assert "town" in director.staging.WORDS["sets"] and "shop" in director.staging.WORDS["props"]
 
 

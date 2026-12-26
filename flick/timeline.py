@@ -66,7 +66,7 @@ def compile_timeline(play: dict, takes: dict[str, dict] | None = None) -> dict:
     width, height = ASPECTS[play.get("aspect", "9:16")]
     out = {
         "title": play["title"], "fps": fps, "width": width, "height": height,
-        "look": play.get("look", "storybook3d"), "key": play.get("key", "D"),
+        "look": {"blocks3d": "toy3d"}.get(look := play.get("look", "storybook3d"), look), "key": play.get("key", "D"),
         "duration": round(t, 4), "frames": round(t * fps),
         "told": play.get("format") == "world", "shots": shots, "lines": said, "marks": marks,
         "sfx": play.get("sfx", []), "theme": play.get("theme"),

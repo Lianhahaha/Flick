@@ -56,8 +56,8 @@ def guide(name: str, look: str | None = None) -> str:
     text = (GUIDES / f"{name}.md").read_text(encoding="utf-8")
     if name == "blocking":
         text += "\n" + (GUIDES / "worlds.md").read_text(encoding="utf-8")
-    if look in ("blocks3d", "toy3d"):
-        text += "\n" + (GUIDES / f"{look[:-2]}.md").read_text(encoding="utf-8")
+    if look == "toy3d":
+        text += "\n" + (GUIDES / "toy.md").read_text(encoding="utf-8")
     for key, words in staging.WORDS.items():
         text = text.replace("{%s}" % key, " ".join(words))
     return text

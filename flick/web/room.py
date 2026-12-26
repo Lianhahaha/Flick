@@ -19,7 +19,7 @@ from flick.llm import ROOT, Agent, AgentError, Event, Interrupted
 from flick.progress import Heartbeat, Progress, Step
 
 FILMS = ROOT / "films"
-LOOKS = {"toy3d": ("Toy world", "toy figures, big cartoon faces"), "storybook3d": ("Soft 3D", "rounded shapes, warm light"), "blocks3d": ("Block world", "square people, lively drawn faces"), "cel2d": ("Flat cartoon", "bold colour, ink lines")}
+LOOKS = {"toy3d": ("Toy world", "toy figures, big cartoon faces"), "storybook3d": ("Soft 3D", "rounded shapes, warm light"), "cel2d": ("Flat cartoon", "bold colour, ink lines")}
 PACES = {"fast": ("Quick", "one look, then done"), "balanced": ("Careful", "an editor reads it, two looks"), "best": ("Best", "four looks and every take; much slower")}
 ASPECTS = {"9:16": "Phone", "16:9": "Screen", "1:1": "Square"}
 PREFS = {"backdrop": "moss", "pip": True, "motion": True, "sound": True, "notify": False, "after_change": "draft"}
@@ -91,6 +91,8 @@ class Room:
         kept = settings.load()
         self.booth = threading.Lock()
         self.options = {"format": formats.DEFAULT, "aspect": "9:16", "look": "toy3d", "pace": "balanced", "seconds": None, "approve": False, "voice": None, **kept.get("film", {})}
+        if self.options["look"] not in LOOKS:  # a look that is gone
+            self.options["look"] = "toy3d"
         self.connectors: list[str] = kept.get("connectors", [])
         self.prefs = {**PREFS, **{k: v for k, v in kept.get("web", {}).items() if k in PREFS}}
         self.limits: dict = settings.read("limits.json", {})

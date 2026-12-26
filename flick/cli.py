@@ -57,7 +57,7 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--format", choices=tuple(FORMATS), help="; ".join(f"{f.name}: {f.about}" for f in FORMATS.values()))
     p.add_argument("--seconds", type=int, help="length; each format has its own usual length")
     p.add_argument("--aspect", choices=("9:16", "16:9", "1:1"))
-    p.add_argument("--look", choices=("toy3d", "storybook3d", "blocks3d", "cel2d"), help="toy figures with printed faces, soft 3D, a world of square blocks, or flat 2D cel with ink lines")
+    p.add_argument("--look", choices=("toy3d", "storybook3d", "cel2d"), help="toy figures with printed faces, soft 3D, or flat 2D cel with ink lines")
     p.add_argument("--pace", choices=("fast", "balanced", "best"), help="fast looks once, balanced twice, best four times with more takes")
     p.add_argument("--voice", choices=tuple(VOICES), metavar="VOICE", help="who tells it, such as bm_fable or am_puck; listen to all of them in the studio")
     p.add_argument("--agent", choices=("claude", "codex", "opencode"))

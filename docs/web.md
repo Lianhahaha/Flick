@@ -13,7 +13,7 @@ Keep the terminal open while you use it; Ctrl-C closes the studio. Nothing extra
 
 ## Making a film
 
-Type an idea and press **Make film**. Beside the box you choose the kind of film, its shape and length, its look (soft 3D, block world or flat cartoon), how much care is
+Type an idea and press **Make film**. Beside the box you choose the kind of film, its shape and length, its look (toy world, soft 3D or flat cartoon), how much care is
 taken, and the model. While it works you see the plan with the minutes left, the script line by line as it is written, the
 frames as they are checked, and every step the agent takes. **Stop** keeps what is done, and **Carry on** continues from there.
 

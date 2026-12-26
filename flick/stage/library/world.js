@@ -5,17 +5,10 @@ import { land, hall } from './land.js';
 import { crowd } from './crowd.js';
 import { model } from './model.js';
 import { asset, isAsset, roomOf } from './assets.js';
-import { voxels, facet, post, spike } from './blocks.js';
 
-// In the block world the same props come out square: posts for cylinders, cubes for balls, and eight sides for what has to roll.
-const cyl = (a, b, h, n = 36) => !look.blocks ? new THREE.CylinderGeometry(a, b, h, n) : h < Math.max(a, b) * .9 ? facet(new THREE.CylinderGeometry(a, b, h, 8).rotateY(Math.PI / 8)) : post(a, b, h), ball = (r, n = 32) => look.blocks ? new THREE.BoxGeometry(r * 1.7, r * 1.7, r * 1.7) : new THREE.SphereGeometry(r, n, n * .7 | 0);
-const ring = (R, r) => look.blocks ? facet(new THREE.TorusGeometry(R, r, 4, 8)) : new THREE.TorusGeometry(R, r, 14, 48), cone = (r, h, n = 28) => look.blocks ? spike(r, h) : new THREE.ConeGeometry(r, h, n);
-const glowing = (color, k = 2) => new THREE.MeshBasicMaterial({ color: new THREE.Color(color).multiplyScalar(k) }), blobs = (list, color, blend = .04, detail = 60, rough = .9) => look.blocks ? cubes(list, color, rough) : sculpt({ bones: { b: [null, 0, 0, 0] }, clay: list.map(x => ({ bone: 'b', color, ...x })), blend, detail, material: paint(0xffffff, { vertex: true, rough }) });
-/** The same clumps as cubes: a tree, a bush, a cloud. */
-function cubes(list, color, rough) {
-  const all = list.map(x => ({ ...x, b: x.b ?? x.a })), far = k => Math.max(...all.map(x => Math.max(Math.abs(x.a[k]), Math.abs(x.b[k])) + x.r)), half = [far(0), far(1), far(2)], cell = Math.max(...half) / 9;
-  const g = new THREE.Group(); put(g, voxels((x, y, z) => all.some(c => ((x - c.a[0]) / c.r) ** 4 + ((y - c.a[1]) / c.r) ** 4 + ((z - c.a[2]) / c.r) ** 4 < 1), half.map(h => h + cell), cell, color, { vary: .09 }), paint(0xffffff, { vertex: true, rough })); return g;
-}
+const cyl = (a, b, h, n = 36) => new THREE.CylinderGeometry(a, b, h, n), ball = (r, n = 32) => new THREE.SphereGeometry(r, n, n * .7 | 0);
+const ring = (R, r) => new THREE.TorusGeometry(R, r, 14, 48), cone = (r, h, n = 28) => new THREE.ConeGeometry(r, h, n);
+const glowing = (color, k = 2) => new THREE.MeshBasicMaterial({ color: new THREE.Color(color).multiplyScalar(k) }), blobs = (list, color, blend = .04, detail = 60, rough = .9) => sculpt({ bones: { b: [null, 0, 0, 0] }, clay: list.map(x => ({ bone: 'b', color, ...x })), blend, detail, material: paint(0xffffff, { vertex: true, rough }) });
 const outlineShape = (points, depth, bevel = .02) => { const s = new THREE.Shape(points.map(p => new THREE.Vector2(...p))), g = new THREE.ExtrudeGeometry(s, { depth, bevelSize: bevel, bevelThickness: bevel, bevelSegments: 4 }); g.translate(0, 0, -depth / 2); return g; };
 const legs4 = (g, w, d, h, r, m) => { for (const x of [-1, 1]) for (const z of [-1, 1]) put(g, cyl(r, r * .8, h, 18), m, [x * (w / 2 - r * 1.6), h / 2, z * (d / 2 - r * 1.6)]); };
 
@@ -105,7 +98,6 @@ export const PROP_NAMES = Object.keys(PROPS);
 /** prop({ kind, height?, color?, color2?, text?, seed? }) */
 export function prop(o) {
   const made = PROPS[o.kind] || isAsset(o.kind) && [null, 0, (g, c, d, o) => asset(g, o)]; if (!made) throw new Error(`unknown prop "${o.kind}"; there are: ${PROP_NAMES.join(', ')}, and everything in the asset library (a scene written as code has to call fetchAssets for it first)`);
-  if (look.blocks && o.kind === 'sun') o = { height: 1, ...o }; // a square sun at full size reads as a wall
   const g = new THREE.Group(), body = new THREE.Group(); g.add(body); made[2](body, o.color ?? made[1], o.color2, o); if (o.kind === 'crowd' || body.many) o = { ...o, height: undefined }; const natural = made[0] ?? Math.max(.01, new THREE.Box3().setFromObject(body).getSize(new THREE.Vector3()).y); body.scale.setScalar(Math.min((o.height ?? natural) / natural, natural < .1 ? 6 : 999)); g.body = body; g.tall = o.height ?? natural;
   if (body.light && o.lit !== false) { const [x, y, z, c, k] = body.light, l = new THREE.PointLight(c, k * (g.tall / made[0]), 9, 1.8); l.position.set(x, y, z); body.add(l); g.lamp = l; l.full = l.intensity; }
   g.box = new THREE.Box3().setFromObject(g); return g;
@@ -113,7 +105,7 @@ export function prop(o) {
 
 // ---------------------------------------------------------------- light
 
-const WHITE = new THREE.Color(0xffffff); // flat drawn faces take the whole tint of a lamp, so the block world's lamps are paler
+const WHITE = new THREE.Color(0xffffff); // flat drawn faces take the whole tint of a lamp, so the toy world's lamps are paler
 /** A time of day: key light, sky light, rim, sky colours, and how the film stock takes it. */
 export const LIGHT = {
   day: { key: [0xfff2dc, 3.0, [-4, 6, 5]], sky: [0xcfe4ff, 0xb09a7c, 1.25], rim: [0xffffff, 1.3], air: ['#6fb4ea', '#d8ecf6'], grade: { exposure: 1.0, sat: 1.1, vignette: .25 } },
@@ -133,7 +125,7 @@ const boards = c => texture(64, 512, (x, w, h) => { const r = random(4); for (le
 /** Paving: slabs of slightly different stone with a joint between them. */
 const tiles = (c, repeat) => texture(512, 512, (x, w, h) => { const r = random(6), n = 4; x.fillStyle = '#' + new THREE.Color(c).multiplyScalar(.72).getHexString(); x.fillRect(0, 0, w, h); for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) { x.fillStyle = '#' + new THREE.Color(c).multiplyScalar(.93 + r() * .12).getHexString(); x.fillRect(i * w / n + 3, j * h / n + 3, w / n - 6, h / n - 6); } for (let i = 0; i < 1400; i++) { x.fillStyle = r() > .5 ? 'rgba(255,255,255,.05)' : 'rgba(0,0,0,.05)'; x.fillRect(r() * w, r() * h, 3, 3); } }, repeat);
 const planks = (a, b) => texture(512, 512, (x, w, h) => { const r = random(3), n = 6; for (let i = 0; i < n; i++) { x.fillStyle = '#' + new THREE.Color(a).lerp(new THREE.Color(b), r()).getHexString(); x.fillRect(0, i * h / n, w, h / n); x.globalAlpha = .16; x.strokeStyle = '#2a160c'; for (let k = 0; k < 9; k++) { const y = (i + r()) * h / n; x.lineWidth = .6 + r(); x.beginPath(); x.moveTo(0, y); x.bezierCurveTo(w * .3, y + 4, w * .6, y - 4, w, y); x.stroke(); } x.globalAlpha = .6; x.fillStyle = '#2a160c'; x.fillRect(0, i * h / n, w, 2); x.fillRect(r() * w, i * h / n, 2, h / n); x.globalAlpha = 1; } }, [4, 4]);
-const speckle = (a, k = .06, n = 5000, size = 512, repeat = [8, 8]) => texture(size, size, (x, w, h) => { const r = random(9); x.fillStyle = '#' + new THREE.Color(a).getHexString(); x.fillRect(0, 0, w, h); for (let i = 0; i < n; i++) { x.fillStyle = r() > .5 ? `rgba(255,255,255,${k})` : `rgba(0,0,0,${k})`; if (look.blocks) { const q = size / 32; x.fillRect(Math.floor(r() * 32) * q, Math.floor(r() * 32) * q, q, q); continue; } const s = 1 + r() * 4; x.fillRect(r() * w, r() * h, s, s); } }, repeat);
+const speckle = (a, k = .06, n = 5000, size = 512, repeat = [8, 8]) => texture(size, size, (x, w, h) => { const r = random(9); x.fillStyle = '#' + new THREE.Color(a).getHexString(); x.fillRect(0, 0, w, h); for (let i = 0; i < n; i++) { x.fillStyle = r() > .5 ? `rgba(255,255,255,${k})` : `rgba(0,0,0,${k})`; const s = 1 + r() * 4; x.fillRect(r() * w, r() * h, s, s); } }, repeat);
 const stripes = (a, b) => texture(256, 64, (x, w, h) => { for (let i = 0; i < 8; i++) { x.fillStyle = '#' + new THREE.Color(i % 2 ? a : b).getHexString(); x.fillRect(i * w / 8, 0, w / 8 + 1, h); } }, [5, 1]);
 
 /**
@@ -191,7 +183,7 @@ export function world(scene, o) {
   }[o.kind] || (() => { throw new Error(`unknown set "${o.kind}"`); }))();
 
   W.dome = dome; if (W.vast) { dome.scale.setScalar(o.kind === 'hall' ? 4 : 17); dome.material.fog = false; if (o.kind === 'land') W.fog = new THREE.Fog(0xffffff, 60, 520); }
-  const key = new THREE.DirectionalLight(0xffffff, 1); key.castShadow = true; key.shadow.mapSize.set(2048, 2048); const reachOut = o.kind === 'room' ? 4 : 6; Object.assign(key.shadow.camera, { left: -reachOut, right: reachOut, top: reachOut, bottom: -reachOut, near: .5, far: 30 }); key.shadow.bias = -.0006; key.shadow.normalBias = .025; key.shadow.radius = look.blocks ? 2 : 5;
+  const key = new THREE.DirectionalLight(0xffffff, 1); key.castShadow = true; key.shadow.mapSize.set(2048, 2048); const reachOut = o.kind === 'room' ? 4 : 6; Object.assign(key.shadow.camera, { left: -reachOut, right: reachOut, top: reachOut, bottom: -reachOut, near: .5, far: 30 }); key.shadow.bias = -.0006; key.shadow.normalBias = .025; key.shadow.radius = 5;
   const rim = new THREE.DirectionalLight(0xffffff, 1); rim.position.set(3.5, 4.5, -5); const fill = new THREE.HemisphereLight(0xffffff, 0x888888, 1); g.add(key, key.target, rim, fill);
   // A face is never in the dark: outdoors a soft light without shadows comes from beside the camera, stronger where the sun is weak.
   const face = new THREE.DirectionalLight(0xffffff, 0), side = new THREE.Vector3(); if (W.vast && !W.inside) { g.add(face, face.target); W.faces = cam => { side.set(.5, .55, 0).applyQuaternion(cam.quaternion); cam.getWorldDirection(face.target.position).add(cam.position); face.position.copy(cam.position).add(side); face.target.updateMatrixWorld(); }; }
@@ -201,14 +193,14 @@ export function world(scene, o) {
   W.light = (name, from = name, u = 1, aim = [0, 0, 0], reach = 0) => {
     const b = LIGHT[name], a = LIGHT[from]; if (!b || !a) throw new Error(`unknown light "${b ? from : name}"; there are: ${Object.keys(LIGHT).join(', ')}`);
     key.color.copy(mix3(a.key[0], b.key[0], u)); key.intensity = lerp(a.key[1], b.key[1], u); key.target.position.set(...aim); const cam = key.shadow.camera, far = Math.max(reachOut, reach), away = Math.max(1.5, far / 5); if (cam.right !== far) { Object.assign(cam, { left: -far, right: far, top: far, bottom: -far, far: 30 + far * 5 }); cam.updateProjectionMatrix(); key.shadow.normalBias = .025 * Math.max(1, far / 9); } key.position.set(...a.key[2].map((x, i) => lerp(x, b.key[2][i], u) * away + aim[i]));
-    fill.color.copy(mix3(a.sky[0], b.sky[0], u)); fill.groundColor.copy(mix3(a.sky[1], b.sky[1], u)); fill.intensity = lerp(a.sky[2], b.sky[2], u) * (look.toy ? (W.vast && !W.inside ? 1.22 : 1.45) : look.blocks ? 1.3 : 1); if (look.toy && W.vast && !W.inside) key.intensity *= 1.16; if (look.blocks || look.toy) for (const l of [key, fill]) l.color.lerp(WHITE, look.toy && name === 'spooky' ? .55 : ['night', 'neon'].includes(name) ? .18 : .45); if (look.toy) fill.intensity *= 1 + .45 * lerp(from === 'night' || from === 'spooky' ? 1 : 0, name === 'night' || name === 'spooky' ? 1 : 0, u); rim.color.copy(mix3(a.rim[0], b.rim[0], u)); rim.intensity = lerp(a.rim[1], b.rim[1], u);
+    fill.color.copy(mix3(a.sky[0], b.sky[0], u)); fill.groundColor.copy(mix3(a.sky[1], b.sky[1], u)); fill.intensity = lerp(a.sky[2], b.sky[2], u) * (look.toy ? (W.vast && !W.inside ? 1.22 : 1.45) : 1); if (look.toy && W.vast && !W.inside) key.intensity *= 1.16; if (look.toy) for (const l of [key, fill]) l.color.lerp(WHITE, name === 'spooky' ? .55 : ['night', 'neon'].includes(name) ? .18 : .45); if (look.toy) fill.intensity *= 1 + .45 * lerp(from === 'night' || from === 'spooky' ? 1 : 0, name === 'night' || name === 'spooky' ? 1 : 0, u); rim.color.copy(mix3(a.rim[0], b.rim[0], u)); rim.intensity = lerp(a.rim[1], b.rim[1], u);
     const air = x => x.air ?? (W.tone ? ['#' + new THREE.Color(W.tone).getHexString(), '#' + new THREE.Color(W.tone).getHexString()] : ['#dfeaf2', '#f6f1ea']); if (look.toy) for (const l of [a, b]) if (l === LIGHT.day) l.air = ['#3d9df0', '#c4e9ff']; U.top.value.copy(mix3(air(a)[0], air(b)[0], u)); U.low.value.copy(mix3(air(a)[1], air(b)[1], u)); if (o.kind === 'space') { U.top.value.set(0x03040c); U.low.value.set(0x0c1030); }
     const dark = n => ['night', 'spooky', 'neon', 'cozy'].includes(n) ? 1 : n === 'dusk' ? .35 : 0; U.stars.value = W.stars ? 1 : lerp(dark(from), dark(name), u);
     for (const id in W.props) if (W.props[id].lamp) W.props[id].lamp.intensity = W.props[id].lamp.full * lerp(.15, 1, Math.max(lerp(dark(from), dark(name), u), 0)); g.traverse(m => { if (m.isPointLight && !Object.values(W.props).some(p => p.lamp === m)) if (!m.always) m.intensity = 9 * lerp(dark(from), dark(name), u); });
     const night = lerp(dark(from), dark(name), u); if (W.lit && !W.inside) { W.lit.emissiveIntensity = .02 + 1.9 * night; W.lit.color.set(night > .5 ? 0xffd48a : 0x9fd0ee); } if (W.cover) { U.cover.value = W.cover * (['storm', 'grief', 'spooky'].includes(name) ? 1.35 : 1); const sun = mix3(a.key[0], b.key[0], u); U.glow.value.set(0xffffff).lerp(sun, .35).multiplyScalar(lerp(1.12, .20, night)); U.shade.value.copy(U.top.value).lerp(new THREE.Color(0xb9c2d4), .55).multiplyScalar(lerp(.92, .30, night)); }
     const soft = n => ({ day: .55, golden: 1.25, dusk: 1.2, night: .5, storm: 1.5, grief: 1.2, spooky: .5, neon: .5, cozy: .6 })[n] ?? .5; face.intensity = lerp(soft(from), soft(name), u); face.color.set(0xffffff).lerp(key.color, .4);
     if (W.moon) W.moon.visible = night > .5; if (W.cloudy) { W.cloudy.color.copy(mix3(0xffffff, U.top.value, night * .72)); W.cloudy.emissiveIntensity = lerp(.22, .05, night); } if (W.fog) W.fog.color.copy(U.low.value);
-    const out = { contrast: 1.06, bloom: .5, sat: 1.05, vignette: .35, lift: [0, 0, 0], exposure: 1 }; for (const k in out) { const p = a.grade[k] ?? out[k], q = b.grade[k] ?? out[k]; out[k] = Array.isArray(p) ? p.map((x, i) => lerp(x, q[i], u)) : lerp(p, q, u); } if (look.blocks) out.exposure *= 1.14; if (look.toy) { out.exposure *= W.inside ? 1.0 : 1.22; out.vignette *= .45; out.sat *= 1.06; } return out;
+    const out = { contrast: 1.06, bloom: .5, sat: 1.05, vignette: .35, lift: [0, 0, 0], exposure: 1 }; for (const k in out) { const p = a.grade[k] ?? out[k], q = b.grade[k] ?? out[k]; out[k] = Array.isArray(p) ? p.map((x, i) => lerp(x, q[i], u)) : lerp(p, q, u); } if (look.toy) { out.exposure *= W.inside ? 1.0 : 1.22; out.vignette *= .45; out.sat *= 1.06; } return out;
   };
   W.tick = t => { motes?.drift(t); W.sea?.(t); W.flow?.(t); U.t.value = t; W.puffs?.forEach((p, i) => { p.position.x = p.home + t * (.7 + (i % 3) * .3); }); if (W.globe) W.globe.rotation.y = t * .05; W.clouds?.forEach((p, i) => { p.position.x = p.home + t * .06 * (1 + i * .3); }); for (const id in W.props) { const p = W.props[id].body; p?.tick?.(t); if (p?.flame && W.props[id].lamp) { p.flame.scale.x = 1 + .12 * noise(t * 9, 3); p.flame.scale.y = 1.8 + .3 * noise(t * 7, 4); } } };
   W.show = v => { g.visible = v; if (v) scene.fog = W.fog || null; };

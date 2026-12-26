@@ -145,3 +145,11 @@ def test_a_bowed_head_is_not_filmed_from_above():
     assert any("picture of hair" in str(n) for n in staging.lint(p, PLAY))
     p["shots"]["s1"]["camera"][0]["height"] = "low"
     assert not any("picture of hair" in str(n) for n in staging.lint(p, PLAY))
+
+
+def test_a_cat_is_an_animal():
+    p = plan()
+    p["cast"] = {"mia": {"kind": "cat"}}
+    assert 'species "cat"' in wrong(p)[0]
+    p["cast"] = {"mia": {"kind": "animal", "species": "cat"}}
+    assert wrong(p) == []
