@@ -138,7 +138,6 @@
   ],
   "sfx": [
     { "at": "eyes_open", "sound": "sub_drop", "gain": -8 },
-    { "at": "closet_creak", "sound": "creak", "gain": -4, "pan": 0.35 },
     { "at": "thing_reaches", "sound": "bone_clicks", "gain": -9, "pan": 0.3 },
     { "at": "thing_crosses", "sound": "riser", "gain": -8 },
     { "at": "mun_rises", "sound": "whoosh", "gain": -3 },
@@ -151,10 +150,8 @@
     { "at": "rabbit_up", "sound": "rustle", "gain": -14 },
     { "at": "door_closes", "sound": "door_close", "gain": -7 },
     { "at": "years_start", "sound": "wind", "gain": -15 },
-    { "at": "door_opens", "sound": "creak_soft", "gain": -13, "pan": -0.3 },
     { "at": "contact", "sound": "shimmer", "gain": -9 },
     { "at": "contact", "sound": "heartbeat", "gain": -7 },
-    { "at": "creak_again", "sound": "creak", "gain": -7, "pan": 0.35 },
     { "at": "eyes_close", "sound": "thump_soft", "gain": -6 }
   ]
 }

@@ -160,16 +160,6 @@ def fx(name: str, rng) -> np.ndarray:
     elif name == "sub_drop":
         t = span(2.4)
         x = np.sin(2 * np.pi * (30 * t + 50 * (1 - np.exp(-t * 2.2)) / 2.2)) * np.exp(-t * 1.1)
-    elif name in ("creak", "creak_soft"):
-        # A door is stick-slip: irregular ticks ringing the wood, speeding up then down.
-        t = span(1.9 if name == "creak" else 1.4)
-        u = t / t[-1]
-        rate = 26 + 78 * np.sin(np.pi * u) ** 1.5 + 12 * np.sin(2 * np.pi * 2.3 * t) + band(noise(t), 1, 9) * 90
-        phase = np.cumsum(np.clip(rate, 8, 200)) / SR
-        ticks = (np.diff(np.floor(phase), prepend=0) > 0) * (0.6 + 0.4 * rng.random(len(t)))
-        ring = span(0.06)
-        body = sum(a * np.sin(2 * np.pi * f * ring) * np.exp(-ring * d) for f, a, d in ((410, 1, 60), (870, .8, 80), (1490, .5, 110), (2650, .3, 150)))
-        x = np.convolve(ticks, body)[: len(t)] * np.sin(np.pi * u) ** 0.6
     elif name == "bone_clicks":
         t = span(1.2)
         x = np.zeros_like(t)
@@ -274,13 +264,6 @@ def fx(name: str, rng) -> np.ndarray:
         x = band(noise(t), 28, 190) * (.6 + .4 * unit(band(noise(t), .5, 6))) * np.minimum(1, t / (.5 if name == "rumble" else .02)) * np.exp(-t * .8)
         if name == "thunder":
             x = unit(x) + band(noise(t), 200, 4000) * np.exp(-t * 14) * .8
-    elif name == "rope":
-        # Fibres under load: dense small slips, tightening upwards.
-        t = span(1.1)
-        u = t / t[-1]
-        slips = (rng.random(len(t)) < (60 + 260 * u) / SR) * rng.uniform(.3, 1, len(t))
-        ring = span(.03)
-        x = np.convolve(slips, sum(np.sin(2 * np.pi * f * ring) * np.exp(-ring * 170) for f in (260, 620, 1250)))[: len(t)] * np.sin(np.pi * u) ** .5
     elif name == "snap":
         t = span(0.5)
         x = band(noise(t), 700, 9000) * np.exp(-t * 90) + np.sin(2 * np.pi * (180 * t + 500 * (1 - np.exp(-t * 40)) / 40)) * np.exp(-t * 26) * .7
@@ -382,17 +365,20 @@ def fx(name: str, rng) -> np.ndarray:
     return fade(unit(x), 0.001, 0.03)
 
 
-EFFECTS = ("bark", "bell", "birds", "boing", "bone_clicks", "cheer", "chime", "coin", "creak", "creak_soft", "crowd", "door_close", "fire", "gallop", "gasp",
-           "glass", "heartbeat", "horn", "howl", "hum", "impact", "moo", "pop", "riser", "roar", "rope", "rumble", "rustle", "shimmer", "slam", "slash", "slide_down",
+EFFECTS = ("bark", "bell", "birds", "boing", "bone_clicks", "cheer", "chime", "coin", "crowd", "door_close", "fire", "gallop", "gasp",
+           "glass", "heartbeat", "horn", "howl", "hum", "impact", "moo", "pop", "riser", "roar", "rumble", "rustle", "shimmer", "slam", "slash", "slide_down",
            "slide_up", "snap", "sneeze", "splash", "step", "sting", "stomp", "sub_drop", "thump_soft", "thunder", "tick", "whoosh", "wind", "zap")
 ALSO = {"tick": "clock click tock switch tap typing", "chime": "ding notification phone sparkle_bell success", "shimmer": "sparkle magic twinkle glitter",
         "impact": "boom hit crash bang explosion", "whoosh": "swoosh swish swipe zoom", "thump_soft": "thud thump drop fall bump land", "pop": "bubble plop",
         "step": "footstep footsteps walk", "rustle": "paper cloth page leaves", "door_close": "door close shut", "riser": "rise build tension swell",
-        "wind": "breeze air", "roar": "growl monster", "heartbeat": "heart pulse", "creak": "squeak floorboard", "bone_clicks": "crack bones",
+        "wind": "breeze air", "roar": "growl monster", "heartbeat": "heart pulse", "bone_clicks": "crack bones",
         "bark": "dog dogs woof", "bell": "gong toll", "birds": "bird birdsong chirp seagull gull", "boing": "bounce spring", "cheer": "applause hooray", "coin": "coins money cash",
-        "crowd": "murmur chatter people", "fire": "flames burning crackle", "glass": "shatter smash", "horn": "foghorn ship honk trumpet", "hum": "drone buzz", "rope": "stretch strain",
+        "crowd": "murmur chatter people", "fire": "flames burning crackle", "glass": "shatter smash", "horn": "foghorn ship honk trumpet", "hum": "drone buzz",
         "rumble": "earthquake quake", "slash": "sword blade slice", "sneeze": "achoo", "splash": "water", "sting": "dun gotcha", "thunder": "lightning storm",
         "gallop": "hooves hoof horse horses", "howl": "wolf wolves", "moo": "cow cattle bull", "stomp": "dinosaur giant footfalls", "zap": "electric laser spark"}
+
+# A slow rasp is heard as somebody snoring, whatever it was meant to be. Asked for, it stays silent: a "door creak" is not a door shutting either.
+RASPS = re.compile(r"creak|squeak|groan|snor|rope|strain")
 
 
 def closest(name) -> str | None:
@@ -400,6 +386,8 @@ def closest(name) -> str | None:
     name = re.sub(r"[^a-z]+", "_", str(name or "").lower()).strip("_")
     if name in EFFECTS:
         return name
+    if RASPS.search(name):
+        return None
     for part in [name, *reversed(name.split("_"))]:
         if part in EFFECTS:
             return part

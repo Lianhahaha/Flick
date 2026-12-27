@@ -256,22 +256,10 @@
       "pan": 0.0
     },
     {
-      "at": "dial_down",
-      "sound": "creak_soft",
-      "gain": -12,
-      "pan": 0.2
-    },
-    {
       "at": "stamp_again",
       "sound": "thump_soft",
       "gain": -6,
       "pan": 0.0
-    },
-    {
-      "at": "joystick_push",
-      "sound": "creak",
-      "gain": -10,
-      "pan": -0.3
     },
     {
       "at": "timer_on",

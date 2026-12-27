@@ -116,6 +116,7 @@ def test_nothing_is_heard_that_the_script_did_not_ask_for():
             "shots": [shot(1, "He waves at it."), shot(2, "He fell asleep."), shot(3, "And then it all rose.", "action", "hill")]}
     clock = compile_timeline(play)
     assert clock["sfx"] == play["sfx"] and "beds" not in clock
+    assert not {"creak", "creak_soft", "rope"} & set(score.EFFECTS) and not any(map(score.closest, ("creak", "creak_soft", "door_creak", "creaking door", "groaning", "rope")))
     assert not {"wave", "snore"} & set(score.EFFECTS) and score.closest("snoring") is None and score.closest("waves") is None
 
 

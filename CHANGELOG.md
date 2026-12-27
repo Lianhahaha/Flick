@@ -8,6 +8,7 @@ All notable changes to Flick are documented here. The format follows
 
 ### Removed
 
+- The creak (and the straining rope, made the same way): it sounded like somebody snoring. A script that asks for one gets silence
 - Sounds nobody asked for. Told films used to guess them from single words ("he waves" played a wave, "fell asleep" a snore) and put surf, wind or a town underneath. Now a film has the sounds its script names and no others; the wave and the snore are gone
 - The block world (`--look blocks3d`). A film that was made in it plays in the toy world. Talking animals, robots and things in the toy world are smooth now, not cubes
 - `minecraft-demo/` and its page: an early test of a look Flick no longer has
