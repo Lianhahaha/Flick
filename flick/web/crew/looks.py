@@ -19,7 +19,7 @@ PLAY = {"title": "Look", "logline": "x", "aspect": "1:1", "fps": 24, "key": "D",
         "shots": [{"id": "s", "mood": "wonder", "action": "Waves.", "beats": [{"hold": 1.5}, {"line": {"id": "l", "speaker": "a", "text": "Hello.", "emotion": "joy"}}]}]}
 
 OUT.mkdir(exist_ok=True)
-for look in LOOKS:
+for look in sys.argv[1:] or LOOKS:
     with tempfile.TemporaryDirectory() as d:
         film = Path(d)
         (film / "screenplay.json").write_text(json.dumps({**PLAY, "look": look}))

@@ -13,6 +13,7 @@ All notable changes to Flick are documented here. The format follows
 
 ### Added
 
+- Eight more art styles to choose from: claymation, toy bricks, anime, comic book, flat vector, storybook watercolour, pixel art and retro low-poly. Clay, bricks, pixels and low-poly move twelve times a second, as they would by hand. [The styles](docs/styles.md)
 - Start a brief with "In this town, ..." or "In this world, ..." and the film opens with your line, makes it personal, and turns it round two thirds of the way in. After the skill [in-this-world](skills/in-this-world/SKILL.md) by Mr Boozy
 - Lines are whole thoughts now, told the way one tells a friend, and the pictures change while the voice goes on ("//" in a script). A guide to it, `flick/guides/spoken.md`, and a check that says so when the telling is a list of facts
 - Before there is a script the teller tells it once, freely, in three or four moments; ideas are kept simple enough for that, and a world story is two and a half minutes long unless you say otherwise
