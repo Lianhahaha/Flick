@@ -255,23 +255,17 @@ def fx(name: str, rng) -> np.ndarray:
         i = int(.42 * SR)
         r = t[: len(t) - i]
         x[i:] += band(noise(r), 1500, 8000) * np.exp(-r * 9) * np.minimum(1, r / .006) + band(noise(r), 250, 1300) * np.exp(-r * 22) * 1.2
-    elif name == "snore":
-        t = span(2.6)
-        flutter = 0.35 + 0.65 * np.clip(np.sin(2 * np.pi * (27 + 5 * np.sin(2 * np.pi * .6 * t)) * t), 0, None)
-        x = band(noise(t), 90, 700) * flutter * np.clip(np.sin(np.pi * t / 1.3), 0, None) ** 1.4 + band(noise(t), 900, 3200) * np.clip(-np.sin(np.pi * t / 1.3), 0, None) ** 2 * .22
     elif name == "bell":
         t = span(3.4)
         x = sum(a * np.sin(2 * np.pi * 392 * r * t) * np.exp(-t * d) for r, a, d in ((.5, .5, .9), (1, 1, 1.3), (1.19, .7, 1.7), (1.5, .4, 2.2), (2, .6, 2.6), (2.74, .3, 4), (4.07, .2, 7)))
     elif name == "horn":
         t = span(2.0)
         x = sum(np.sin(2 * np.pi * 110 * r * k * t) / k ** 1.3 for r in (1, 1.26) for k in range(1, 9)) * np.minimum(1, t / .12)
-    elif name in ("splash", "wave"):
-        big = name == "wave"
-        t = span(4.0 if big else 1.6)
+    elif name == "splash":
+        t = span(1.6)
         u = t / t[-1]
-        env = np.sin(np.pi * u ** .7) ** 2 if big else np.minimum(1, t / .015) * np.exp(-t * 4)
-        x = (band(noise(t), 90, 900) * 1.2 + band(noise(t), 900, 6000) * u ** .5 * .9) * env
-        for at in rng.uniform(.15, .9, 0 if big else 14):  # drops coming down again
+        x = (band(noise(t), 90, 900) * 1.2 + band(noise(t), 900, 6000) * u ** .5 * .9) * np.minimum(1, t / .015) * np.exp(-t * 4)
+        for at in rng.uniform(.15, .9, 14):  # drops coming down again
             i = int(at * SR)
             r = t[: len(t) - i]
             x[i:] += .12 * np.sin(2 * np.pi * (rng.uniform(500, 1300) * r + 1800 * r ** 2)) * np.exp(-r * 60)
@@ -390,15 +384,15 @@ def fx(name: str, rng) -> np.ndarray:
 
 EFFECTS = ("bark", "bell", "birds", "boing", "bone_clicks", "cheer", "chime", "coin", "creak", "creak_soft", "crowd", "door_close", "fire", "gallop", "gasp",
            "glass", "heartbeat", "horn", "howl", "hum", "impact", "moo", "pop", "riser", "roar", "rope", "rumble", "rustle", "shimmer", "slam", "slash", "slide_down",
-           "slide_up", "snap", "sneeze", "snore", "splash", "step", "sting", "stomp", "sub_drop", "thump_soft", "thunder", "tick", "wave", "whoosh", "wind", "zap")
+           "slide_up", "snap", "sneeze", "splash", "step", "sting", "stomp", "sub_drop", "thump_soft", "thunder", "tick", "whoosh", "wind", "zap")
 ALSO = {"tick": "clock click tock switch tap typing", "chime": "ding notification phone sparkle_bell success", "shimmer": "sparkle magic twinkle glitter",
         "impact": "boom hit crash bang explosion", "whoosh": "swoosh swish swipe zoom", "thump_soft": "thud thump drop fall bump land", "pop": "bubble plop",
         "step": "footstep footsteps walk", "rustle": "paper cloth page leaves", "door_close": "door close shut", "riser": "rise build tension swell",
         "wind": "breeze air", "roar": "growl monster", "heartbeat": "heart pulse", "creak": "squeak floorboard", "bone_clicks": "crack bones",
         "bark": "dog dogs woof", "bell": "gong toll", "birds": "bird birdsong chirp seagull gull", "boing": "bounce spring", "cheer": "applause hooray", "coin": "coins money cash",
         "crowd": "murmur chatter people", "fire": "flames burning crackle", "glass": "shatter smash", "horn": "foghorn ship honk trumpet", "hum": "drone buzz", "rope": "stretch strain",
-        "rumble": "earthquake quake", "slash": "sword blade slice", "sneeze": "achoo", "snore": "snoring sleep", "splash": "water", "sting": "dun gotcha", "thunder": "lightning storm",
-        "wave": "waves sea ocean tide", "gallop": "hooves hoof horse horses", "howl": "wolf wolves", "moo": "cow cattle bull", "stomp": "dinosaur giant footfalls", "zap": "electric laser spark"}
+        "rumble": "earthquake quake", "slash": "sword blade slice", "sneeze": "achoo", "splash": "water", "sting": "dun gotcha", "thunder": "lightning storm",
+        "gallop": "hooves hoof horse horses", "howl": "wolf wolves", "moo": "cow cattle bull", "stomp": "dinosaur giant footfalls", "zap": "electric laser spark"}
 
 
 def closest(name) -> str | None:
@@ -520,44 +514,8 @@ def compose(timeline: dict) -> np.ndarray:
     return reverb(track.data, 2.8, 0.42, rng)
 
 
-def bed(name: str, seconds: float, rng) -> np.ndarray:
-    """What a place sounds like when nothing happens: two sides that never repeat, peak 1."""
-    t = span(seconds)
-    slow = lambda low, high: unit(band(rng.standard_normal(len(t)), low, high))
-    out = []
-    for _ in (0, 1):
-        noise = rng.standard_normal(len(t))
-        if name == "sea":
-            x = band(noise, 120, 1400) * np.clip(.45 + .55 * np.sin(2 * np.pi * t / 5.5 + rng.random()), .12, 1)
-        elif name == "wind":
-            x = band(noise, 160, 800) * (.6 + .5 * slow(.1, .6))
-        elif name == "rain":
-            x = band(noise, 900, 9000)
-        elif name == "night":
-            x = np.sin(2 * np.pi * (4150 + 90 * rng.random()) * t) * np.clip(np.sin(2 * np.pi * 17 * t), 0, 1) * (np.sin(2 * np.pi * 1.1 * t + rng.random() * 6) > .1) + .5 * unit(band(noise, 150, 600))
-        elif name == "town":
-            x = .8 * unit(band(noise, 150, 1100) * np.clip(.5 + slow(1, 5), 0, None))
-        elif name == "hum":
-            x = sum(a * np.sin(2 * np.pi * 110 * r * t + rng.random() * 6) for r, a in ((1, 1), (1.004, .8), (1.5, .4), (2.003, .3))) * (.7 + .3 * slow(.1, .8))
-        elif name == "fire":
-            x = unit(band(noise, 80, 700)) * .5 + unit(band((rng.random(len(t)) < 9 / SR) * 60., 900, 7000))
-        else:
-            raise KeyError(f"unknown bed '{name}'")
-        out.append(fade(unit(x), .25, .35))
-    if name in ("town", "sea"):  # somebody out there has wings
-        for at in np.arange(rng.uniform(.5, 3), seconds - 2.6, 6.5):
-            i, call = int(at * SR), fx("birds", rng) * .3
-            out[rng.integers(2)][i:i + len(call)] += call
-    return np.stack(out)
-
-
-BEDS = ("sea", "wind", "rain", "night", "town", "hum", "fire")
-
-
 def effects(timeline: dict) -> np.ndarray:
     track = Track(timeline["duration"])
-    for i, x in enumerate(timeline.get("beds") or []):
-        track.add(x["start"], bed(x["sound"], x["end"] - x["start"] + .3, np.random.default_rng(300 + i)), 10 ** (x.get("gain", -26) / 20))
     for i, cue in enumerate(timeline["sfx"]):
         rng, sound = np.random.default_rng(100 + i), closest(cue.get("sound"))
         if not sound:

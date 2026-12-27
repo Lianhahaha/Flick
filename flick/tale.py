@@ -148,8 +148,8 @@ Return only this JSON:
 - "emotion" is how the voice says this line, one of: {', '.join(sorted(EMOTIONS))}. The words already sound like it when they are read flat: somebody scared starts again and loses the end of the sentence, somebody
   proud adds a detail nobody asked for, somebody sad talks about a thing. The teller has a stake in this: proud, sore, playful, worried, and hardly ever neutral; really moved, scared or angry in the second half. Change it whenever the thought changes.
 - "mood" is the music, one of: {', '.join(sorted(MOODS))}. Give it only on the line where it changes, four to six times in the film. The first half is mischief or wonder.
-- "sfx": where we see something make a noise: a word from the list of effects, on a third of the lines or so. Common ones (doors, steps, bells, water) are added by themselves where the
-  words say them, so choose the ones that make it funny or frightening. "hold": seconds of silence after a line, at most twice, 0.4 to 1.0, where the film needs to stop."""
+- "sfx": only where the picture shows the thing that makes the noise, at that moment: a word from the list of effects, on a quarter of the lines or so. Nothing is added by itself, so a door, a splash or
+  running feet that matter are named here; a listener who cannot see where a sound comes from takes it for a mistake. "hold": seconds of silence after a line, at most twice, 0.4 to 1.0, where the film needs to stop."""
 
 
 # ---------------------------------------------------------------- into a screenplay

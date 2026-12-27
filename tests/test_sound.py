@@ -108,25 +108,15 @@ def test_a_sound_nobody_has_is_the_nearest_one_or_none():
     assert [score.closest(x) for x in ("tick", "clock_tick", "Door Slam", "footsteps", "wosh", "kazoo", None)] == ["tick", "tick", "slam", "step", "whoosh", None, None]
 
 
-@pytest.mark.parametrize("name", score.BEDS)
-def test_places_have_a_sound_of_their_own(name):
-    x = score.bed(name, 5.0, np.random.default_rng(4))
-    assert x.shape[0] == 2 and np.isfinite(x).all() and np.abs(x).max() > 0.5
-
-
-def test_a_told_film_makes_its_own_noises_on_the_word():
+def test_nothing_is_heard_that_the_script_did_not_ask_for():
     from flick.timeline import compile_timeline
     line = lambda n, text: {"line": {"id": f"l{n}", "speaker": "a", "text": text, "over": True}}
-    shot = lambda n, text, mood="mischief", place="town": {"id": f"s{n}", "place": place, "outside": True, "mood": mood, "action": "", "beats": [line(n, text)]}
-    play = {"title": "t", "format": "world", "places": {"town": "a harbour town"}, "characters": {"a": {}}, "sfx": [{"at": "s3", "sound": "roar"}],
-            "shots": [shot(1, "Mr Bakshi once sneezed."), shot(2, "He sneezed again."), shot(3, "The door slammed."), shot(4, "And then it all rose.", "action")]}
+    shot = lambda n, text, mood="mischief", place="town": {"id": f"s{n}", "place": place, "outside": True, "mood": mood, "action": "the sea like a lost dog", "beats": [line(n, text)]}
+    play = {"title": "t", "format": "world", "places": {"town": "a harbour town by the sea"}, "characters": {"a": {}}, "sfx": [{"at": "s2", "sound": "roar"}],
+            "shots": [shot(1, "He waves at it."), shot(2, "He fell asleep."), shot(3, "And then it all rose.", "action", "hill")]}
     clock = compile_timeline(play)
-    mine = {(c["at"], c["sound"]): c for c in clock["sfx"]}
-    assert mine[("s1", "sneeze")]["offset"] == pytest.approx(clock["lines"][0]["words"][3]["start"], abs=.01)
-    assert ("s2", "sneeze") not in mine and [c["sound"] for c in clock["sfx"] if c["at"] == "s3"] == ["roar", "slam"]
-    assert {("s4", "riser"), ("s4", "impact")} <= set(mine)
-    assert [b["sound"] for b in clock["beds"]] == ["sea"] and clock["beds"][0]["end"] == clock["duration"]
-    assert "beds" not in compile_timeline({**play, "format": "story"})
+    assert clock["sfx"] == play["sfx"] and "beds" not in clock
+    assert not {"wave", "snore"} & set(score.EFFECTS) and score.closest("snoring") is None and score.closest("waves") is None
 
 
 def test_a_passage_is_cut_where_it_is_quiet_and_only_if_every_word_is_there():

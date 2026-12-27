@@ -143,7 +143,7 @@ def listen(film: Path) -> str:
         heard = str(take.get("heard") or "")
         off = heard and take.get("errors", 0) > .15
         rows.append(f"{x['id']} {x.get('voice') or x.get('speaker')}, {x.get('emotion')}, {x['start']:.1f}s for {long:.1f}s, {len(x['text'].split()) / max(long, .1) * 60:.0f} words a minute" + ("" if take else ", not recorded yet") + (f"; it sounds like: {heard[:160]}" if off else ""))
-    return "\n".join(rows)[:9000] + "\nsounds: " + (", ".join(f"{c['sound']} at {c['at']}" for c in clock.get("sfx") or [])[:1500] or "only the ones Flick adds by itself")
+    return "\n".join(rows)[:9000] + "\nsounds: " + (", ".join(f"{c['sound']} at {c['at']}" for c in clock.get("sfx") or [])[:1500] or "none")
 
 
 # ---------------------------------------------------------------- the web

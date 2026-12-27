@@ -9,7 +9,6 @@ from __future__ import annotations
 import math
 import re
 
-from flick import foley
 from flick.screenplay import ASPECTS, spoken
 
 GAP = 0.28  # default breath after a line, in seconds
@@ -66,14 +65,13 @@ def compile_timeline(play: dict, takes: dict[str, dict] | None = None) -> dict:
             "mood": shot.get("mood", "silence"), "intensity": shot.get("intensity", 0.5),
         })
     width, height = ASPECTS[play.get("aspect", "9:16")]
-    out = {
+    return {
         "title": play["title"], "fps": fps, "width": width, "height": height,
         "look": {"blocks3d": "toy3d"}.get(look := play.get("look", "storybook3d"), look), "key": play.get("key", "D"),
         "duration": round(t, 4), "frames": round(t * fps),
         "told": play.get("format") == "world", "shots": shots, "lines": said, "marks": marks,
         "sfx": play.get("sfx", []), "theme": play.get("theme"),
     }
-    return foley.add(play, out)
 
 
 def spread_words(text: str, length: float) -> list[dict]:
