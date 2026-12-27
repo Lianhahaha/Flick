@@ -93,7 +93,7 @@ average, and the time left by 12 to 15% of the run, with little or no history to
 - **Music that knows the story.** Scored to each shot's mood from one recurring theme. Synthesised, so nothing to license.
 - **Real characters.** Clay-like bodies that deform, fur, wet eyes that act, hands that hold. Depth of field, bloom,
   motion blur in `--look storybook3d`.
-- **Eleven art styles.** Toy world, 3D animation, claymation, toy bricks, cartoon, anime, comic book, flat vector, storybook, pixel art and retro
+- **Eleven art styles.** 3D animation, soft 3D, claymation, toy bricks, cartoon, anime, comic book, flat vector, storybook, pixel art and retro
   low-poly. Pick one in the Style menu, or `--look clay`. All of them are drawn by Flick's own stage, so any story works in any style. [The styles](docs/styles.md).
 - **A stage that is ready.** Actors, sets, props, lights, cameras and motion graphics exist already. The director gives orders to
   them in a short plan that is checked before a frame is drawn. [The blocking guide](flick/guides/blocking.md).

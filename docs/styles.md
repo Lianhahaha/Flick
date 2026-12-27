@@ -5,8 +5,8 @@ so a finished film can be drawn again in another one: `python -m flick render <f
 
 | `--look` | Style | What it is |
 |---|---|---|
-| `toy3d` | Toy world | toy figures, big cartoon faces |
-| `storybook3d` | 3D animation | soft rounded shapes, warm light |
+| `toy3d` | 3D animation | blocky toy figures, big cartoon faces |
+| `storybook3d` | Soft 3D | rounded figures, warm light |
 | `clay` | Claymation | fingerprints in the clay, moved by hand |
 | `bricks` | Toy bricks | a world built out of studded bricks |
 | `cel2d` | Cartoon | bold colour, ink lines |

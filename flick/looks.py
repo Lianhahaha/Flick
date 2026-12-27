@@ -1,8 +1,8 @@
 """The art styles a film can be made in. The stage has the other half of each: `stage/styles.js`."""
 
 LOOKS = {  # id: (name, what it is, the figures it uses)
-    "toy3d": ("Toy world", "toy figures, big cartoon faces", "toy"),
-    "storybook3d": ("3D animation", "soft rounded shapes, warm light", "soft"),
+    "toy3d": ("3D animation", "blocky toy figures, big cartoon faces", "toy"),
+    "storybook3d": ("Soft 3D", "rounded figures, warm light", "soft"),
     "clay": ("Claymation", "fingerprints in the clay, moved by hand", "soft"),
     "bricks": ("Toy bricks", "a world built out of studded bricks", "toy"),
     "cel2d": ("Cartoon", "bold colour, ink lines", "cel"),
