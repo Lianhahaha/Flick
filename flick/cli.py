@@ -11,6 +11,7 @@ from pathlib import Path
 from flick import settings
 from flick.cast import VOICES
 from flick.formats import DEFAULT, FORMATS
+from flick.looks import LOOKS
 
 ROOT = Path(__file__).resolve().parent.parent
 
@@ -57,7 +58,7 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--format", choices=tuple(FORMATS), help="; ".join(f"{f.name}: {f.about}" for f in FORMATS.values()))
     p.add_argument("--seconds", type=int, help="length; each format has its own usual length")
     p.add_argument("--aspect", choices=("9:16", "16:9", "1:1"))
-    p.add_argument("--look", choices=("toy3d", "storybook3d", "cel2d"), help="toy figures with printed faces, soft 3D, or flat 2D cel with ink lines")
+    p.add_argument("--look", choices=tuple(LOOKS), help="art style. " + "; ".join(f"{k}: {about}" for k, (_, about, _) in LOOKS.items()))
     p.add_argument("--pace", choices=("fast", "balanced", "best"), help="fast looks once, balanced twice, best four times with more takes")
     p.add_argument("--voice", choices=tuple(VOICES), metavar="VOICE", help="who tells it, such as bm_fable or am_puck; listen to all of them in the studio")
     p.add_argument("--agent", choices=("claude", "codex", "opencode"))
@@ -85,6 +86,7 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("film")
     p.add_argument("--draft", action="store_true", help="half size, no motion blur, fast")
     p.add_argument("--out", type=Path)
+    p.add_argument("--look", choices=tuple(LOOKS), help="draw a finished film again in another art style, beside the first one")
     p = sub.add_parser("preview", help="serve the film to a browser")
     p.add_argument("film")
     p = sub.add_parser("web", help="the studio in your browser")
@@ -125,7 +127,7 @@ def main(argv: list[str] | None = None) -> int:
         for page in [produce.stills(film, [float(t) for t in a.at.split(",")])] if a.at else produce.review_sheets(film):
             print(page)
     elif a.command == "render":
-        produce.render(film, a.draft, a.out.resolve() if a.out else None)
+        produce.render(film, a.draft, a.out.resolve() if a.out else None, look=a.look)
     elif a.command == "preview":
         produce.node(film, "--serve")
     return 0

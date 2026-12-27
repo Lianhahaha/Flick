@@ -17,10 +17,10 @@ from pathlib import Path
 
 from flick import cast, director, formats, harness, llm, produce, screenplay, settings, study, tale, voice
 from flick.llm import ROOT, Agent, AgentError, Event, Interrupted
+from flick.looks import LOOKS
 from flick.progress import Heartbeat, Progress, Step
 
 FILMS = ROOT / "films"
-LOOKS = {"toy3d": ("Toy world", "toy figures, big cartoon faces"), "storybook3d": ("Soft 3D", "rounded shapes, warm light"), "cel2d": ("Flat cartoon", "bold colour, ink lines")}
 PACES = {"fast": ("Quick", "one look, then done"), "balanced": ("Careful", "an editor reads it, two looks"), "best": ("Best", "four looks and every take; much slower")}
 ASPECTS = {"9:16": "Phone", "16:9": "Screen", "1:1": "Square"}
 PREFS = {"backdrop": "moss", "pip": True, "motion": True, "sound": True, "notify": False, "after_change": "draft"}
@@ -329,7 +329,7 @@ class Room:
     @staticmethod
     def choices() -> dict:
         return {"formats": [{"id": f.name, "label": f.label, "about": f.about, "seconds": f.seconds, "facts": f.facts} for f in formats.FORMATS.values()], "aspects": [{"id": k, "label": v} for k, v in ASPECTS.items()],
-                "looks": [{"id": k, "label": a, "about": b} for k, (a, b) in LOOKS.items()], "paces": [{"id": k, "label": a, "about": b} for k, (a, b) in PACES.items()],
+                "looks": [{"id": k, "label": a, "about": b} for k, (a, b, _) in LOOKS.items()], "paces": [{"id": k, "label": a, "about": b} for k, (a, b) in PACES.items()],
                 "voices": [{"id": k, "label": cast.name(k), "about": v} for k, v in cast.VOICES.items()], "emotions": sorted(screenplay.EMOTIONS), "backends": llm.BACKENDS, "backdrops": list(BACKDROPS),
                 "commands": [{"id": "plan", "about": "Hear what it would do before it does it"}, *({"id": k, "about": a} for k, (a, _) in harness.commands().items())]}
 

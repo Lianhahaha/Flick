@@ -24,7 +24,7 @@ from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
 from pathlib import Path
 
-from flick import assets, formats, harness, produce, screenplay, score, settings, staging, tale, timeline, writers
+from flick import assets, formats, harness, looks, produce, screenplay, score, settings, staging, tale, timeline, writers
 from flick.llm import ROOT, Agent, AgentError, Session, parse_json
 from flick import cast
 from flick.progress import Heartbeat, Progress, Step
@@ -58,7 +58,7 @@ def guide(name: str, look: str | None = None) -> str:
     text = (GUIDES / f"{name}.md").read_text(encoding="utf-8")
     if name == "blocking":
         text += "\n" + (GUIDES / "worlds.md").read_text(encoding="utf-8")
-    if look == "toy3d":
+    if looks.base(look) == "toy":
         text += "\n" + (GUIDES / "toy.md").read_text(encoding="utf-8")
     for key, words in staging.WORDS.items():
         text = text.replace("{%s}" % key, " ".join(words))

@@ -2,6 +2,7 @@
 // HDR render -> contact shadow -> depth of field -> bloom -> grade -> captions.
 import * as THREE from 'three';
 import * as kit from './kit.js';
+import { STYLES, beat, dresser, finisher } from './styles.js';
 
 const query = new URLSearchParams(location.search);
 const T = await (await fetch('/build/timeline.json')).json();
@@ -12,7 +13,9 @@ const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, preserveDra
 renderer.setSize(W, H, false);
 renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 renderer.toneMapping = THREE.NoToneMapping; renderer.outputColorSpace = THREE.LinearSRGBColorSpace;
-kit.look.cel = T.look === 'cel2d'; kit.look.toy = T.look === 'toy3d';
+if (query.get('look')) T.look = query.get('look');
+const style = STYLES[T.look] || STYLES.storybook3d;
+kit.look.cel = style.base === 'cel'; kit.look.toy = style.base === 'toy'; kit.look.ink = style.ink !== false; if (style.ramp) kit.look.ramp = style.ramp;
 
 // ---------------------------------------------------------------- time
 const find = (list, id, kind) => { const x = list.find(i => i.id === id); if (!x) throw new Error(`no ${kind} called "${id}"`); return x; };
@@ -85,6 +88,8 @@ const finish = pass({ image: null, b0: null, b1: null, b2: null, b3: null, b4: n
     gl_FragColor = vec4(c, 1.);
   }`);
 
+const paper = finisher(style, pass, [W, H]), graded = paper && hdr(W, H, { type: THREE.UnsignedByteType }), blank = new THREE.DataTexture(new Uint8Array(4), 1, 1); blank.needsUpdate = true;
+
 // ---------------------------------------------------------------- captions
 const board = document.createElement('canvas'); board.width = W; board.height = H;
 const pen = board.getContext('2d'), words = new THREE.CanvasTexture(board); words.premultiplyAlpha = false; words.colorSpace = THREE.NoColorSpace;
@@ -128,11 +133,14 @@ const cuts = [];   // a scene pushes the times of cuts it makes inside a shot
 const ctx = { scene, camera, T: clock, kit, THREE, renderer, grade, cuts };
 const DEFAULT = { exposure: 1, bloom: .5, sat: 1.05, contrast: 1.06, vignette: .4, grain: .035, fringe: .0012, black: 0, flash: 0, ao: 1, captionY: null, overlay: null, focus: null, aperture: 0, lift: [0, 0, 0], gain: [1, 1, 1] };
 await document.fonts.ready;
-const update = await film.default(ctx);
+const update = await film.default(ctx), dress = dresser(scene, style);
 
+let before = -9;
 function shoot(t, seed) {
-  Object.assign(grade, DEFAULT);
-  update(t);
+  // After a cut the camera would aim at where a moving part was in the last picture: pose everything once first.
+  if (Math.abs(t - before) > 1.5 / T.fps || clock.shotAt(t) !== clock.shotAt(before) || cuts.some(c => c > before && c <= t)) { Object.assign(grade, DEFAULT); update(t); scene.updateMatrixWorld(); }
+  before = t; Object.assign(grade, DEFAULT);
+  update(t); dress(); for (const k in style.grade || {}) grade[k] *= style.grade[k];
   scene.updateMatrixWorld(); camera.updateMatrixWorld();
   renderer.setRenderTarget(main); renderer.clear(); renderer.render(scene, camera);
   const u = lens.uniforms; u.image.value = main.texture; u.depth.value = main.depthTexture; u.near.value = camera.near; u.far.value = camera.far;
@@ -146,6 +154,7 @@ function renderAt(t) {
   for (let n = 0; n < samples; n++) {
     let u = t + (samples > 1 ? (n / samples - .25) * .5 / T.fps : 0);
     const cut = clock.shotAt(t), from = Math.max(cut.start, ...cuts.filter(c => c <= t)), to = Math.min(cut.end, ...cuts.filter(c => c > t)); u = kit.clamp(u, from, Math.max(from, to - 1e-4));
+    if (style.step) { const rate = T.fps % style.step ? T.fps / 2 : style.step, k = Math.floor(t * rate + 1e-3); u = Math.max(from, k / rate); beat.value = k % 3; }   // stop motion: no blur, and every pose stands for two pictures
     if (samples > 1) camera.setViewOffset(W, H, (n * .618) % 1 - .5, (n * .382) % 1 - .5, W, H);
     shoot(u, n);
     add.uniforms.prev.value = sum[a].texture; add.uniforms.image.value = focus.texture; add.uniforms.weight.value = 1 / samples;
@@ -159,10 +168,11 @@ function renderAt(t) {
     finish.uniforms['b' + n].value = x.texture;
   });
   caption(t);
-  const f = finish.uniforms; f.image.value = sum[a].texture; f.words.value = words; f.t.value = Math.round(t * T.fps) % 997;
+  const f = finish.uniforms; f.image.value = sum[a].texture; f.words.value = paper ? blank : words; f.t.value = Math.round(t * T.fps) % 997;
   for (const k of ['exposure', 'bloom', 'sat', 'contrast', 'vignette', 'grain', 'fringe', 'black', 'flash']) f[k].value = grade[k];
   f.lift.value.set(...grade.lift); f.gain.value.set(...grade.gain);
-  draw(finish, null);
+  draw(finish, paper ? graded : null);
+  if (paper) { const p = paper.uniforms; p.image.value = graded.texture; p.depth.value = main.depthTexture; p.words.value = words; p.near.value = camera.near; p.far.value = camera.far; draw(paper, null); }
 }
 window.flick = {
   duration: T.duration, frames: T.frames, fps: T.fps, width: W, height: H, renderAt, report: t => update.report ? update.report(t) : [], limbs: t => update.limbs?.(t),

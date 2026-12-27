@@ -142,13 +142,15 @@ def review_sheets(film: Path, per_sheet: int = 12) -> list[Path]:
     return [stills(film, ordered[i:i + per_sheet], f"review-{i // per_sheet + 1}") for i in range(0, len(ordered), per_sheet)]
 
 
-def render(film: Path, draft: bool = False, out: Path | None = None, log=print, tick=None) -> Path:
-    out = out or film / "build" / ("draft.mp4" if draft else f"{film.name}.mp4")
+def render(film: Path, draft: bool = False, out: Path | None = None, log=print, tick=None, look: str | None = None) -> Path:
+    """The whole film. Another `look` draws the same film in another art style, beside the first one."""
+    name = f"{film.name}-{look}" if look else film.name
+    out = out or film / "build" / (f"draft-{look}.mp4" if draft and look else "draft.mp4" if draft else f"{name}.mp4")
     part = out.with_name(f".{out.stem}.{os.getpid()}-{threading.get_ident()}.part.mp4")  # a render that is stopped, or a second one in another window, must not spoil the film that is there
     sound = film / "build" / "audio" / "mix.wav"
     quality = ["--scale", "0.5", "--samples", "1", "--crf", "21"] if draft else ["--scale", "1", "--samples", "6"]
     try:
-        node(film, *quality, *(["--audio", str(sound)] if sound.exists() else []), "--out", str(part), tick=tick)
+        node(film, *quality, *(["--look", look] if look else []), *(["--audio", str(sound)] if sound.exists() else []), "--out", str(part), tick=tick)
         part.replace(out)
     finally:
         part.unlink(missing_ok=True)

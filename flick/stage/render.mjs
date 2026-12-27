@@ -11,7 +11,7 @@ import { homedir, tmpdir } from 'node:os';
 import { extname, join, resolve, sep } from 'node:path';
 import { parseArgs } from 'node:util';
 
-const { values: o, positionals } = parseArgs({ allowPositionals: true, options: { out: { type: 'string' }, audio: { type: 'string' }, scale: { type: 'string', default: '1' }, samples: { type: 'string', default: '1' }, from: { type: 'string' }, to: { type: 'string' }, stills: { type: 'string' }, workers: { type: 'string', default: '2' }, captions: { type: 'string', default: '1' }, words: { type: 'boolean' }, limbs: { type: 'boolean' }, progress: { type: 'boolean' }, crf: { type: 'string', default: '20' }, serve: { type: 'boolean' } } });
+const { values: o, positionals } = parseArgs({ allowPositionals: true, options: { out: { type: 'string' }, audio: { type: 'string' }, scale: { type: 'string', default: '1' }, look: { type: 'string', default: '' }, samples: { type: 'string', default: '1' }, from: { type: 'string' }, to: { type: 'string' }, stills: { type: 'string' }, workers: { type: 'string', default: '2' }, captions: { type: 'string', default: '1' }, words: { type: 'boolean' }, limbs: { type: 'boolean' }, progress: { type: 'boolean' }, crf: { type: 'string', default: '20' }, serve: { type: 'boolean' } } });
 const film = resolve(positionals[0]), stage = import.meta.dirname, root = resolve(stage, '../..');
 
 function chrome() {
@@ -37,7 +37,7 @@ const server = createServer(async (q, s) => {
   s.writeHead(200, { 'content-type': TYPES[extname(file)] || 'application/octet-stream', 'cache-control': 'no-store', 'content-security-policy': ONLY_HERE }); createReadStream(file).pipe(s);
 }).listen(o.serve ? 5190 : 0, '127.0.0.1');
 await once(server, 'listening');
-const url = `http://127.0.0.1:${server.address().port}/?scale=${o.scale}&samples=${o.samples}&captions=${o.captions}`;
+const url = `http://127.0.0.1:${server.address().port}/?scale=${o.scale}&samples=${o.samples}&captions=${o.captions}&look=${encodeURIComponent(o.look)}`;
 if (o.serve) { console.log(`preview: ${url}&t=0`); await new Promise(() => {}); }
 
 // ---------------------------------------------------------------- browser
