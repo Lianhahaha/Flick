@@ -1,6 +1,6 @@
 // Ready-made actors: people, animals, creatures, robots, and things with faces.
 // One rig, one way to act. A body is measured in fractions of its height, then scaled to metres.
-import { THREE, sculpt, paint, put, eye, tube, slab, lerp, clamp, noise, blink, reach, TAU, look } from '../kit.js';
+import { THREE, sculpt, boxed, paint, put, eye, tube, slab, lerp, clamp, noise, blink, reach, TAU, look } from '../kit.js';
 import { toyActor } from './toy.js';
 import { arms, pulse } from './arms.js';
 
@@ -161,7 +161,7 @@ function addFace(rig, F, o) {
   const pile = o.fur && ['animal', 'creature'].includes(o.kind) && !look.cel ? R * (o.fur === 'long' ? .15 : .085) : 0;   // the face lies on the fur, not under it
   const surface = (x, y) => pile + (F.relief ? F.relief(x, y) : F.flat !== undefined ? F.flat : F.r[2] * Math.sqrt(Math.max(.02, 1 - (x / F.r[0]) ** 2 - (y / F.r[1]) ** 2)));
   const E = R * (o.eyeSize ?? { person: .275, animal: .29, creature: .32, robot: .27, thing: .29 }[o.kind]), frog = o.species === 'frog', n = o.eyes ?? 2, gap = R * (frog ? .5 : o.kind === 'person' ? .375 : .42), ey = R * (frog ? .64 : o.eyeY ?? (o.kind === 'person' ? .0 : .08));
-  const lid = bot ? 0x10141f : o.species === 'panda' ? 0x22222c : tint(o.skin, .86), spots = n === 1 ? [0] : n === 3 ? [-1, 0, 1] : [-1, 1];
+  const lid = bot ? 0x10141f : o.species === 'panda' ? 0x22222c : tint(o.skin, .95), spots = n === 1 ? [0] : n === 3 ? [-1, 0, 1] : [-1, 1];
   rig.eyes = spots.map(s => {
     const e = eye(E * (n === 1 ? 1.6 : 1), { iris: c.eyes ?? (bot ? c.glow ?? 0x62e6ff : { person: 0x7a4a2a, animal: 0x8a5a24, creature: 0xffc94d }[o.kind] ?? 0x4a8fd0), lid, white: bot ? 0x16303c : 0xfffaf0, glow: bot ? 1.7 : 1.08 });
     const x = s * gap * (n === 3 ? 1.5 : 1), y = ey + (n === 3 && !s ? R * .28 : 0); e.position.set(x, y, frog ? R * .42 : surface(x, y) - E * (bot ? .86 : .52)); e.rotation.y = s * (F.flat !== undefined ? 0 : .20); e.side = s; g.add(e); return e;
@@ -208,7 +208,7 @@ function addFace(rig, F, o) {
 function dress(rig, F, o) {
   const { R } = F, head = rig.face, c = o.colors || {}, hair = c.hair ?? 0x3a2418, put2 = (g, m, at, turn) => put(head, g, m, at, turn);
   if (o.kind === 'person' && (o.hair ?? 'short') !== 'bald') {
-    const style = o.hair ?? 'short', clay = [], add = (a, b, r, r2, k = 1) => clay.push({ bone: 'h', a: a.map(x => x * R), b: b.map(x => x * R), r: r * R, r2: r2 * R, color: k === 1 ? hair : tint(hair, k) });
+    const style = { mohawk: 'spiky', swoop: 'short' }[o.hair] ?? o.hair ?? 'short', clay = [], add = (a, b, r, r2, k = 1) => clay.push({ bone: 'h', a: a.map(x => x * R), b: b.map(x => x * R), r: r * R, r2: r2 * R, color: k === 1 ? hair : tint(hair, k) });
     add([0, .16, -.16], [0, .16, -.16], 1.0, 1.0); for (const s of [-1, 1]) add([s * .72, .34, .28], [s * .88, -.04, .10], .24, .13);
     if (style === 'short') { add([-.45, .86, .48], [.40, .80, .60], .26, .20, 1.15); add([.2, .9, .3], [.62, .62, .52], .25, .15); }
     if (style === 'spiky') for (let i = 0; i < 13; i++) { const a = i * 2.4, q = .25 + .6 * ((i * 7 % 13) / 13), x = Math.cos(a) * q, z = Math.sin(a) * q - .08; add([x * .8, .78, z * .8], [x * 1.25, 1.18 + .25 * (1 - q), z * 1.3 + .1], .24, .03, i % 3 ? 1 : 1.2); }
@@ -222,12 +222,17 @@ function dress(rig, F, o) {
       if (style === 'ponytail') { add([0, .62, -.98], [0, .5, -1.42], .24, .34); add([0, .5, -1.42], [0, -.85, -1.62], .34, .09, 1.1); }
       if (style === 'bun') add([0, 1.18, -.42], [0, 1.24, -.44], .42, .40, 1.08);
     }
-    const mop = sculpt({ bones: { h: [null, 0, 0, 0] }, clay, detail: 72, blend: R * .07, material: paint(0xffffff, { vertex: true, rough: .52 }) }); head.add(mop); rig.mop = mop;
+    const mop = sculpt({ bones: { h: [null, 0, 0, 0] }, clay, detail: 72, blend: R * .07, material: paint(0xffffff, { vertex: true, rough: .52 }) }); boxed(mop.mesh); head.add(mop); rig.mop = mop;
   }
   if (o.beard) { const clay = []; for (let i = 0; i < 11; i++) { const a = lerp(-1.25, 1.25, i / 10); clay.push({ bone: 'h', a: [Math.sin(a) * R * .84, -R * .76 + Math.abs(a) * R * .42, Math.cos(a) * R * .66], b: [Math.sin(a) * R * .55, -R * (1.02 + .22 * Math.cos(a)), Math.cos(a) * R * .74], r: R * .15, r2: R * .10, color: c.beard ?? hair }); } head.add(sculpt({ bones: { h: [null, 0, 0, 0] }, clay, detail: 50, blend: R * .05, material: paint(0xffffff, { vertex: true, rough: .9 }) })); }
   if (o.moustache) for (const s of [-1, 1]) put2(new THREE.CapsuleGeometry(R * .075, R * .22, 8, 14), paint(c.beard ?? hair, { rough: .9 }), [s * R * .17, -R * .33, F.r[2] * .95], [0, s * .3, Math.PI / 2 - s * .32]);
   const wear = [].concat(o.wear || []), hat = paint(c.hat ?? 0xd9483b, { rough: .8 }), top = F.r[1];
-  for (const w of wear) ({
+  // What the toy figures can wear, everybody can: a film may be drawn again in another style.
+  const like = { helmet: 'hardhat', turban: 'beanie', hood: 'beanie', goggles: 'glasses' };
+  for (const w of wear.map(w => like[w] || w)) ({
+    bucket: () => { put2(new THREE.CylinderGeometry(R * .78, R * 1.06, R * .78, 40), hat, [0, top * .86, -R * .06], [-.08, 0, 0]); put2(new THREE.CylinderGeometry(R * 1.06, R * 1.42, R * .24, 44, 1, true), Object.assign(hat, { side: THREE.DoubleSide }), [0, top * .42, -R * .04], [-.08, 0, 0]); },
+    chain: () => { if (!rig.plan) return; put(rig.bone.chest, new THREE.TorusGeometry(Math.max(.05, o.W * .74), .009, 10, 44), paint(c.chain ?? 0xf2c14e, { rough: .3, metal: .7 }), [0, o.sh - o.chest - .03, .02], [Math.PI / 2 + .55, 0, 0]); },
+    sash: () => { if (!rig.plan) return; put(rig.bone.chest, new THREE.TorusGeometry(o.W * 1.16, .02, 10, 48), paint(c.scarf ?? c.trim ?? 0xd9483b, { rough: .9 }), [0, -.01, 0], [Math.PI / 2, .75, 0]).scale.set(1, .92, 1); },
     glasses: () => { const m = paint(c.glasses ?? 0x1c1c26, { rough: .3 }); for (const e of rig.eyes) put2(new THREE.TorusGeometry(R * .31, R * .032, 12, 40), m, [e.position.x * 1.02, e.position.y, F.r[2] * 1.06], [0, e.side * .12, 0]); put2(new THREE.CapsuleGeometry(R * .028, R * .16, 4, 8), m, [0, rig.eyes[0].position.y, F.r[2] * 1.09], [0, 0, Math.PI / 2]); },
     cap: () => { put2(new THREE.SphereGeometry(R * 1.10, 40, 20, 0, TAU, 0, Math.PI * .47), hat, [0, top * .20, -R * .10], [-.10, 0, 0]); put2(slab(R * 1.25, R * .07, R * .95, R * .035, 4), hat, [0, top * .36, R * 1.18], [.16, 0, 0]); },
     beanie: () => { put2(new THREE.SphereGeometry(R * 1.13, 40, 20, 0, TAU, 0, Math.PI * .46), hat, [0, top * .22, -R * .09], [-.16, 0, 0]); put2(new THREE.TorusGeometry(R * 1.08, R * .12, 14, 48), hat, [0, top * .34, -R * .12], [Math.PI / 2 - .16, 0, 0]); put2(new THREE.SphereGeometry(R * .24, 20, 14), paint(0xfff6e8, { rough: 1 }), [0, top * 1.30, -R * .28]); },

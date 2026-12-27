@@ -47,10 +47,10 @@ export function blink(t, seed = 0, every = 3.4) {
 }
 
 // ---------------------------------------------------------------- materials
-export const look = { cel: false, blocks: false, toy: false };
+export const look = { cel: false, toy: false, ink: true, ramp: [70, 150, 255] };
 let steps;
 function celRamp() {
-  if (!steps) { steps = new THREE.DataTexture(new Uint8Array([70, 150, 255]), 3, 1, THREE.RedFormat); steps.minFilter = steps.magFilter = THREE.NearestFilter; steps.needsUpdate = true; }
+  if (!steps) { steps = new THREE.DataTexture(new Uint8Array(look.ramp), 3, 1, THREE.RedFormat); steps.minFilter = steps.magFilter = THREE.NearestFilter; steps.needsUpdate = true; }
   return steps;
 }
 /** One material for both looks. `wrap` fakes light bleeding through skin and wax. */
@@ -127,13 +127,28 @@ export function tube(material, rings = 28, sides = 12) {
 // clay:   [{ bone, a:[x,y,z], b:[x,y,z], r, r2, color, squash:[x,y,z] }]
 // Blobs melt together into one smooth skin and follow their bones.
 const _v = new THREE.Vector3();
-function clayDistance(c, x, y, z) {
-  const s = c.squash;
-  if (s) { x = c.a[0] + (x - c.a[0]) / s[0]; y = c.a[1] + (y - c.a[1]) / s[1]; z = c.a[2] + (z - c.a[2]) / s[2]; }
-  const ax = c.a[0], ay = c.a[1], az = c.a[2], bx = c.b[0] - ax, by = c.b[1] - ay, bz = c.b[2] - az, px = x - ax, py = y - ay, pz = z - az;
-  const L = bx * bx + by * by + bz * bz, h = L > 1e-12 ? clamp((px * bx + py * by + pz * bz) / L) : 0;
-  const d = Math.hypot(px - bx * h, py - by * h, pz - bz * h) - lerp(c.r, c.r2, h);
-  return s ? d * Math.min(...s) : d;
+/** The distance from a point to every lump at once, out of plain numbers: this is asked for millions of times. */
+function distances(clay) {
+  const n = clay.length, K = new Float64Array(n * 15), D = new Float64Array(n);
+  clay.forEach((c, i) => { const b = c.b.map((v, k) => v - c.a[k]), q = c.squash || [1, 1, 1]; K.set([...c.a, ...b, b[0] * b[0] + b[1] * b[1] + b[2] * b[2], c.r, c.r2 - c.r, 1 / q[0], 1 / q[1], 1 / q[2], Math.min(...q)], i * 15); });
+  /** Fills D and returns the smallest. */
+  const measure = (x, y, z) => { let m = 1e9;
+    for (let i = 0, o = 0; i < n; i++, o += 15) {
+      const px = (x - K[o]) * K[o + 9], py = (y - K[o + 1]) * K[o + 10], pz = (z - K[o + 2]) * K[o + 11], bx = K[o + 3], by = K[o + 4], bz = K[o + 5], L = K[o + 6];
+      let h = L > 1e-12 ? (px * bx + py * by + pz * bz) / L : 0; h = h < 0 ? 0 : h > 1 ? 1 : h; const dx = px - bx * h, dy = py - by * h, dz = pz - bz * h;
+      const d = D[i] = (Math.sqrt(dx * dx + dy * dy + dz * dz) - K[o + 7] - K[o + 8] * h) * K[o + 12]; if (d < m) m = d;
+    } return m; };
+  return { D, measure };
+}
+/** The camera asks thousands of times whether a body is in the way. It gets a box for every limb instead of every triangle, bent by hand. */
+export function boxed(mesh) {
+  const { position: p, skinIndex: si, skinWeight: sw } = mesh.geometry.attributes, bones = mesh.skeleton.bones, back = mesh.skeleton.boneInverses, boxes = bones.map(() => new THREE.Box3()), v = new THREE.Vector3(), M = new THREE.Matrix4(), local = new THREE.Ray(), at = new THREE.Vector3();
+  for (let i = 0; i < p.count; i++) { let best = 0; for (let q = 1; q < 4; q++) if (sw.getComponent(i, q) > sw.getComponent(i, best)) best = q; const b = si.getComponent(i, best); boxes[b].expandByPoint(v.fromBufferAttribute(p, i).applyMatrix4(back[b])); }
+  mesh.raycast = (ray, hits) => { boxes.forEach((box, i) => {
+    if (box.isEmpty()) return; local.copy(ray.ray).applyMatrix4(M.copy(bones[i].matrixWorld).invert()); if (!local.intersectBox(box, at)) return;
+    const point = at.clone().applyMatrix4(bones[i].matrixWorld), distance = ray.ray.origin.distanceTo(point); if (distance >= ray.near && distance <= ray.far) hits.push({ distance, point, object: mesh });
+  }); };
+  return mesh;
 }
 export function sculpt({ bones, clay, detail = 64, blend = .03, material, fur = null, skin = 14 }) {
   clay = clay.map(c => ({ ...c, b: c.b || c.a, r2: c.r2 ?? c.r, tint: new THREE.Color(c.color ?? 0xffffff) }));
@@ -143,9 +158,15 @@ export function sculpt({ bones, clay, detail = 64, blend = .03, material, fur = 
   }
   const cell = Math.max(hi[0] - lo[0], hi[1] - lo[1], hi[2] - lo[2]) / detail;
   const N = [0, 1, 2].map(k => Math.ceil((hi[k] - lo[k]) / cell) + 2), id = (i, j, k) => i + N[0] * (j + N[1] * k);
-  const field = (x, y, z) => { let sum = 0, m = 1e9; for (const c of clay) { const d = clayDistance(c, x, y, z); m = Math.min(m, d); c.d = d; } if (m > blend * 5) return m; for (const c of clay) sum += Math.exp(-(c.d - m) / (blend * .5)); return m - Math.log(sum) * blend * .5; };
+  const { D, measure } = distances(clay), soft = blend * .5, none = soft * 24;   // further than that a lump adds nothing
+  const field = (x, y, z) => { const m = measure(x, y, z); if (m > blend * 5) return m; let sum = 0; for (let i = 0; i < D.length; i++) if (D[i] - m < none) sum += Math.exp((m - D[i]) / soft); return m - Math.log(sum) * soft; };
   const F = new Float32Array(N[0] * N[1] * N[2]);
-  for (let k = 0; k < N[2]; k++) for (let j = 0; j < N[1]; j++) for (let i = 0; i < N[0]; i++) F[id(i, j, k)] = field(lo[0] + i * cell, lo[1] + j * cell, lo[2] + k * cell);
+  // Most of the grid is air: a cube of cells whose middle is further from the skin than its corners can be is filled in one go.
+  const B = 4, reach = (B + 1) * cell * .867 + blend * .5 * Math.log(clay.length + 1);
+  for (let k = 0; k < N[2]; k += B) for (let j = 0; j < N[1]; j += B) for (let i = 0; i < N[0]; i += B) {
+    const c = (B - 1) / 2, mid = field(lo[0] + (i + c) * cell, lo[1] + (j + c) * cell, lo[2] + (k + c) * cell), far = Math.abs(mid) > reach;
+    for (let z = k; z < Math.min(N[2], k + B); z++) for (let y = j; y < Math.min(N[1], j + B); y++) for (let x = i; x < Math.min(N[0], i + B); x++) F[id(x, y, z)] = far ? mid : field(lo[0] + x * cell, lo[1] + y * cell, lo[2] + z * cell);
+  }
   // Surface nets: one vertex per crossed cell, placed at the mean of its edge crossings.
   const at = new Int32Array(F.length).fill(-1), P = [], index = [];
   const corner = [0, 1, 2, 3, 4, 5, 6, 7].map(n => [n & 1, n >> 1 & 1, n >> 2 & 1]), edges = [];
@@ -172,10 +193,9 @@ export function sculpt({ bones, clay, detail = 64, blend = .03, material, fur = 
     const [x, y, z] = P.slice(n * 3, n * 3 + 3);
     _v.set(field(x + e, y, z) - field(x - e, y, z), field(x, y + e, z) - field(x, y - e, z), field(x, y, z + e) - field(x, y, z - e)).normalize();
     normal.push(_v.x, _v.y, _v.z);
-    const weight = {}; let r = 0, g = 0, b = 0, sum = 0, m = 1e9;
-    for (const c of clay) m = Math.min(m, c.d = clayDistance(c, x, y, z));
-    for (const c of clay) {
-      const w = Math.exp(-(c.d - m) * skin / blend * .12), w2 = Math.exp(-(c.d - m) / (blend * .12));
+    const weight = {}, m = measure(x, y, z); let r = 0, g = 0, b = 0, sum = 0;
+    for (let i = 0; i < clay.length; i++) {
+      const c = clay[i], off = D[i] - m, w = Math.exp(-off * skin / blend * .12); if (w < 1e-9) continue; const w2 = Math.exp(-off / (blend * .04));
       weight[c.bone] = (weight[c.bone] || 0) + w; r += c.tint.r * w2; g += c.tint.g * w2; b += c.tint.b * w2; sum += w2;
     }
     color.push(r / sum, g / sum, b / sum);
@@ -196,8 +216,8 @@ export function sculpt({ bones, clay, detail = 64, blend = .03, material, fur = 
   const skeleton = new THREE.Skeleton(list), mesh = new THREE.SkinnedMesh(g, material || paint(0xffffff, { vertex: true }));
   mesh.castShadow = mesh.receiveShadow = true; mesh.frustumCulled = false; root.add(mesh); mesh.bind(skeleton, new THREE.Matrix4());
   if (fur) for (const shell of shells(g, fur)) { root.add(shell); shell.bind(skeleton, new THREE.Matrix4()); }
-  if (look.cel) { const line = new THREE.SkinnedMesh(g, outline(.006)); line.frustumCulled = false; root.add(line); line.bind(skeleton, new THREE.Matrix4()); }
-  root.bone = bone; root.mesh = mesh;
+  if (look.cel && look.ink) { const line = new THREE.SkinnedMesh(g, outline(.006)); line.frustumCulled = false; line.raycast = () => {}; root.add(line); line.bind(skeleton, new THREE.Matrix4()); }
+  root.bone = bone; root.mesh = mesh; if (names.length > 1) boxed(mesh);
   /** Set joint rotations in radians: pose({ head: [x, y, z], ... }) */
   root.pose = p => { for (const n in p) bone[n].rotation.set(...p[n]); return root; };
   return root;
@@ -264,9 +284,10 @@ export function eye(radius = .1, { iris = 0xffc94d, lid = 0x1c1838, white = 0xfd
         gl_FragColor = vec4(c, 1.);
       }` }));
   g.add(ball);
-  const cover = paint(lid, { rough: .95, side: THREE.DoubleSide }), cap = new THREE.SphereGeometry(radius * 1.045, 40, 20, 0, TAU, 0, Math.PI / 2);
+  // The lower lid gets hardly any light from the sky; without some of its own it looks like a bag under the eye.
+  const cover = paint(new THREE.Color(lid).multiplyScalar(.88), { rough: .95, side: THREE.DoubleSide }), under = paint(lid, { rough: .95, side: THREE.DoubleSide, emissive: lid, glow: .3 }), cap = new THREE.SphereGeometry(radius * 1.045, 40, 20, 0, TAU, 0, Math.PI / 2);
   const upper = new THREE.Group(), lower = new THREE.Group();
-  upper.add(new THREE.Mesh(cap, cover)); lower.add(new THREE.Mesh(cap, cover)); lower.children[0].rotation.x = Math.PI;
+  upper.add(new THREE.Mesh(cap, cover)); lower.add(new THREE.Mesh(cap, under)); lower.children[0].rotation.x = Math.PI;
   const tilt = new THREE.Group(); tilt.add(upper, lower); g.add(tilt);
   g.uniforms = u; g.lids = cover; g.ball = ball;
   /** open 0..1.2, squint 0..1 raises the lower lid, slant tilts the brow (+ worried, - angry) */
