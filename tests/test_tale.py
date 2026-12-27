@@ -369,3 +369,15 @@ def test_the_first_face_is_the_one_who_talks():
     assert staging.strangers_first(plan, play) is None
     plan["shots"][ids[0]] = shot("tom", "close")
     assert staging.strangers_first(plan, play) == ("s01", "tom", "Ida") and "the first face" in " ".join(map(str, staging.lint(plan, play)))
+
+
+def test_a_line_that_was_given_opens_the_film():
+    assert tale.given("make one: in this town, humans are kept as pets. Thanks") == "in this town, humans are kept as pets"
+    assert tale.given("In this world, nobody can lie") == "In this world, nobody can lie" and tale.given("the spider in my house is lonely") == ""
+    assert tale.given("a film about a baker") == "" == tale.beats("a film about a baker")
+    for task in (tale.pitch_task, lambda b: tale.tell_task({}, b, 300), lambda b: tale.draft_task({}, b, 300)):
+        assert "first line is given" in task("In this town, humans") and "first line is given" not in task("a baker")
+    play = {**tale.compile_play(a_tale(), {}), "given": "In this town, humans"}
+    assert "has to open with the line" in " ".join(map(str, tale.lint(play)))
+    play["shots"][0]["beats"][0]["line"]["text"] = "In this town, humans rust when it rains."
+    assert "has to open with the line" not in " ".join(map(str, tale.lint(play)))

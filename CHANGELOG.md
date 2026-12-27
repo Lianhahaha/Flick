@@ -13,6 +13,7 @@ All notable changes to Flick are documented here. The format follows
 
 ### Added
 
+- Start a brief with "In this town, ..." or "In this world, ..." and the film opens with your line, makes it personal, and turns it round two thirds of the way in. After the skill [in-this-world](skills/in-this-world/SKILL.md) by Mr Boozy
 - Lines are whole thoughts now, told the way one tells a friend, and the pictures change while the voice goes on ("//" in a script). A guide to it, `flick/guides/spoken.md`, and a check that says so when the telling is a list of facts
 - Before there is a script the teller tells it once, freely, in three or four moments; ideas are kept simple enough for that, and a world story is two and a half minutes long unless you say otherwise
 - The first face in a told film has to be the one who is talking; the director is told when it is not

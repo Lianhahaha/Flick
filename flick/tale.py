@@ -30,10 +30,30 @@ HUMAN = re.compile(r"\b(?:I mean|anyway|well|okay|actually|honestly|to be fair|a
 CONTRACTED = re.compile(r"\b\w+['’](?:s|t|re|ve|ll|d|m)\b", re.I)
 
 
+GIVEN = re.compile(r"(?:^|(?<=[.,:;!?\n\"'“‘]))\s*in (?:this|my|our) (?:world|town|city|village|country|school|street|house|family|kingdom|land|island|place)\b[^.!?\n\"]*", re.I)
+
+
+def given(brief: str) -> str:
+    """The first line of the film, when the owner has already said it: "In this town, nobody may ...". Often it is only the start of one."""
+    m = GIVEN.search(brief)
+    return " ".join(m[0].split()).strip(" ,;:'’”") if m else ""
+
+
+def beats(brief: str) -> str:
+    """How a film grows out of such a line; after Mr Boozy's `skills/in-this-world`."""
+    line = given(brief)
+    return f"""
+**The first line is given:** {line!r}. The film opens with these words, exactly, then a comma or whatever finishes the sentence, and the shape is "rule". If it stops halfway, finish it: one impossible thing about everybody that we can see.
+- The next sentence makes it personal: the rule already has, or is after, somebody I love.
+- Then how people live with it, in three examples, the third one funny or mine; and why it is worst for me.
+- **Between 55 and 80 % of the film: the rule was never what everybody believed**, and the first line means something else now. The truth is as easy to say as the rule. After it comes a choice that costs something, what it won, seen large, and a quiet last line of under 25 words.
+""" if line else ""
+
+
 def pitch_task(brief: str) -> str:
     return f"""# First, the idea
 The brief: {brief!r}
-
+{beats(brief)}
 Do not write the story yet. Think of five stories: two of "shape" "rule" (a place with one impossible rule) and three of "shape" "climb" (somebody underrated, or in far over their head,
 who wants one exact thing). The brief wins: whatever it asks for, all five do, and if it clearly wants one shape, all five have it. They have nothing in common with each other or with
 the example, and nothing from any film, game, book or channel that exists. Skip the first two that come to mind; everybody had those (no memories being sold, no stolen time, no colours or emotions that are forbidden, no clones,
@@ -82,7 +102,7 @@ def tell_task(idea, brief: str, words: int) -> str:
 
 No script yet, and no JSON. You are the teller. It is over, you are sitting in a kitchen, and a friend who has never been to this place has just said "wait, what happened?". Write down what you say, word for word, like a recording that was
 typed out: about {round(words * .9)} to {round(words * 1.1)} words, because that is all the time there is. The brief, which wins over everything: {brief!r}
-
+{beats(brief)}
 There is far more in the idea than fits. **Choose three moments, four at most, and be in each of them for twenty to forty seconds.** Everything else is half a sentence on the way or it is gone, however good it was. Nobody tells a friend
 "plan one, plan two, plan three"; they tell the one that went wrong, from the beginning: what I had in my hand, what I thought would happen, what he said, what I said, what my stomach did. Change the idea where a simpler road leads to the same end.
 - One new fact at a time, and a bit of life around it before the next one. A sentence with three facts in it is a summary with commas. If something takes explaining, it is out.
@@ -106,7 +126,7 @@ def draft_task(idea, brief: str, words: int, told: bool = False) -> str:
 Write the whole film in the voice and the shape of the guide: about {words} words in {round(words / (13 if climb else 17))} to {round(words / (9 if climb else 12))} lines. There is only room for what matters: take the idea's three or four best
 moments and tell each of them properly, as it felt to be there, and leave the rest of the idea out. First hear this person: how they start a sentence, what they cannot stop mentioning, what they play down. Then let them talk to one friend
 who has asked "wait, what happened?". A list of short facts is a summary, and a summary is a failed film. The brief again, which wins over everything: {brief!r}
-
+{beats(brief)}
 Return only this JSON:
 {{"shape": "{'climb' if climb else 'rule'}", "title": "2 to 5 words", "logline": "one sentence", "turn": "what we believed, and what is so instead",
  "post": {{"title": "...", "about": "...", "tags": ["...", "..."]}},
@@ -290,11 +310,17 @@ def lint(play: dict) -> list[Note]:
     if aim and words < aim * .8:
         warn("detail", f"{words} words for a film of about {aim}; there is room for {aim - words} more. No new events: take the moment that matters and stay in it, what was said, what it looked like, what you thought")
     first, climb = said[0], play.get("shape") == "climb"
+    part = {b["line"]["id"]: s.get("part") for s in play["shots"] for b in s["beats"] if "line" in b}
+    plain = lambda t: " ".join(re.findall(r"[\w']+", t.lower().replace("’", "'")))
     start = len(spoken(told(play)[0]["text"]).split())
     if start > (22 if climb else 18):
         warn(first["id"], f"the first picture takes {start} words; what is odd about this place is said in {20 if climb else 16} or fewer, and then a \"{CUT}\"")
     if "?" in texts[first["id"]] or re.match(r"(?:hi|hello|hey|welcome|so|imagine)\b", texts[first["id"]], re.I):
         warn(first["id"], "opens with a question or a greeting; the first words are the rule")
+    if (line := play.get("given")) and plain(line) not in plain(texts[first["id"]])[:len(plain(line)) + 12]:
+        warn(first["id"], f"the film has to open with the line that was given: {line!r}")
+    if line and (known := next((sum(list(size.values())[:i]) / words for i, x in enumerate(said) if part.get(x["id"]) == "truth"), None)) is not None and not .5 <= known <= .85:
+        warn("twist", f"we learn what the rule really is after {known:.0%} of the film; between 55 and 80 % it is a surprise and there is still time for what it costs")
     out += lint_voice(play, said, texts, size)
     for k, t in texts.items():
         if m := MISHEARD.search(t):
@@ -531,7 +557,7 @@ def write(s, answer, guide_text: str, rules: str, brief: str, options: dict, log
 
     def built(raw):
         play = compile_play(raw, options)
-        return {**play, "aim": aim} if play else {}
+        return {**play, "aim": aim, **({"given": line} if (line := given(brief)) else {})} if play else {}
 
     def broken(play):
         return ["it is not the JSON asked for: title, characters, places, lines"] if not play else [str(n) for n in [*check(play), *cast.unsaid(play["characters"])] if n.level == "error"]
