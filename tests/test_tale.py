@@ -381,3 +381,18 @@ def test_a_line_that_was_given_opens_the_film():
     assert "has to open with the line" in " ".join(map(str, tale.lint(play)))
     play["shots"][0]["beats"][0]["line"]["text"] = "In this town, humans rust when it rains."
     assert "has to open with the line" not in " ".join(map(str, tale.lint(play)))
+
+
+def test_a_given_line_beats_the_kind_that_was_set_for_the_last_film(monkeypatch):
+    seen = []
+
+    def stop(options, *_):
+        seen.append((options["format"], options["seconds"]))
+        raise KeyboardInterrupt
+
+    monkeypatch.setattr(director, "steps_for", stop)
+    explainer = director.formats.get("explainer").seconds
+    for brief, extra in (("In this town, humans", {}), ("In this town, humans", {"seconds": 20}), ("In this town, humans", {"chosen": True}), ("why we sneeze", {})):
+        with pytest.raises(KeyboardInterrupt):
+            director.make(brief, {"format": "explainer", "seconds": explainer, **extra}, director.Agent("claude"), log=lambda *_: None)
+    assert seen == [("world", director.formats.get("world").seconds), ("world", 20), ("explainer", explainer), ("explainer", explainer)]

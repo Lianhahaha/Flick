@@ -681,6 +681,10 @@ def make(brief: str, options: dict, agent: Agent | None = None, log=print, show=
     script = None if options.get("film") else options.get("script") or writers.own_script(brief)
     if script:
         options |= {"script": script, "seconds": max(8, round(script.words / 2.4))}  # as long as their words take
+    elif not options.get("film") and not options.pop("chosen", False) and options["format"] != tale.NAME and tale.given(brief):  # "In this town, ..." says what kind of film it is; the last one's setting does not
+        usual, options["format"] = formats.get(options["format"]).seconds, tale.NAME
+        options["seconds"] = formats.get(tale.NAME).seconds if options["seconds"] == usual else options["seconds"]
+        log("  a line like that is a world story, so that is what this will be")
     if options["format"] == tale.NAME and options["pace"] != "best":
         agent.effort = agent.effort or ("low" if agent.backend != "opencode" else None)  # five ideas at medium took Sonnet over six minutes, at low about one
     agent.effort = agent.effort or (pace.effort if agent.backend != "opencode" else None)

@@ -183,6 +183,7 @@ def make(ap, a) -> int:
     wanted = {k: getattr(a, k) for k in ("format", "seconds", "aspect", "look", "pace", "voice")}
     options = {**settings.load().get("film", {}), **{k: v for k, v in wanted.items() if v is not None}}
     options["seconds"] = a.seconds or FORMATS[options.get("format") or DEFAULT].seconds
+    options["chosen"] = bool(a.format)
     options["film"] = str(resumable(a.resume)) if a.resume else None
     options["after"] = resumable(a.after).name if a.after else None
     if a.script:
