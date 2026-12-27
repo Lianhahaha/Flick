@@ -46,7 +46,7 @@ def beats(brief: str) -> str:
 **The first line is given:** {line!r}. The film opens with these words, exactly, then a comma or whatever finishes the sentence, and the shape is "rule". If it stops halfway, finish it: one impossible thing about everybody that we can see.
 - The next sentence makes it personal: the rule already has, or is after, somebody I love.
 - Then how people live with it, in three examples, the third one funny or mine; and why it is worst for me.
-- **Between 55 and 80 % of the film: the rule was never what everybody believed**, and the first line means something else now. The truth is as easy to say as the rule. After it comes a choice that costs something, what it won, seen large, and a quiet last line of under 25 words.
+- **Between 55 and 80 % of the film: the rule was never what everybody believed**, and the first line means something else now. The truth is as easy to say as the rule, somebody says it in plain words, and it explains everything that happened before it: go through the moments one by one, and none of them may break the rule. After it comes a choice that costs something, what it won, seen large, and a quiet last line of under 25 words.
 """ if line else ""
 
 
@@ -463,6 +463,7 @@ You are fifteen, you have seen everything, and you are not polite. The film was 
 {{"rule": "the rule of this place in your own words, or null if you are not sure", "story": "what happened and why, as you would tell a friend, in two sentences", "guess": "<line id where you already knew how it ends, or null>",
 "left": "<line id where you would have scrolled on, or null>", "laughed": ["<line ids>"], "lost": [{{"line": "<line id>", "ask": "what you did not get, as a question"}}], "flat": [{{"line": "<line id>", "why": "sounds written or summed up and not said, repeats, explains the joke, does not follow from the rule, or anybody could have said it"}}],
 "felt": "<the line where you felt something, or null>", "missing": "the one thing you wanted to see or know and never got"}}
+Hold every event against the rule as it was first said: where the world does the opposite, or something works that should not, that goes first in "lost". So does the last third, if nobody ever says in plain words why the rule was really there.
 At most six in "lost" and "flat" together, the worst first."""
 
 
