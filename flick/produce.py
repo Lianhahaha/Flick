@@ -73,6 +73,14 @@ def animatic_if_changed(film: Path) -> None:
         animatic(film)
 
 
+def voiceless(film: Path) -> bool:
+    """Lines were recorded, but the timeline only has guesses in it: something stopped between the two. Mouths and captions would run away from the sound."""
+    booth = film / "build" / "voice"
+    if not (film / "build" / "timeline.json").exists():
+        return False
+    return any(not x.get("wav") and (booth / f"{x['id']}.wav").exists() for x in timeline_of(film)["lines"])
+
+
 def timeline_of(film: Path) -> dict:
     path = film / "build" / "timeline.json"
     return json.loads(path.read_text(encoding="utf-8")) if path.exists() else animatic(film)
@@ -144,6 +152,9 @@ def review_sheets(film: Path, per_sheet: int = 12) -> list[Path]:
 
 def render(film: Path, draft: bool = False, out: Path | None = None, log=print, tick=None, look: str | None = None) -> Path:
     """The whole film. Another `look` draws the same film in another art style, beside the first one."""
+    if voiceless(film):
+        log("  the recorded voices were not in the timeline; putting them back")
+        perform(film, log=log)
     name = f"{film.name}-{look}" if look else film.name
     out = out or film / "build" / (f"draft-{look}.mp4" if draft and look else "draft.mp4" if draft else f"{name}.mp4")
     part = out.with_name(f".{out.stem}.{os.getpid()}-{threading.get_ident()}.part.mp4")  # a render that is stopped, or a second one in another window, must not spoil the film that is there

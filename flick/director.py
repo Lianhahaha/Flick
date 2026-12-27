@@ -736,7 +736,7 @@ def make(brief: str, options: dict, agent: Agent | None = None, log=print, show=
             clock = timeline.compile_timeline(play)
             count = len(list(screenplay.lines(play)))
             log(f"\"{play['title']}\": {play['logline']}\nrecording {count} lines and staging {len(play['shots'])} shots, side by side")
-            produce.animatic(film)
+            produce.animatic_if_changed(film)  # what is recorded already keeps its real length
             if options.get("approve") and "write" not in have:  # somebody wants to read it before anything is filmed
                 return (film, None) if keep_session else film
             progress.steps["render"].units = clock["frames"]

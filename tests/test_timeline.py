@@ -55,3 +55,21 @@ def test_two_renders_of_one_film_never_share_a_file(tmp_path, monkeypatch):
     (tmp_path / "build").mkdir()
     out = produce.render(tmp_path, log=lambda *_: None)
     assert parts[0] != parts[1] and out.read_text() == "0" and list((tmp_path / "build").iterdir()) == [out]
+
+
+def test_a_film_that_lost_its_recorded_timing_gets_it_back_before_it_is_drawn(tmp_path, monkeypatch):
+    import json
+
+    from flick import produce
+    (tmp_path / "build/voice").mkdir(parents=True)
+    line = {"id": "l1", "speaker": "a", "text": "Hello there.", "wav": None}
+    (tmp_path / "build/timeline.json").write_text(json.dumps({"lines": [line]}))
+    assert not produce.voiceless(tmp_path)  # nothing recorded yet: a guess is all there is
+    (tmp_path / "build/voice/l1.wav").write_bytes(b"x")
+    done = []
+    monkeypatch.setattr(produce, "perform", lambda film, **_: done.append("voices"))
+    monkeypatch.setattr(produce, "node", lambda film, *a, **_: (done.append("draw"), open(a[-1], "w").close()))
+    produce.render(tmp_path, log=lambda *_: None)
+    assert done == ["voices", "draw"]
+    (tmp_path / "build/timeline.json").write_text(json.dumps({"lines": [{**line, "wav": "l1.wav"}]}))
+    assert not produce.voiceless(tmp_path)
