@@ -15,7 +15,7 @@ renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadow
 renderer.toneMapping = THREE.NoToneMapping; renderer.outputColorSpace = THREE.LinearSRGBColorSpace;
 if (query.get('look')) T.look = query.get('look');
 const style = STYLES[T.look] || STYLES.storybook3d;
-kit.look.cel = style.base === 'cel'; kit.look.toy = style.base === 'toy'; kit.look.ink = style.ink !== false; if (style.ramp) kit.look.ramp = style.ramp;
+kit.look.cel = style.shade === 'cel'; kit.look.toy = style.base === 'toy'; if (style.ramp) kit.look.ramp = style.ramp;
 
 // ---------------------------------------------------------------- time
 const find = (list, id, kind) => { const x = list.find(i => i.id === id); if (!x) throw new Error(`no ${kind} called "${id}"`); return x; };

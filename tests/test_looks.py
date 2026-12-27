@@ -15,7 +15,7 @@ def test_every_style_has_both_its_halves():
 
 
 def test_the_director_hears_which_figures_a_style_has():
-    assert "toy world" in director.guide("blocking", "bricks") and "toy world" not in director.guide("blocking", "clay") and base("gone") == "soft"
+    assert "toy world" in director.guide("blocking", "bricks") and "toy world" not in director.guide("blocking", "storybook3d") and "toy world" in director.guide("blocking", "clay") and base("gone") == "soft"
 
 
 def test_a_style_reaches_the_stage():

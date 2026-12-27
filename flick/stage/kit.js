@@ -47,7 +47,7 @@ export function blink(t, seed = 0, every = 3.4) {
 }
 
 // ---------------------------------------------------------------- materials
-export const look = { cel: false, toy: false, ink: true, ramp: [70, 150, 255] };
+export const look = { cel: false, toy: false, ramp: [70, 150, 255] };
 let steps;
 function celRamp() {
   if (!steps) { steps = new THREE.DataTexture(new Uint8Array(look.ramp), 3, 1, THREE.RedFormat); steps.minFilter = steps.magFilter = THREE.NearestFilter; steps.needsUpdate = true; }
@@ -216,7 +216,7 @@ export function sculpt({ bones, clay, detail = 64, blend = .03, material, fur = 
   const skeleton = new THREE.Skeleton(list), mesh = new THREE.SkinnedMesh(g, material || paint(0xffffff, { vertex: true }));
   mesh.castShadow = mesh.receiveShadow = true; mesh.frustumCulled = false; root.add(mesh); mesh.bind(skeleton, new THREE.Matrix4());
   if (fur) for (const shell of shells(g, fur)) { root.add(shell); shell.bind(skeleton, new THREE.Matrix4()); }
-  if (look.cel && look.ink) { const line = new THREE.SkinnedMesh(g, outline(.006)); line.frustumCulled = false; line.raycast = () => {}; root.add(line); line.bind(skeleton, new THREE.Matrix4()); }
+  if (look.cel) { const line = new THREE.SkinnedMesh(g, outline(.006)); line.frustumCulled = false; line.raycast = () => {}; root.add(line); line.bind(skeleton, new THREE.Matrix4()); }
   root.bone = bone; root.mesh = mesh; if (names.length > 1) boxed(mesh);
   /** Set joint rotations in radians: pose({ head: [x, y, z], ... }) */
   root.pose = p => { for (const n in p) bone[n].rotation.set(...p[n]); return root; };

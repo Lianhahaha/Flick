@@ -1,17 +1,17 @@
-// Art styles. Each is one of the three kinds of figure (toy, soft, cel) with another surface and another finish, so everything
+// Art styles. Each is a kind of figure (toy or soft), shaded round or in flat steps (cel), with a surface and a finish, so everything
 // a film can do in one style it can do in all of them. `step` is how many pictures a second the puppets are moved, as in stop motion.
 import * as THREE from 'three';
 
 export const STYLES = {
-  toy3d: { base: 'toy' }, storybook3d: { base: 'soft' }, cel2d: { base: 'cel' },
-  clay: { base: 'soft', surface: 'clay', step: 12, grade: { bloom: .6, grain: .6, exposure: 1.16 } },
+  toy3d: { base: 'toy' }, storybook3d: { base: 'soft' }, cel2d: { base: 'toy', shade: 'cel', finish: 'cartoon', grade: { exposure: .74, sat: 1.12 } },
+  clay: { base: 'toy', surface: 'clay', step: 12, grade: { bloom: .6, grain: .6, exposure: 1.06 } },
   bricks: { base: 'toy', surface: 'bricks', step: 12, grade: { bloom: .8 } },
-  lowpoly: { base: 'soft', surface: 'facets', finish: 'lowpoly', step: 12, grade: { bloom: .5, grain: 0, vignette: .5, fringe: 0, aperture: 0 } },
+  lowpoly: { base: 'toy', surface: 'facets', finish: 'lowpoly', step: 12, grade: { bloom: .5, grain: 0, vignette: .5, fringe: 0, aperture: 0 } },
   pixel: { base: 'toy', finish: 'pixel', step: 12, grade: { bloom: .4, grain: 0, vignette: 0, fringe: 0, aperture: 0, ao: .6 } },
-  anime: { base: 'cel', ramp: [128, 255, 255], finish: 'anime', grade: { grain: .2, ao: .25, fringe: 0, bloom: 1.25 } },
-  vector: { base: 'cel', ramp: [176, 255, 255], ink: false, finish: 'vector', grade: { grain: 0, ao: 0, fringe: 0, bloom: .15, vignette: 0, aperture: 0 } },
-  comic: { base: 'cel', ramp: [90, 190, 255], finish: 'comic', grade: { grain: 0, ao: .5, fringe: 0, bloom: .2, vignette: .3, aperture: 0 } },
-  watercolor: { base: 'soft', finish: 'watercolor', grade: { grain: 0, ao: .7, fringe: 0, bloom: .7, vignette: 0, aperture: 0 } },
+  anime: { base: 'toy', shade: 'cel', ramp: [128, 255, 255], finish: 'anime', grade: { grain: .2, ao: .25, fringe: 0, bloom: .8, exposure: .62 } },
+  vector: { base: 'toy', shade: 'cel', ramp: [176, 255, 255], finish: 'vector', grade: { grain: 0, ao: 0, fringe: 0, bloom: .15, vignette: 0, aperture: 0, exposure: .72 } },
+  comic: { base: 'toy', shade: 'cel', ramp: [90, 190, 255], finish: 'comic', grade: { grain: 0, ao: .5, fringe: 0, bloom: .2, vignette: .3, aperture: 0, exposure: .66 } },
+  watercolor: { base: 'toy', finish: 'watercolor', grade: { grain: 0, ao: .7, fringe: 0, bloom: .7, vignette: 0, aperture: 0 } },
 };
 
 // ---------------------------------------------------------------- surfaces
@@ -24,11 +24,11 @@ const NOISE = `
 // height(p, n) in metres above the surface at p; tone(p, n) is what it does to the colour. Both fade out where they would be smaller than a pixel.
 const SURFACE = {
   clay: { rough: .82, code: NOISE + `
-    float height(vec3 p, vec3 n, float fw) { p += beat * .013; float big = n3(p * 13.) * .010 + n3(p * 31.) * .003;
+    float height(vec3 p, vec3 n, float fw) { p += beat * .013; float big = n3(p * 13.) * .019 + n3(p * 34.) * .006;
       vec3 c = p * 9.; float pad = smoothstep(.56, .74, n3(c * .9 + 7.)), a = n3(floor(c * .5) + .5) * 6.28;
-      float lines = sin((p.x * cos(a) + p.y * sin(a) + p.z * .6 + n3(p * 16.) * .035) * 1050.) * .00016 * pad * smoothstep(.0013, .0006, fw);
+      float lines = sin((p.x * cos(a) + p.y * sin(a) + p.z * .6 + n3(p * 16.) * .035) * 1050.) * .00030 * pad * smoothstep(.0013, .0006, fw);
       return big * smoothstep(.09, .02, fw) + lines; }
-    float tone(vec3 p, vec3 n, float fw) { return .93 + .14 * n3(p * 7. + beat * .01); }` },
+    float tone(vec3 p, vec3 n, float fw) { return .86 + .26 * n3(p * 8. + beat * .01); }` },
   bricks: { rough: .32, code: `
     vec2 side(vec3 p, vec3 n) { vec3 a = abs(n); return a.y >= a.x && a.y >= a.z ? p.xz : a.x > a.z ? p.zy : p.xy; }
     float stud(vec2 q, float s, float fw) { float d = length(fract(q / s) - .5) * s; return smoothstep(.335 * s + max(fw, .06 * s), .335 * s - max(fw, .06 * s) * .4, d) * .16 * s; }
@@ -49,6 +49,10 @@ function dress(m, style) {
     if (style.surface === 'facets') { // every point looks in the nearest of forty directions, so a round thing gets flat sides
       x.vertexShader = `vec3 facet(vec3 n) { vec3 best = n; float most = -1.; for (int i = 0; i < 40; i++) { float y = 1. - (float(i) + .5) / 20., r = sqrt(1. - y * y), a = float(i) * 2.399963; vec3 d = vec3(cos(a) * r, y, sin(a) * r); float k = dot(d, n); if (k > most) { most = k; best = d; } } vec3 q = abs(n); return max(q.x, max(q.y, q.z)) > .995 ? n : best; }
 ` + x.vertexShader.replace('#include <beginnormal_vertex>', '#include <beginnormal_vertex>\n objectNormal = facet(normalize(objectNormal));');
+      x.vertexShader = 'varying vec3 vSide, vPlace;\n' + x.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vSide = objectNormal; vPlace = position * vec3(length(modelMatrix[0].xyz), length(modelMatrix[1].xyz), length(modelMatrix[2].xyz));');
+      x.fragmentShader = 'varying vec3 vSide, vPlace;\n' + x.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
+        { vec3 a = abs(vSide); vec2 q = (a.y >= a.x && a.y >= a.z ? vPlace.xz : a.x > a.z ? vPlace.zy : vPlace.xy) / .16; vec2 i = floor(q), f = fract(q); float half_ = step(mod(i.x + i.y, 2.) > .5 ? f.x : 1. - f.x, f.y);
+          float k = fract(sin(dot(i + half_ * 17.3, vec2(12.9898, 78.233))) * 43758.5453); diffuseColor.rgb *= .86 + .22 * k; }`);
       return;
     }
     x.uniforms.beat = beat;
@@ -93,8 +97,10 @@ const FINISH = {
     e = max(e, smoothstep(.07, .10, (z(u + vec2(0., 1.) / grid) - d) / d)); e = max(e, smoothstep(.07, .10, (z(u + vec2(1., 0.) / grid) - d) / d)); e = max(e, smoothstep(.07, .10, (z(u - vec2(1., 0.) / grid) - d) / d));
     c = mix(vec3(luma(c)), c, 1.3); { float m = max(.004, luma(c)), q = floor(clamp(m + bayer(cell) * .05, 0., 1.) * 11. + .5) / 11.; c = floor(c * q / m * 23. + .5) / 23.; } if (d < far * .8) c = mix(c, c * vec3(.34, .28, .46), e);`,
   lowpoly: `
-    float n = 420.; vec2 grid = size.y > size.x ? vec2(floor(n * size.x / size.y), n) : vec2(n, floor(n * size.y / size.x)); vec2 cell = floor(uv_ * grid), u = (cell + .5) / grid;
-    vec3 c = at(u); c = mix(vec3(luma(c)), c, 1.12); c = floor(clamp(c + bayer(cell) * .045, 0., 1.) * 23. + .5) / 23.;`,
+    float n = 300.; vec2 grid = size.y > size.x ? vec2(floor(n * size.x / size.y), n) : vec2(n, floor(n * size.y / size.x)); vec2 cell = floor(uv_ * grid), u = (cell + .5) / grid;
+    vec3 c = at(u); c = mix(vec3(luma(c)), c, 1.12); c = floor(clamp(c + bayer(cell) * .07, 0., 1.) * 15. + .5) / 15.;`,
+  cartoon: `
+    vec3 c = at(uv_); c = mix(c, vec3(.09, .06, .10), edge(uv_, 1.5, .35) * .95);`,
   anime: `
     vec3 c = at(uv_); float l = luma(c); c = mix(vec3(l), c, 1.28); c = mix(c * vec3(.86, .88, 1.16) + vec3(.015, .01, .05), c, smoothstep(.12, .5, l)); c += pow(max(0., l - .7) / .3, 2.) * vec3(.07, .05, .02);
     c = mix(c, vec3(.13, .08, .17), edge(uv_, .9, .45) * .85);`,
