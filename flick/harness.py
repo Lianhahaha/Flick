@@ -34,6 +34,7 @@ CRAFT = {
     "camera": (HERE / "guides/shots.md", "sizes, angles and moves, and when to cut"), "worlds": (HERE / "guides/worlds.md", "sets, landmarks, crowds, ready-made models"),
     "pictures": (HERE / "guides/pictures.md", "what every picture of a story has to show"), "script": (HERE / "guides/lively.md", "lines that are not bland"), "talking": (HERE / "guides/spoken.md", "telling and dialogue that sound like a person and not like a summary"),
     "dialogue": (ROOT / "skills/dialogue/SKILL.md", "what is wrong with a talk, and how to mend it"), "humanizer": (ROOT / "skills/humanizer/SKILL.md", "the signs of machine writing, and what to do about each"),
+    "in-this-world": (ROOT / "skills/in-this-world/SKILL.md", "a film out of one line that begins 'In this town,'"),
     "films": (HERE / "guides/better-films.md", "what films that people finish have in common"), "directing": (ROOT / "skills/shot-director/SKILL.md", "shots for a feeling, screen direction, rhythm"),
     "motion": (ROOT / "skills/animation-principles/SKILL.md", "weight, timing, anticipation"), "color": (ROOT / "skills/color-motion/SKILL.md", "colour for a feeling"), "sound": (ROOT / "skills/sound-design/SKILL.md", "what a scene sounds like"),
 }

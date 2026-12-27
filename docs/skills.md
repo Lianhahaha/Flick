@@ -53,6 +53,7 @@ camera and any light is rewritten, in Flick's own words for sizes and moves, in 
 | `skills/storyboard` | [phileiny/h3-storyboard-skill](https://github.com/phileiny/h3-storyboard-skill) (`1c6792b`) | MIT | Feeling first, then the angle, then what happens; one change of face for each picture. In Chinese. |
 | `skills/dialogue` | [jwynia/agent-skills](https://github.com/jwynia/agent-skills) (`e02ec7e`) | MIT, stated in the file ([note](../skills/dialogue/SOURCES.md)) | What is wrong with a talk (same voices, wooden, explaining, nothing underneath) and how to mend it |
 | `skills/humanizer` | [blader/humanizer](https://github.com/blader/humanizer) (`772ddef`) | MIT | Twenty-six signs that a machine wrote it, and the plain version of each |
+| `skills/in-this-world` | [Boozymi/in-this-world-skill](https://github.com/Boozymi/in-this-world-skill) (`79ce8b0`) | MIT ([what was changed](../skills/in-this-world/SOURCES.md)) | A film out of one line, "In this town, ...": the beats and where they fall, measured on five films. The writer follows them whenever your brief has such a line |
 
 The writer reads Flick's own page, `flick/guides/spoken.md`, before every script, and the pass that hunts dull lines reads it again. In the chat the agent can look up `talking`, `dialogue` and `humanizer`
 whenever lines sound written.
