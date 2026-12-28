@@ -473,7 +473,7 @@ def lint_pictures(plan: dict, play: dict) -> list[Note]:
     if wrong:
         warn("faces", f"the face and the voice of the teller do not fit in {some(wrong)}; keep it only where the difference is the point, because their lips are saying these words")
     if slow:
-        warn("camera", f"one picture for more than two seconds in {some(slow)}; give it a second cue")
+        warn("camera", f"one picture for more than three seconds in {some(slow)}; give it a second cue")
     kinds = {p.get("kind") for s in sets.values() for p in items(s.get("props"))}
     if "model" not in kinds:
         warn("sets", "nothing was built for this film; the huge or odd thing the story is about is a \"model\"")
@@ -486,8 +486,8 @@ def lint_pictures(plan: dict, play: dict) -> list[Note]:
 
 GLAD = {"joy", "excited", "cheerful", "playful", "amused", "proud", "smug", "relief", "hope"}
 GRIM = {"fear", "panic", "grief", "sad", "shock", "anger", "longing", "nervous", "guilty"}
-LONG = 2.0     # seconds one picture may last in a told film
-PICTURE = 1.4  # what it is cut down to: a new picture for every new thing that is said
+LONG = 3.0     # seconds one picture may last in a told film
+PICTURE = 2.0  # what it is cut down to: long enough to see what is in it
 JOIN = {"and", "but", "so", "because", "until", "when", "while", "then", "or", "with", "for", "in", "on", "to"}
 CLOSER = {"wide": "medium", "full": "medium", "medium": "close", "close": "medium", "face": "medium", "insert": "medium", "vast": "full", "aerial": "full"}
 

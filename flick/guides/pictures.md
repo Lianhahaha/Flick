@@ -1,6 +1,6 @@
 ## This film is told: one shot is one line, or one piece of a line, and one picture
 
-A teller speaks over the pictures without a pause, and there is a cut at every line or piece of one ("l05", "l05b", "l05c" are one sentence said in one breath, so their pictures belong together), and another inside the long ones: **a new picture every 1 to 1.6 seconds**, on the word that is new. A short that 1 million people watched was measured for this page: 122 pictures in 171 seconds, half of them between 0.9 and 1.6, and only the lists faster; the camera moved in 116 of them and went closer in 86. That changes how you stage it:
+A teller speaks over the pictures without a pause, and there is a cut at every line or piece of one ("l05", "l05b", "l05c" are one sentence said in one breath, so their pictures belong together), and another inside the long ones: **a new picture about every two seconds, and none under 1.2**, on the word that is new. A picture has to be understood by somebody who sees it once, on a phone, while listening. The camera moves in nearly all of them and mostly goes closer. That changes how you stage it:
 
 - **Show exactly what the line says, happening.** "see" in the script is the order. If it says 47 refrigerators, build one as a model with "repeat" and we see 47 of
   them. If a thing in the line is not in the picture, the shot is wrong. With the sound off, the pictures alone must tell the story.
@@ -9,10 +9,10 @@ A teller speaks over the pictures without a pause, and there is a cut at every l
   and angle twice in a row. In every ten shots: two or three aerial, vast or wide with "across", three `close` or `face`, one insert of a thing, one from below (worm) or
   from straight above.
 - **Something moves in every shot**, besides the camera: somebody walks in, runs, digs, falls, points; a crowd cheers or panics; a part of a model turns, opens, drops. Start it
-  at once ("at" left out), because the picture lasts a second and a half.
+  at once ("at" left out), because the picture lasts two seconds.
 - **The camera moves in every shot**: push, crash, orbit, rise, pull, with "amount" 0.6 to 1.5. `crash` onto a face for a shock; "shake": 1 when something heavy lands.
-- **Cut on the word.** "at": "l12:river" is the moment the word "river" is said in l12, for a camera, an actor, a prop or a light. A line of more than eight words gets a second camera cue on its
-  most important word, and that cue shows that word. A list gets one picture for each thing in it: "red, blue, green" is three cues, each with "quick": true, on three different people.
+- **Cut on the word.** "at": "l12:river" is the moment the word "river" is said in l12, for a camera, an actor, a prop or a light. A line of more than ten words gets a second camera cue on its
+  most important word, and that cue shows that word. A list gets one picture for each thing in it: "red, blue, green" is three cues, each with "quick": true, on three different people (once in a film).
   The thing that happens also starts on its word: he falls on "falls".
 - **Faces: set "mood" for everybody in every shot**, and let it be what they feel at that moment of the story, which is not always how the line is told: she tells it proudly, and on that day she was terrified. Play it large: shock,
   fear, grief, joy, panic. Whoever tells the film moves their lips with the telling, by themselves, so give them a face the words could come from: nobody says "I ran" with a wide smile. When the line turns, the face turns on that word:

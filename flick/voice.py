@@ -637,8 +637,8 @@ CALM = 3.2  # words a second; from here down it is a person talking, not a perso
 
 
 def hurry(audio: np.ndarray, text: str, pace: float) -> np.ndarray:
-    """An even pace at the same pitch. Somebody racing through a story takes quick breaths and can be made two fifths faster; somebody
-    telling it calmly keeps their pauses, and is hardly touched, because stretched speech is what sounds like a machine."""
+    """An even pace at the same pitch. Somebody racing through a story takes quick breaths; somebody telling it calmly
+    keeps their pauses. The words are hardly touched: a recording that is played faster sounds like one, however right the count is."""
     calm = pace <= CALM
     window = SR // 100
     frames = len(audio) // window
@@ -650,7 +650,7 @@ def hurry(audio: np.ndarray, text: str, pace: float) -> np.ndarray:
         run = run + 1 if quiet[i] else 0
         keep[i] = run <= (45 if calm else 24)
     audio = np.concatenate([audio[:frames * window].reshape(frames, window)[keep].ravel(), audio[frames * window:]])
-    factor = np.clip(pace / max(0.5, len(normal(spoken(text))) / (len(audio) / SR)), *((0.88, 1.12) if calm else (0.88, 1.42)))
+    factor = np.clip(pace / max(0.5, len(normal(spoken(text))) / (len(audio) / SR)), 0.92, 1.08 if calm else 1.12)   # more than this and one hears a tape running fast
     if abs(factor - 1) < 0.04:
         return audio
     out = subprocess.run(["ffmpeg", "-v", "error", "-f", "f32le", "-ar", str(SR), "-ac", "1", "-i", "-", "-af", f"atempo={factor:.4f}", "-f", "f32le", "-"], input=audio.astype(np.float32).tobytes(), capture_output=True, check=True)

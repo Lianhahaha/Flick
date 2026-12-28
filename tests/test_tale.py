@@ -50,9 +50,9 @@ def test_a_story_told_at_speed_keeps_its_sound_and_loses_its_pauses():
     tone = (0.3 * np.sin(2 * np.pi * 220 * t)).astype(np.float32)
     slow = np.concatenate([tone, np.zeros(voice.SR, np.float32), tone])
     fast = voice.hurry(slow, "one two three four five", 3.9)
-    assert len(fast) < 0.62 * len(slow)
+    assert len(fast) < 0.70 * len(slow) and len(fast) >= 2.2 * voice.SR / 1.13   # the silence goes, the words are not squeezed
     calm = voice.hurry(slow, "one two three four five", 2.75)   # somebody calm keeps the pause, and is hardly stretched
-    assert .55 * len(slow) < len(calm) and len(calm) > 1.2 * len(fast)
+    assert .55 * len(slow) < len(calm) and len(calm) > 1.1 * len(fast)
     spectrum = np.abs(np.fft.rfft(fast))
     assert abs(np.argmax(spectrum) * voice.SR / len(fast) - 220) < 4
     assert json.dumps(director.formats.get(None).name) == '"world"'

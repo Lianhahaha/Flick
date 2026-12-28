@@ -90,9 +90,10 @@ export function direct(extra = {}) {
       }
       for (const [id, raw] of Object.entries(p.props || {})) { if (!set.props[id]) throw new Error(`staging, shot "${s.id}": set "${name}" has no prop "${id}"; it has: ${Object.keys(set.props).join(', ')}`); S.props[id] = timed(raw, s); }
       S.camera = timed(p.camera ?? { on: Object.keys(p.actors || {})[0] ?? Object.keys(set.props)[0] ?? [0, 1, 0] }, s); if (S.camera[0].t > s.start) S.camera[0].t = s.start;
-      // A picture needs time to be seen: a cue that would last under 0.7 s gives its time to the one before it. `quick` keeps it.
-      for (let i = S.camera.length - 1; i > 0; i--) if ((S.camera[i + 1]?.t ?? s.end) - S.camera[i].t < .7 && !S.camera[i].quick) S.camera.splice(i, 1);
-      if (S.camera[1] && S.camera[1].t - s.start < .5 && !S.camera[0].quick) { S.camera.shift(); S.camera[0].t = s.start; delete S.camera[0].glide; }
+      // A picture needs time to be seen: a cue that would last too short gives its time to the one before it. `quick` keeps it.
+      const seen = T.told ? 1.2 : .7;
+      for (let i = S.camera.length - 1; i > 0; i--) if ((S.camera[i + 1]?.t ?? s.end) - S.camera[i].t < seen && !S.camera[i].quick) S.camera.splice(i, 1);
+      if (S.camera[1] && S.camera[1].t - s.start < (T.told ? 1 : .5) && !S.camera[0].quick) { S.camera.shift(); S.camera[0].t = s.start; delete S.camera[0].glide; }
       if (T.told) for (const c of S.camera) if (!c.move && !c.glide) c.move = 'push';   // a film that is told never stands still, unless asked to
       S.camera.forEach((c, i) => { c.end = S.camera[i + 1]?.t ?? s.end; if (i && !c.glide) cuts.push(c.t); });
     }

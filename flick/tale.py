@@ -13,12 +13,12 @@ from flick import cast, study, voice
 from flick.screenplay import CLICHES, EMOTIONS, MOODS, Note, content, sentences, spoken
 
 NAME = "world"
-PACE = 4.4       # words a second while somebody is telling: about 250 a minute with the breaths, somebody who cannot wait to tell you, as in the shorts people finish
+PACE = 3.2       # words a second while somebody is telling: lively, and still the speed at which the voice was really recorded
 EASY = 2.75      # and 165 a minute, when the brief asks for a calm teller
 SLOW = r"(?:calm(?:ly)?|slow(?:ly|er)?|unhurried|relaxed|gent(?:le|ly)|soft(?:ly)?)"
 CALMLY = re.compile(rf"\b{SLOW}\b[^.\n]{{0,16}}\b(?:voice|narrat\w*|pace|telling|teller|storytell\w*)\b|\b(?:tell|told|speaks?|talks?|narrat\w*|read|voice|pace)\b[^.\n]{{0,16}}\b{SLOW}\b|\bbedtime\b", re.I)
 BREATH = 0.12    # seconds added between two lines, on top of the pause the teller makes
-REST = 0.3       # and before a new part of the story, or after a line that turns it: time to take it in
+REST = 0.4       # and before a new part of the story, or after a line that turns it: time to take it in
 PARTS = ("rule", "life", "me", "change", "look", "truth", "choice", "after")
 CLIMB = ("world", "want", "secret", "try", "low", "turn", "silence", "door")
 SHAPES = ("rule", "climb")
@@ -149,7 +149,7 @@ Return only this JSON:
   sentences, the second a question people will want to argue about in the comments. tags: 5 to 8 plain words somebody would search for, no names of games, brands or channels.
 - characters: the teller first, then everybody named or seen close (three to six people). "is" says what we see and hear: the voice, the looks and every "he" or "she" agree with it. A girl or a woman has a voice marked f, a boy or a man one
   marked m; a child is cast from the voices that are children or teenagers. "looks" says it so that nobody has to guess: the hair (how long, how it is worn), the clothes. Everybody who speaks has their own voice.
-- A line is one whole thought, one to four sentences, 8 to 40 words, said in one go. "{CUT}" inside it is where the picture changes while the voice goes on: every 4 to 8 words, each time something new is said, where a person would half pause, never inside a name or between
+- A line is one whole thought, one to four sentences, 8 to 40 words, said in one go. "{CUT}" inside it is where the picture changes while the voice goes on: every 5 to 9 words, each time something new is said, where a person would half pause, never inside a name or between
   "the" and its word. A short line has none. Now and then a line is just three words, because something has to land; two of those in a row are a list.
 - "see": one picture for each piece between the "{CUT}", in order: who is there, what they do on these words, and anything the world counts (a price, how many are left). In every place one small joke that no line mentions: a sign, a list, a receipt.
 - "who": "<id>" on a line that somebody else, or the teller, says out loud in the scene. Every other line is told by the teller. Never put told words and spoken words in the same line. {talk if climb else 'Once, at the moment that matters most, the telling stops and two people talk to each other for six to ten lines; elsewhere somebody may say a line or two.'}
