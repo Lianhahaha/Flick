@@ -4,7 +4,7 @@ Everyone is a toy figure: a block body in printed clothes, a rounded block head,
 to total panic in one frame. Write and stage for that:
 
 - **Dress the whole town.** No two people may look alike. For each figure set `is` (girl boy woman man, as in the script), `age` (adult teen child elder), `outfit`, `print`, `hair`, `wear`
-  (a list), `build` (round thin) and `colors` {skin hair top top2 bottom shoes trim hat scarf tie cape pack glasses skirt sleeve hands}.
+  (a list), `build` (thin, or round: broad and square, with braces over a tee, coat or jersey; never a ball for a belly) and `colors` {skin hair top top2 bottom shoes trim hat scarf tie cape pack glasses skirt sleeve hands}.
   - outfit: tee hoodie suit coat uniform overalls robe vest jersey (with "number") dress
   - print: plain stripes plaid dots knit patches
   - A girl or a woman gets lashes, finer brows, coloured lips and parted hair from `is`; give her a hairstyle that shows from the front (long bob braids ponytail bun pigtails) unless the script says otherwise,

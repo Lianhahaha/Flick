@@ -23,7 +23,7 @@ the recording decides those. A cue without "at" happens at the start of the shot
 
 ### Cast
 - person: age child|teen|adult|elder, hair short|long|bob|curly|afro|bun|ponytail|spiky|bald, beard, moustache, skirt (true), sleeves "short",
-  build round|thin, wear [glasses cap beanie tophat crown chef hardhat headphones horns halo scarf tie apron backpack cape],
+  build round (broad)|thin, wear [glasses cap beanie tophat crown chef hardhat headphones horns halo scarf tie apron backpack cape],
   colors {skin hair top bottom shoes eyes hat scarf tie cape skirt}
 - animal: species cat|dog|bear|panda|rabbit|fox|mouse|pig|lion|frog|bird (walks on two legs), fur true, colors {body belly ears tip eyes top}
 - creature: a big soft monster; fur "long"|true, eyes 1|2|3, colors {body belly tip eyes horns}

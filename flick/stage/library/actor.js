@@ -84,8 +84,8 @@ function body(o, kind) {
   const { R, hip, torso: W, limb: L, wide: S, legX: X } = P, headY = 1 - R * 1.04, neck = headY - R * .90, sh = neck - (kind === 'creature' ? .02 : .035), chest = lerp(hip, sh, .5), A = (sh - hip) * (kind === 'creature' ? 1.25 : 1.12) + .05;
   const bones = { hips: [null, 0, hip, 0], chest: ['hips', 0, chest, 0], head: ['chest', 0, neck, 0] }, clay = [];
   const bot = kind === 'robot', smooth = kind === 'creature' ? .05 : kind === 'animal' ? .022 : .012;
-  const waist = lerp(hip, chest, .55), slim = kind === 'person' ? .88 : 1;
-  clay.push({ bone: 'hips', a: [0, hip + .006, 0], r: W * .97, color: low, squash: [1.05, .82, .88] }, { bone: 'hips', a: [0, hip + .02, 0], b: [0, waist, 0], r: W * .96, r2: W * slim, color: top, squash: [1.04, 1, .88] }, { bone: 'chest', a: [0, waist, 0], b: [0, sh - W * .62, 0], r: W * slim, r2: W * .98, color: top, squash: [1.05, 1, .88] });
+  const waist = lerp(hip, chest, .55), slim = kind === 'person' ? (o.build === 'round' ? .82 : .88) : 1, flat = kind === 'person' && o.build === 'round' ? .74 : .88;   // big people are broad, not swollen
+  clay.push({ bone: 'hips', a: [0, hip + .006, 0], r: W * .97, color: low, squash: [1.05, .82, .88] }, { bone: 'hips', a: [0, hip + .02, 0], b: [0, waist, 0], r: W * .96, r2: W * slim, color: top, squash: [1.04, 1, flat] }, { bone: 'chest', a: [0, waist, 0], b: [0, sh - W * .62, 0], r: W * slim, r2: W * .98, color: top, squash: [1.05, 1, flat] });
   if (kind !== 'creature') clay.push({ bone: 'chest', a: [-S * .62, sh - L * .6, 0], b: [S * .62, sh - L * .6, 0], r: L * 1.35, color: top });
   if (kind === 'person') clay.push({ bone: 'chest', a: [0, sh - .01, 0], b: [0, neck + .03, .004], r: .034, color: skin });
   if (kind === 'animal' || kind === 'creature') clay.push({ bone: 'chest', a: [0, lerp(hip, chest, .6), W * .42], r: W * .72, color: belly });
