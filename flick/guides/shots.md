@@ -40,7 +40,9 @@ has just been told, not the one who said it.
 **Focus** is on the face of whoever the line is about, and what is behind them goes soft. "blur": 14 for a feeling, 0 where the place itself is the picture.
 
 **Light comes from something we could point at**: the sun, a window, a lamp, the glowing thing the story is about. At night the world is blue and dark, and faces are still lit: a warm lamp, a
-fire or a window beside the person who matters. Change the light when the story turns. The place gets four or five colours and the teller wears the one nobody else has.
+fire or a window beside the person who matters. Change the light when the story turns.
+The air does its part by itself: far houses fade into the sky, the sun draws beams past whatever stands in it, shadows soften the further they fall. "golden", "dusk" and "spooky" have most of it,
+"day" the least. For beams, put something with gaps (a gate, trees, a doorway) between the sun and the camera. The place gets four or five colours and the teller wears the one nobody else has.
 
 **Speed.** Pictures get shorter towards the worst moment. Then one is held, longer than is comfortable, with nothing moving. Then the thing happens.
 

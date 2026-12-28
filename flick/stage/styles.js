@@ -3,15 +3,15 @@
 import * as THREE from 'three';
 
 export const STYLES = {
-  toy3d: { base: 'toy' }, storybook3d: { base: 'soft' }, cel2d: { base: 'toy', shade: 'cel', finish: 'cartoon', grade: { exposure: .74, sat: 1.12 } },
+  toy3d: { base: 'toy' }, storybook3d: { base: 'soft' }, cel2d: { base: 'toy', shade: 'cel', finish: 'cartoon', grade: { haze: 0, exposure: .74, sat: 1.12 } },
   clay: { base: 'toy', surface: 'clay', step: 12, grade: { bloom: .6, grain: .6, exposure: 1.06 } },
   bricks: { base: 'toy', surface: 'bricks', step: 12, grade: { bloom: .8 } },
-  lowpoly: { base: 'toy', surface: 'facets', finish: 'lowpoly', step: 12, grade: { bloom: .5, grain: 0, vignette: .5, fringe: 0, aperture: 0 } },
-  pixel: { base: 'toy', finish: 'pixel', step: 12, grade: { bloom: .4, grain: 0, vignette: 0, fringe: 0, aperture: 0, ao: .6 } },
-  anime: { base: 'toy', shade: 'cel', ramp: [128, 255, 255], finish: 'anime', grade: { grain: .2, ao: .25, fringe: 0, bloom: .8, exposure: .62 } },
-  vector: { base: 'toy', shade: 'cel', ramp: [176, 255, 255], finish: 'vector', grade: { grain: 0, ao: 0, fringe: 0, bloom: .15, vignette: 0, aperture: 0, exposure: .72 } },
-  comic: { base: 'toy', shade: 'cel', ramp: [90, 190, 255], finish: 'comic', grade: { grain: 0, ao: .5, fringe: 0, bloom: .2, vignette: .3, aperture: 0, exposure: .66 } },
-  watercolor: { base: 'toy', finish: 'watercolor', grade: { grain: 0, ao: .7, fringe: 0, bloom: .7, vignette: 0, aperture: 0 } },
+  lowpoly: { base: 'toy', surface: 'facets', finish: 'lowpoly', step: 12, grade: { haze: 0, bloom: .5, grain: 0, vignette: .5, fringe: 0, aperture: 0 } },
+  pixel: { base: 'toy', finish: 'pixel', step: 12, grade: { haze: 0, bloom: .4, grain: 0, vignette: 0, fringe: 0, aperture: 0, ao: .6 } },
+  anime: { base: 'toy', shade: 'cel', ramp: [128, 255, 255], finish: 'anime', grade: { haze: 0, grain: .2, ao: .25, fringe: 0, bloom: .8, exposure: .62 } },
+  vector: { base: 'toy', shade: 'cel', ramp: [176, 255, 255], finish: 'vector', grade: { haze: 0, grain: 0, ao: 0, fringe: 0, bloom: .15, vignette: 0, aperture: 0, exposure: .72 } },
+  comic: { base: 'toy', shade: 'cel', ramp: [90, 190, 255], finish: 'comic', grade: { haze: 0, grain: 0, ao: .5, fringe: 0, bloom: .2, vignette: .3, aperture: 0, exposure: .66 } },
+  watercolor: { base: 'toy', finish: 'watercolor', grade: { haze: .5, grain: 0, ao: .7, fringe: 0, bloom: .7, vignette: 0, aperture: 0 } },
 };
 
 // ---------------------------------------------------------------- surfaces

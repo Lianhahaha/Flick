@@ -8,6 +8,7 @@ All notable changes to Flick are documented here. The format follows
 
 ### Removed
 
+- The ball that big people carried on the front of their shirts. They are broad and square now, with braces and a big buckle
 - The creak (and the straining rope, made the same way): it sounded like somebody snoring. A script that asks for one gets silence
 - Sounds nobody asked for. Told films used to guess them from single words ("he waves" played a wave, "fell asleep" a snore) and put surf, wind or a town underneath. Now a film has the sounds its script names and no others; the wave and the snore are gone
 - The block world (`--look blocks3d`). A film that was made in it plays in the toy world. Talking animals, robots and things in the toy world are smooth now, not cubes
@@ -15,6 +16,8 @@ All notable changes to Flick are documented here. The format follows
 
 ### Added
 
+- Light with some air in it, after the [lighting](skills/lighting/SKILL.md), [compositing](skills/compositing/SKILL.md) and rendering skills: shadows that soften the further they fall, corners that darken, the sky mirrored in every surface, haze in the distance, sunbeams, and warm light against cool shadow. The drawn styles keep their flat colours
+- Lit windows have curtains, a frame and bars, and an open doorway is deeper at its edges, instead of a flat yellow rectangle
 - A voice made for telling a story: Sky, a young woman who tells it fast, lightly and without putting on a voice. She was designed from a description, like the other people Flick has; nobody was copied
 - World stories are told briskly, about 180 words a minute, at the speed the voice was recorded: a recording is never sped up more than an ear can miss, and no picture is shorter than 1.2 seconds. "Tell it calmly" in the brief makes it slower still
 - How a tall frame is filled, for the director: the lens in the grass, one person before a row of heads, the huge thing from its feet, three steps closer, the action and then the other side
