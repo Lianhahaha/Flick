@@ -181,7 +181,7 @@ function addFace(rig, F, o) {
   const lip = tube(bot ? new THREE.MeshBasicMaterial({ color: glow }) : paint(o.lips ?? c.lips ?? (fem ? 0xa84450 : o.kind === 'person' ? tint(o.skin, .50) : tint(o.skin, .30)), { rough: .7 }), 20, 8); lip.castShadow = false; g.add(lip);
   const CUT = 24, ROW = 8, hole = new THREE.PlaneGeometry(1, 1, CUT, ROW), well = new THREE.Mesh(hole, new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide })); well.frustumCulled = false; hole.setAttribute('color', new THREE.BufferAttribute(new Float32Array((CUT + 1) * (ROW + 1) * 3), 3)); g.add(well);
   rig.talk = (open, smile = 0, round = 0, skew = 0) => {
-    const w = wide0 * (1 + .28 * Math.max(0, smile)) * lerp(1, .52, round), h = R * (.06 + .46 * open) * ms, corner = smile * R * .115, topY = x => corner * (x * x * 1.25 - .4) + skew * x * R * .08 + open * R * .06 * (1 - x * x), lowY = x => topY(x) - h * Math.sqrt(Math.max(0, 1 - x * x)), shut = open < .045;
+    const w = wide0 * (1 + .28 * Math.max(0, smile)) * lerp(1, .52, round), h = R * (.06 + .46 * open) * ms, corner = smile * R * .115, sour = clamp(-smile * 1.7, 0, 1) * (open < .045 ? 0 : 1), bow = x => Math.sqrt(Math.max(0, 1 - x * x)), base = x => corner * (x * x * 1.25 - .4) * (1 - sour) + skew * x * R * .08 + open * R * .06 * (1 - x * x) - sour * h * .42, topY = x => base(x) + sour * h * .72 * bow(x), lowY = x => base(x) - h * ((1 - sour) * bow(x) + sour * .28 * (1 - x * x)), shut = open < .045;   // unhappy, it is an arch with its corners down
     lip.visible = shut; well.visible = !shut;
     if (shut) { lip.bend(Array.from({ length: 7 }, (_, i) => { const x = i / 3 - 1; return [x * w, my + topY(x), skinAt(x * w, topY(x))]; }), u => R * .026 * Math.sin(Math.PI * clamp(u, .10, .90))); return; }
     const p = hole.attributes.position, q = hole.attributes.color, teeth = clamp(h * .22, 0, R * .07);
@@ -198,7 +198,7 @@ function addFace(rig, F, o) {
     const lids = f.open * blink(t, seed) * (1 - shut);
     for (const e of rig.eyes) e.act({ open: lids, squint: f.squint * (1 - shut), slant: f.slant * -(e.side || 0), look: [clamp(gaze[0] / .75, -1, 1), clamp(gaze[1] / .75, -.9, .9)], pupil: f.pupil, tear: f.tear });
     for (const b of rig.brows) { const x = b.home[0], y = b.home[1] + R * .13 * f.brow - R * .05 * (1 - Math.min(1, lids)); b.position.set(x, y, surface(x, Math.min(y, F.r[1] * .8)) + R * (F.flat !== undefined ? .04 : .0)); b.rotation.set(0, b.side * .35, Math.PI / 2 - b.side * f.tilt * .75); }
-    const round = { E: .55, F: .9 }[mouth.shape] || 0, wet = Math.max(mouth.open * .78, (1 - (mouth.open > .02 ? 1 : 0)) * f.gape); rig.talk(wet, f.smile, round, f.skew);
+    const round = mouth.round ?? ({ E: .55, F: .9 }[mouth.shape] || 0), wet = Math.max(mouth.open * .78, (1 - (mouth.open > .02 ? 1 : 0)) * f.gape); rig.talk(wet, f.smile, round, f.skew);
     for (const b of rig.blush || []) b.material.opacity = .16 + .30 * Math.max(0, f.smile) + .12 * f.tear;
   };
 }

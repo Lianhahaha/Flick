@@ -15,6 +15,8 @@ All notable changes to Flick are documented here. The format follows
 
 ### Added
 
+- Whoever tells the film is seen telling it: their lips follow their own narration whenever they are in the picture, brows and head go with the stressed words, and their face takes the feeling of the line when the plan gives none
+- Mouths fit the feeling: an arch with its corners down for fear and grief, narrow for shock, wide for a shout, hardly open for a whisper; teeth for "s", "ee" and "f"
 - Eight more art styles to choose from: claymation, toy bricks, anime, comic book, flat vector, storybook watercolour, pixel art and retro low-poly. Everybody is a blocky toy figure in all of them but Soft 3D. Clay, bricks, pixels and low-poly move twelve times a second, as they would by hand. [The styles](docs/styles.md)
 - Start a brief with "In this town, ..." or "In this world, ..." and the film opens with your line, makes it personal, and turns it round two thirds of the way in. After the skill [in-this-world](skills/in-this-world/SKILL.md) by Mr Boozy
 - Lines are whole thoughts now, told the way one tells a friend, and the pictures change while the voice goes on ("//" in a script). A guide to it, `flick/guides/spoken.md`, and a check that says so when the telling is a list of facts

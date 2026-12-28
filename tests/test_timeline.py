@@ -73,3 +73,9 @@ def test_a_film_that_lost_its_recorded_timing_gets_it_back_before_it_is_drawn(tm
     assert done == ["voices", "draw"]
     (tmp_path / "build/timeline.json").write_text(json.dumps({"lines": [{**line, "wav": "l1.wav"}]}))
     assert not produce.voiceless(tmp_path)
+
+
+def test_a_told_line_keeps_the_mouth_and_the_name_of_whoever_tells_it():
+    play = {"title": "t", "shots": [{"id": "s1", "beats": [{"line": {"id": "l1", "speaker": "bea", "over": True, "text": "I ran."}}]}]}
+    line = compile_timeline(play, {"l1": {"duration": 1.0, "mouth": [{"start": 0, "end": 1, "value": "D"}]}})["lines"][0]
+    assert line["voice"] == "bea" and line["over"] and line["mouth"][0]["value"] == "D"   # the stage moves this mouth

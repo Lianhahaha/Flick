@@ -18,18 +18,23 @@ const style = STYLES[T.look] || STYLES.storybook3d;
 kit.look.cel = style.shade === 'cel'; kit.look.toy = style.base === 'toy'; if (style.ramp) kit.look.ramp = style.ramp;
 
 // ---------------------------------------------------------------- time
+// Rhubarb's letters: A lips shut (m b p), B teeth (ee, s), C open, D wide open (ah), E rounded (o), F puckered (oo, w), G teeth on the lip (f v), H tongue up (l), X rest.
+const OPEN = { B: .25, C: .55, D: 1, E: .65, F: .3, G: .2, H: .45 }, ROUND = { E: .55, F: .9 };
+const FORCE = { anger: 1.25, joy: 1.2, excited: 1.25, panic: 1.25, shock: 1.2, fear: 1.1, whisper: .7, tender: .8, sad: .8, grief: .8, resigned: .8, deadpan: .8, bored: .75, shy: .75 };   // a shout opens the mouth, a secret hardly
 const find = (list, id, kind) => { const x = list.find(i => i.id === id); if (!x) throw new Error(`no ${kind} called "${id}"`); return x; };
 const clock = {
   ...T,
   shot: id => find(T.shots, id, 'shot'), line: id => find(T.lines, id, 'line'),
   mark: id => { if (!(id in T.marks)) throw new Error(`no mark called "${id}"`); return T.marks[id]; },
   shotAt: t => T.shots.find(s => t < s.end - 1e-6) || T.shots.at(-1),
-  /** How open a speaker's mouth is, 0..1, plus the Rhubarb shape letter. */
+  /** The mouth of whoever is heard: how open 0..1, how round 0..1, and the Rhubarb shape letter. Somebody who tells the film
+   *  and is in the picture is seen telling it (`told`), unless they are saying something in the scene at that moment. */
   mouth(speaker, t) {
-    const line = T.lines.find(l => l.speaker === speaker && t >= l.start && t < l.end);
-    if (!line) return { open: 0, shape: 'X', line: null };
-    const size = { A: 0, B: .25, C: .55, D: 1, E: .65, F: .3, G: .2, H: .45, X: 0 }, u = t - line.start, at = s => size[(line.mouth.find(c => s >= c.start && s < c.end) || { value: 'X' }).value];
-    return { open: (at(u - .035) + 2 * at(u) + at(u + .035)) / 4, shape: (line.mouth.find(c => u >= c.start && u < c.end) || { value: 'X' }).value, line };
+    const now = l => t >= l.start && t < l.end, line = T.lines.find(l => l.speaker === speaker && now(l)) || T.lines.find(l => l.over && l.voice === speaker && now(l));
+    if (!line) return { open: 0, round: 0, shape: 'X', line: null };
+    // Lips are there a moment before the sound is.
+    const u = t - line.start + .03, cue = s => (line.mouth.find(c => s >= c.start && s < c.end) || { value: 'X' }).value, soft = k => ((k[cue(u - .035)] || 0) + 2 * (k[cue(u)] || 0) + (k[cue(u + .035)] || 0)) / 4;
+    return { open: Math.min(1, soft(OPEN) * (FORCE[line.emotion] || 1)), round: soft(ROUND), shape: cue(u), line, told: !!line.over };
   },
 };
 

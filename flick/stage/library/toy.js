@@ -102,25 +102,27 @@ function face(rig, F, o) {
     if (fem) { const top = Math.min(y + h * .62, lidAt - .01); lash(s, x + s * w * (top > y + h * .4 ? .74 : .95), top, .75); line([[x - s * w * .55, Math.min(y + h * .93, lidAt)], [x + s * w * .3, Math.min(y + h * .97, lidAt)], [x + s * w * .86, top]], .036, ink); }
     if (!wide && (cut < .95 || Math.abs(slope) > h * .25)) line([[x - w * 1.06, Math.min(y + h, lidAt) + slope * (inner < 0 ? 1 : -1) * .75], [x + w * 1.06, Math.min(y + h, lidAt) + slope * (inner < 0 ? -1 : 1) * .75]], .034, ink);
   }
-  function mouth(f, open, shape, t) {
-    const round = { E: .55, F: .9 }[shape] || 0, worry = f.shiver > .2 || (f.smile < -.05 && f.tilt > .32) || f.tear > .5, w = .25 * (o.mouthSize ?? 1) * (1 + .40 * Math.max(0, f.smile)) * lerp(1, .55, round), skew = f.skew * .10;
+  function mouth(f, open, shape, t, round = { E: .55, F: .9 }[shape] || 0) {
+    const worry = f.shiver > .2 || (f.smile < -.05 && f.tilt > .32) || f.tear > .5, w = .25 * (o.mouthSize ?? 1) * (1 + .40 * Math.max(0, f.smile)) * lerp(1, .55, round), skew = f.skew * .10;
     if (open < .06) {
       if (worry) line(Array.from({ length: 25 }, (_, i) => { const u = i / 12 - 1; return [u * w * .92, mouthY + .034 * Math.sin(u * 8.2 + (f.shiver > .5 ? t * 22 : 0)) - .02 * u * u]; }), .058, lip);
       else line(Array.from({ length: 13 }, (_, i) => { const u = i / 6 - 1; return [u * w, mouthY + f.smile * .15 * (u * u * 1.3 - .4) + skew * u]; }), fem ? .064 : .056, lip);
       return;
     }
-    const h = open * .40, scream = f.smile < -.2, top = u => mouthY + .05 + (scream ? h * .30 * (1 - u * u) : f.smile * .10 * (u * u - .3)) + skew * u, low = u => top(scream ? 0 : u) - (scream ? h * .30 * (1 - u * u) : 0) - h * (1 - Math.abs(u) ** (round > .4 ? 2 : 2.6)) ** .5 - .02;
-    pen.save(); pen.beginPath(); for (let i = 0; i <= 24; i++) { const u = i / 12 - 1; pen[i ? 'lineTo' : 'moveTo'](X(u * w), Y(top(u))); } for (let i = 24; i >= 0; i--) { const u = i / 12 - 1; pen.lineTo(X(u * w), Y(low(u))); } pen.closePath();
-    pen.fillStyle = '#5a1018'; pen.fill(); pen.lineWidth = .046 * S; pen.lineJoin = 'round'; pen.strokeStyle = lip; pen.stroke(); pen.clip(); if (open > .22) oval(0, low(0) + h * .02, w * .62, h * .34, '#f0737c'); if (open > .14 && round < .7) { pen.fillStyle = '#fffaf2'; pen.fillRect(X(-w), Y(top(0) + .06), w * 2 * S, (.06 + Math.min(.075, h * .28)) * S); } pen.restore();
+    // Happy, the mouth hangs from a level lip like a bowl; the worse it gets the more it is an arch with its corners down, and surprise makes it narrow.
+    const h = open * .40, sour = clamp(-f.smile * 1.7, 0, 1), W = w * (1 - .8 * Math.min(.4, f.gape || 0)), bow = u => (1 - Math.abs(u) ** (round > .4 ? 2 : 2.6)) ** .5, base = mouthY + .05 - sour * h * .42;
+    const top = u => base + Math.max(0, f.smile) * .10 * (u * u - .3) + skew * u + sour * h * .72 * bow(u), low = u => base + Math.max(0, f.smile) * .10 * (u * u - .3) + skew * u - h * ((1 - sour) * bow(u) + sour * .28 * (1 - u * u)) - .02;
+    pen.save(); pen.beginPath(); for (let i = 0; i <= 24; i++) { const u = i / 12 - 1; pen[i ? 'lineTo' : 'moveTo'](X(u * W), Y(top(u))); } for (let i = 24; i >= 0; i--) { const u = i / 12 - 1; pen.lineTo(X(u * W), Y(low(u))); } pen.closePath();
+    pen.fillStyle = '#5a1018'; pen.fill(); pen.lineWidth = .046 * S; pen.lineJoin = 'round'; pen.strokeStyle = lip; pen.stroke(); pen.clip(); if (open > .22) oval(0, low(0) + h * .02, w * .62, h * .34, '#f0737c'); if (open > .14 && round < .7) { pen.fillStyle = '#fffaf2'; pen.fillRect(X(-w), Y(top(0) + .06), w * 2 * S, (.06 + ({ B: .75, G: 1 }[shape] ? h * { B: .75, G: 1 }[shape] : Math.min(.075, h * .28))) * S); } pen.restore();
   }
   let drawn = '';
   rig.express = (f, { t = 0, gaze = [0, 0], mouth: mm = { open: 0, shape: 'X' }, seed = 0, shut = 0 } = {}) => {
     const lids = f.open * blink(t, seed) * (1 - shut), speaking = mm.open > .02, open = Math.max(mm.open * 1.05, speaking ? 0 : (f.gape || 0) * 3), look = [clamp(gaze[0] / .5, -1, 1), clamp(gaze[1] / .5, -1, 1)], busy = f.tear > .3 || f.shiver > .2;
-    const key = [lids, open, mm.shape, ...look, f.open, f.squint, f.slant, f.pupil, f.brow, f.tilt, f.smile, f.tear, f.shiver, f.skew, busy ? t : 0].map(x => typeof x === 'number' ? x.toFixed(2 + (busy ? 1 : 0)) : x).join(); if (key === drawn) return; drawn = key;
+    const key = [lids, open, mm.shape, mm.round, ...look, f.open, f.squint, f.slant, f.pupil, f.brow, f.tilt, f.smile, f.tear, f.shiver, f.skew, busy ? t : 0].map(x => typeof x === 'number' ? x.toFixed(2 + (busy ? 1 : 0)) : x).join(); if (key === drawn) return; drawn = key;
     pen.clearRect(0, 0, PX, PX); const blush = clamp(.12 + .5 * Math.max(0, f.smile) + .25 * f.tear, 0, .6) * (pale ? 0 : 1);
     for (const s of [-1, 1]) { pen.globalAlpha = blush; oval(s * .60, -.20, .15, .095, css(o.blush ?? new THREE.Color(skin).lerp(new THREE.Color(0xff4a4a), .6).getHex())); pen.globalAlpha = 1; eye(s, f, lids, look); }
     if (!pale || f.brow) for (const s of [-1, 1]) { const x = s * eyeX, y = eyeY + .30 + .15 * f.brow + (f.open > 1.09 ? .06 : 0), tilt = clamp(f.tilt, -.8, .8) * .20, inner = -s; line([[x + inner * .16, y + tilt], [x, y + .025], [x - inner * .16, y - tilt * .8]], fem ? .048 : .074, brow); }
-    mouth(f, open, mm.shape, t);
+    mouth(f, open, mm.shape, t, mm.round);
     if (o.freckles) for (const s of [-1, 1]) for (const [a, b] of [[.52, -.10], [.62, -.15], [.70, -.08]]) oval(s * a, b, .02, .02, css(tint(skin, .68)));
     if (o.wrinkles || o.age === 'elder') for (const s of [-1, 1]) line([[s * .56, -.26], [s * .50, -.36]], .022, css(tint(skin, .72)));
     if (f.tear > .5) for (const s of [-1, 1]) { const w = .05; pen.fillStyle = '#7fe0ff'; pen.beginPath(); pen.moveTo(X(s * eyeX - w), Y(eyeY - .12)); for (let i = 0; i <= 8; i++) pen.lineTo(X(s * eyeX - w * (1 + .25 * Math.sin(i * 1.4 - t * 9))), Y(eyeY - .12 - i * .098)); for (let i = 8; i >= 0; i--) pen.lineTo(X(s * eyeX + w * (1 + .25 * Math.sin(i * 1.4 - t * 9 + 1))), Y(eyeY - .12 - i * .098)); pen.fill(); }
