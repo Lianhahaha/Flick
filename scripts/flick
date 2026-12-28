@@ -10,5 +10,6 @@ case "${1-web}" in
   terminal) shift ;;
 esac
 exec "$here/.venv/bin/python" -m flick "$@"
-//aight
+#aight
+
 
