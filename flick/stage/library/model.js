@@ -28,9 +28,25 @@ function writing(p, [w, h, d]) {
   const W = 1024, H = Math.max(64, Math.min(1024, Math.round(W * h / w))), map = texture(W, H, x => { const rows = String(p.text).split('|'); let s = H / rows.length * .72; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillStyle = '#' + new THREE.Color(p.ink ?? 0x2a211c).getHexString(); do x.font = `800 ${s}px "Baloo 2", sans-serif`; while (rows.some(q => x.measureText(q).width > W * .9) && --s > 12); rows.forEach((q, i) => x.fillText(q, W / 2, H * (i + .5) / rows.length + s * .06)); });
   const m = new THREE.Mesh(new THREE.PlaneGeometry(w * .98, h * .98), paint(0xffffff, { map, rough: .8, ...(p.material === 'glow' ? { emissive: 0xffffff, glow: .0 } : {}) })); m.material.transparent = true; m.material.depthWrite = false; m.position.z = d / 2 + .006 + Math.max(w, h) * .001; return m;
 }
+/** A lit window or an open doorway in a wall: warm in the middle and deeper at the edges, a curtain on each side, and a frame with bars. Nothing for other lamps. */
+const hue = {}, panes = new Map();
+function litWindow(p, [w, h, d]) {
+  if (p.material !== 'glow' || p.text || (p.shape ?? 'box') !== 'box' || d > .13 || Math.min(w, h) < .35 || Math.max(w, h) > 3.2) return null;
+  const c = new THREE.Color(p.color ?? 0xc9ccd4); c.getHSL(hue); if (hue.h < .06 || hue.h > .17 || hue.s < .4) return null;
+  const door = h > w * 1.6, key = c.getHexString() + door, css = (l, s = 1, by = 0) => '#' + new THREE.Color().setHSL(hue.h + by, Math.min(1, hue.s * s), l).getHexString();
+  if (!panes.has(key)) panes.set(key, texture(256, 256, (x, W, H) => {
+    const g = x.createRadialGradient(W * .5, H * .42, W * .05, W * .5, H * .5, W * .72); g.addColorStop(0, css(.70)); g.addColorStop(.45, css(.52)); g.addColorStop(1, css(.27, 1, -.045)); x.fillStyle = g; x.fillRect(0, 0, W, H);
+    if (door) { const f = x.createLinearGradient(0, H * .72, 0, H); f.addColorStop(0, 'rgba(70,24,4,0)'); f.addColorStop(1, 'rgba(70,24,4,.55)'); x.fillStyle = f; x.fillRect(0, H * .72, W, H * .28); }
+    else for (const s of [0, 1]) for (let i = 0; i < 4; i++) { const at = s ? W - (i + 1) * W * .055 : i * W * .055; x.fillStyle = `rgba(120,44,10,${.42 - i * .07 + (i % 2) * .08})`; x.fillRect(at, 0, W * .055 + 1, H); }
+  }));
+  const map = panes.get(key), m = paint(0x1a1008, { rough: .35, emissive: 0xffffff, glow: door ? 1.15 : 1.5 }); m.emissiveMap = map; m.needsUpdate = true;
+  const frame = []; if (!door) { const b = Math.min(w, h) * .065, z = d / 2 + .012; for (const s of [-1, 1]) frame.push([[b, h + b * 2, .06], [s * (w + b) / 2, 0, z]], [[w, b, .06], [0, s * (h + b) / 2, z]]); frame.push([[b * .7, h, .04], [0, 0, z]], [[w, b * .7, .04], [0, h * .08, z]], [[w + b * 4, b * 1.1, .16], [0, -(h + b * 2.6) / 2, z + .04]]); }
+  return { m, frame };
+}
+let wood; const FRAME = () => wood ||= paint(0xf3ead8, { rough: .6 });
 function piece(p) {
   const size = three(p.size, 1), g = new THREE.Group(), add = (geo, m, at = [0, 0, 0]) => { const q = new THREE.Mesh(LAID.includes(p.material) ? metres(geo, unitOf(p.material)) : geo, m); q.position.set(...at); q.castShadow = p.material !== 'glow' && p.material !== 'glass'; q.receiveShadow = true; q.solid = !['panel', 'hollow', 'glass'].includes(p.shape) && p.material !== 'glass'; g.add(q); return q; };
-  if (p.shape === 'group') return g; const m = dress(p), [w, h, d] = size;
+  if (p.shape === 'group') return g; const pane = litWindow(p, size), m = pane?.m ?? dress(p), [w, h, d] = size;
   if (p.shape === 'rope') { // from a point to a point, or from a ring of points on the ground to one: `fan`
     const r = (typeof p.size === 'number' ? p.size : .08) / 2, to = new THREE.Vector3(...three(p.to)), n = Math.min(400, p.fan?.count ?? 1), start = new THREE.Vector3(...three(p.from)), up = new THREE.Vector3(0, 1, 0), all = new THREE.InstancedMesh(new THREE.CylinderGeometry(r, r, 1, 6), m, n * 8), M = new THREE.Matrix4(); all.castShadow = true; all.raycast = () => {}; all.frustumCulled = false;
     for (let i = 0; i < n; i++) { const a = i / n * TAU, R = (p.fan?.radius ?? 0) * (.6 + .4 * ((i * 7919 % 13) / 12)), A = start.clone().add(new THREE.Vector3(Math.sin(a) * R, 0, Math.cos(a) * R)), away = new THREE.Vector3().subVectors(A, to).setY(0).normalize().multiplyScalar(p.fan?.top ?? 0), Z = to.clone().add(away), at = u => A.clone().lerp(Z, u).setY(lerp(A.y, Z.y, u) - (p.sag ?? 0) * 4 * u * (1 - u));
@@ -39,7 +55,7 @@ function piece(p) {
   }
   if (p.shape === 'ladder') { for (const s of [-1, 1]) add(slab(w * .12, h, d, .01, 2), m, [s * w * .44, 0, 0]); for (let y = .15; y < h; y += .34) add(slab(w * .8, .06, d * .7, .01, 2), m, [0, y - h / 2, 0]); }
   else if (p.shape === 'lattice') { const q = Math.min(w, d) * .10; for (const x of [-1, 1]) for (const z of [-1, 1]) add(slab(q, h, q, .01, 2), m, [x * (w - q) / 2, 0, z * (d - q) / 2]); const n = Math.max(1, Math.round(h / w)); for (let i = 0; i < n; i++) for (const z of [-1, 1]) for (const s of [-1, 1]) { const b = add(slab(q * .7, Math.hypot(w, h / n), q * .7, .01, 2), m, [0, (i + .5) * h / n - h / 2, z * (d - q) / 2]); b.rotation.z = s * Math.atan2(w, h / n); } }
-  else { const make = SHAPE[p.shape ?? 'box']; if (!make) throw new Error(`unknown shape "${p.shape}"; there are: ${SHAPES.join(', ')}`); add(make(size), m); }
+  else { const make = SHAPE[p.shape ?? 'box']; if (!make) throw new Error(`unknown shape "${p.shape}"; there are: ${SHAPES.join(', ')}`); add(make(size), m); if (pane) { const glass = new THREE.PlaneGeometry(w * .99, h * .99); add(glass, m, [0, 0, d / 2 + .004]); add(glass, m, [0, 0, -d / 2 - .004]).rotation.y = Math.PI; } if (pane) for (const [s, at] of pane.frame) add(slab(...s, .008, 2), FRAME(), at).castShadow = true; }
   if (p.text) g.add(writing(p, size)); return g;
 }
 
