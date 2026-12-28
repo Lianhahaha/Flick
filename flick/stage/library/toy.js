@@ -122,7 +122,7 @@ function face(rig, F, o) {
     pen.clearRect(0, 0, PX, PX); const blush = clamp(.12 + .5 * Math.max(0, f.smile) + .25 * f.tear, 0, .6) * (pale ? 0 : 1);
     for (const s of [-1, 1]) { pen.globalAlpha = blush; oval(s * .60, -.20, .15, .095, css(o.blush ?? new THREE.Color(skin).lerp(new THREE.Color(0xff4a4a), .6).getHex())); pen.globalAlpha = 1; eye(s, f, lids, look); }
     if (!pale || f.brow) for (const s of [-1, 1]) { const x = s * eyeX, y = eyeY + .30 + .15 * f.brow + (f.open > 1.09 ? .06 : 0), tilt = clamp(f.tilt, -.8, .8) * .20, inner = -s; line([[x + inner * .16, y + tilt], [x, y + .025], [x - inner * .16, y - tilt * .8]], fem ? .048 : .074, brow); }
-    mouth(f, open, mm.shape, t, mm.round);
+    mouth(f, open, mm.shape, t, mm.round); rig.chew?.(open);
     if (o.freckles) for (const s of [-1, 1]) for (const [a, b] of [[.52, -.10], [.62, -.15], [.70, -.08]]) oval(s * a, b, .02, .02, css(tint(skin, .68)));
     if (o.wrinkles || o.age === 'elder') for (const s of [-1, 1]) line([[s * .56, -.26], [s * .50, -.36]], .022, css(tint(skin, .72)));
     if (f.tear > .5) for (const s of [-1, 1]) { const w = .05; pen.fillStyle = '#7fe0ff'; pen.beginPath(); pen.moveTo(X(s * eyeX - w), Y(eyeY - .12)); for (let i = 0; i <= 8; i++) pen.lineTo(X(s * eyeX - w * (1 + .25 * Math.sin(i * 1.4 - t * 9))), Y(eyeY - .12 - i * .098)); for (let i = 8; i >= 0; i--) pen.lineTo(X(s * eyeX + w * (1 + .25 * Math.sin(i * 1.4 - t * 9 + 1))), Y(eyeY - .12 - i * .098)); pen.fill(); }
@@ -193,8 +193,10 @@ function hairAndHats(rig, F, o) {
       if (style === 'pigtails' || style === 'braids') for (const s of [-1, 1]) { orb([s * 1.10, .52, -.20], .22, paint(c.band ?? 0xffd24a)); horn([[s * 1.10, .52, -.20], [s * 1.62, .20, -.10], [s * 1.54, -.72, .10], [s * 1.36, -1.20, .20]], .40, s > 0 ? 1 : 2, .8); }
     }
   }
-  if (o.beard) { const b = paint(c.beard ?? color, { rough: .6 }); on([0, -.78, .16], [1.98, .66, 1.80], b, .22); for (const s of [-1, 1]) on([s * .92, -.18, .10], [.22, .98, 1.50], b, .10); for (let i = 0; i < 5; i++) put(g, lock([[(i - 2) * .34, -.76, .96], [(i - 2) * .36, -1.16, 1.06], [(i - 2) * .30, -1.52, .90]].map(p => p.map(x => x * R)), .30 * R, .6), b); }
-  if (o.moustache || o.beard) for (const s of [-1, 1]) put(g, lock([[-s * .06, -.24, 1.0], [s * .28, -.20, 1.05], [s * .60, -.32, 1.02], [s * .78, -.14, .98]].map(p => p.map(x => x * R)), .21 * R, 1), paint(c.beard ?? tint(color, .9), { rough: .6 }));
+  // A beard hangs from the jaw: it goes down with every word, and the moustache a little up, or nobody would see who is talking.
+  const jaw = new THREE.Group(), lip = new THREE.Group(); g.add(jaw, lip); if (o.beard || o.moustache) rig.chew = open => { jaw.position.y = -.44 * R * open; lip.position.y = .13 * R * Math.min(1, open * 1.6); };
+  if (o.beard) { const b = paint(c.beard ?? color, { rough: .6 }); jaw.add(on([0, -.78, .16], [1.98, .66, 1.80], b, .22)); for (const s of [-1, 1]) on([s * .92, -.18, .10], [.22, .98, 1.50], b, .10); for (let i = 0; i < 5; i++) put(jaw, lock([[(i - 2) * .34, -.76, .96], [(i - 2) * .36, -1.16, 1.06], [(i - 2) * .30, -1.52, .90]].map(p => p.map(x => x * R)), .30 * R, .6), b); }
+  if (o.moustache || o.beard) for (const s of [-1, 1]) put(lip, lock([[-s * .06, -.24, 1.0], [s * .28, -.20, 1.05], [s * .60, -.32, 1.02], [s * .78, -.14, .98]].map(p => p.map(x => x * R)), .21 * R, 1), paint(c.beard ?? tint(color, .9), { rough: .6 }));
   const hat = paint(c.hat ?? 0x2f9e4f, { rough: .7 }), trim = paint(c.trim ?? 0xffd24a, { rough: .5 }), dome = (r, y, squash, m, cut = .5) => { const d = put(g, new THREE.SphereGeometry(r * R, 36, 18, 0, TAU, 0, Math.PI * cut), m, [0, y * R, -.04 * R]); d.scale.set(...squash); return d; }, disc = (a, b, h, y, m, n = 44) => put(g, new THREE.CylinderGeometry(a * R, b * R, h * R, n), m, [0, y * R, -.04 * R]);
   const tx = (at, size, m, r = .008, turn) => put(rig.bone.chest, slab(...size, r, 3), m, [at[0], at[1] - o.chest, at[2]], turn), gold = paint(0xffc93c, { rough: .28, metal: .75 });
   for (const w of wear) ({

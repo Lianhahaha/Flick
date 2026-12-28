@@ -435,6 +435,8 @@ def lint_pictures(plan: dict, play: dict) -> list[Note]:
         usual = max(set(moves), key=moves.count)
         if moves.count(usual) > len(moves) * (.7 if usual == "push" else .4):   # closer is how a fast film walks; anything else that often is a tic
             warn("camera", f"{moves.count(usual)} of {len(moves)} cameras do the same thing, a {usual}; choose the move by what the line should feel like: crash or jolt for a laugh, pull for alone, static for the worst news, rack when somebody notices, orbit for a decision")
+        if (stuck := moves.count("static")) > max(4, len(moves) * .12):
+            warn("camera", f"{stuck} of {len(moves)} cameras do not move; standing still is for the flat joke and the worst news, two to four times in a film, and everywhere else the lens creeps closer")
         level = [c for c in every if c.get("height") in (None, "eye") and not c.get("past") and not c.get("behind")]
         if len(level) > len(every) * .5:
             warn("camera", f"{len(level)} of {len(every)} cameras stand at eye height straight in front; from below for whoever has the power, from above for whoever has lost it, past a shoulder in a talk")

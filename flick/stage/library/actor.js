@@ -198,7 +198,7 @@ function addFace(rig, F, o) {
     const lids = f.open * blink(t, seed) * (1 - shut);
     for (const e of rig.eyes) e.act({ open: lids, squint: f.squint * (1 - shut), slant: f.slant * -(e.side || 0), look: [clamp(gaze[0] / .75, -1, 1), clamp(gaze[1] / .75, -.9, .9)], pupil: f.pupil, tear: f.tear });
     for (const b of rig.brows) { const x = b.home[0], y = b.home[1] + R * .13 * f.brow - R * .05 * (1 - Math.min(1, lids)); b.position.set(x, y, surface(x, Math.min(y, F.r[1] * .8)) + R * (F.flat !== undefined ? .04 : .0)); b.rotation.set(0, b.side * .35, Math.PI / 2 - b.side * f.tilt * .75); }
-    const round = mouth.round ?? ({ E: .55, F: .9 }[mouth.shape] || 0), wet = Math.max(mouth.open * .78, (1 - (mouth.open > .02 ? 1 : 0)) * f.gape); rig.talk(wet, f.smile, round, f.skew);
+    const round = mouth.round ?? ({ E: .55, F: .9 }[mouth.shape] || 0), wet = Math.max(mouth.open * .78, (1 - (mouth.open > .02 ? 1 : 0)) * f.gape); rig.talk(wet, f.smile, round, f.skew); rig.chew?.(wet);
     for (const b of rig.blush || []) b.material.opacity = .16 + .30 * Math.max(0, f.smile) + .12 * f.tear;
   };
 }
@@ -224,8 +224,9 @@ function dress(rig, F, o) {
     }
     const mop = sculpt({ bones: { h: [null, 0, 0, 0] }, clay, detail: 72, blend: R * .07, material: paint(0xffffff, { vertex: true, rough: .52 }) }); boxed(mop.mesh); head.add(mop); rig.mop = mop;
   }
-  if (o.beard) { const clay = []; for (let i = 0; i < 11; i++) { const a = lerp(-1.25, 1.25, i / 10); clay.push({ bone: 'h', a: [Math.sin(a) * R * .84, -R * .76 + Math.abs(a) * R * .42, Math.cos(a) * R * .66], b: [Math.sin(a) * R * .55, -R * (1.02 + .22 * Math.cos(a)), Math.cos(a) * R * .74], r: R * .15, r2: R * .10, color: c.beard ?? hair }); } head.add(sculpt({ bones: { h: [null, 0, 0, 0] }, clay, detail: 50, blend: R * .05, material: paint(0xffffff, { vertex: true, rough: .9 }) })); }
-  if (o.moustache) for (const s of [-1, 1]) put2(new THREE.CapsuleGeometry(R * .075, R * .22, 8, 14), paint(c.beard ?? hair, { rough: .9 }), [s * R * .17, -R * .33, F.r[2] * .95], [0, s * .3, Math.PI / 2 - s * .32]);
+  const jaw = new THREE.Group(), lip = new THREE.Group(); head.add(jaw, lip); if (o.beard || o.moustache) rig.chew = open => { jaw.position.y = -.30 * R * open; lip.position.y = .06 * R * open; };
+  if (o.beard) { const clay = []; for (let i = 0; i < 11; i++) { const a = lerp(-1.25, 1.25, i / 10); clay.push({ bone: 'h', a: [Math.sin(a) * R * .84, -R * .76 + Math.abs(a) * R * .42, Math.cos(a) * R * .66], b: [Math.sin(a) * R * .55, -R * (1.02 + .22 * Math.cos(a)), Math.cos(a) * R * .74], r: R * .15, r2: R * .10, color: c.beard ?? hair }); } jaw.add(sculpt({ bones: { h: [null, 0, 0, 0] }, clay, detail: 50, blend: R * .05, material: paint(0xffffff, { vertex: true, rough: .9 }) })); }
+  if (o.moustache) for (const s of [-1, 1]) put(lip, new THREE.CapsuleGeometry(R * .075, R * .22, 8, 14), paint(c.beard ?? hair, { rough: .9 }), [s * R * .17, -R * .33, F.r[2] * .95], [0, s * .3, Math.PI / 2 - s * .32]);
   const wear = [].concat(o.wear || []), hat = paint(c.hat ?? 0xd9483b, { rough: .8 }), top = F.r[1];
   // What the toy figures can wear, everybody can: a film may be drawn again in another style.
   const like = { helmet: 'hardhat', turban: 'beanie', hood: 'beanie', goggles: 'glasses' };
