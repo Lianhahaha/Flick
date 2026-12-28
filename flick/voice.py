@@ -697,8 +697,9 @@ class Booth:
         if character not in self.prints:
             import soundfile as sf
             audio, _ = sf.read(self.reference(character, "neutral"), dtype="float32")
-            words = PEOPLE / "calm.txt"
-            alive = self.actor and person(self.play["characters"][character].get("voice", {}).get("ref", "af_heart"))
+            ref = self.play["characters"][character].get("voice", {}).get("ref", "af_heart")
+            words = next(p for p in (PEOPLE / ref / "calm.txt", PEOPLE / "calm.txt") if p.exists())   # what this person says in it
+            alive = self.actor and person(ref)
             self.prints[character] = voiceprint(audio, words.read_text(encoding="utf-8") if alive else DIRECTION["neutral"]["read"])
         return self.prints[character]
 
@@ -885,6 +886,16 @@ _loading = threading.Lock()
 
 def sample(ref: str) -> Path:
     """A voice saying one line of a story, to choose it by ear. Made once and kept beside the models."""
+    alive = person(ref)
+    if alive:  # what is heard here has to be the person who will tell the film, and not the plain voice of the same name
+        path = MODELS / "samples" / f"{ref}-{alive.stat().st_size}.wav"
+        if not path.exists():
+            import soundfile as sf
+            path.parent.mkdir(parents=True, exist_ok=True)
+            rough = path.with_suffix(".part.wav")
+            write_wav(rough, level(sf.read(alive, dtype="float32")[0], -18))
+            rough.replace(path)
+        return path
     path = MODELS / "samples" / f"{ref}.wav"
     if not path.exists():
         if not Kokoro.available():

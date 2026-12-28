@@ -13,7 +13,7 @@ from flick import cast, study, voice
 from flick.screenplay import CLICHES, EMOTIONS, MOODS, Note, content, sentences, spoken
 
 NAME = "world"
-PACE = 4.2       # words a second while somebody is telling: 250 a minute, somebody who cannot wait to tell you, as in the shorts people finish
+PACE = 4.4       # words a second while somebody is telling: about 250 a minute with the breaths, somebody who cannot wait to tell you, as in the shorts people finish
 EASY = 2.75      # and 165 a minute, when the brief asks for a calm teller
 SLOW = r"(?:calm(?:ly)?|slow(?:ly|er)?|unhurried|relaxed|gent(?:le|ly)|soft(?:ly)?)"
 CALMLY = re.compile(rf"\b{SLOW}\b[^.\n]{{0,16}}\b(?:voice|narrat\w*|pace|telling|teller|storytell\w*)\b|\b(?:tell|told|speaks?|talks?|narrat\w*|read|voice|pace)\b[^.\n]{{0,16}}\b{SLOW}\b|\bbedtime\b", re.I)

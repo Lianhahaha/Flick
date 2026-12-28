@@ -174,3 +174,13 @@ def test_somebody_calm_pauses_longer_and_says_the_words_as_fast():
     assert .25 < comma < stop < .65 and abs((words[1]["end"] - words[1]["start"]) - .5) < .002
     assert np.abs(more[int((words[1]["end"] + .05) * SR):int((words[2]["start"] - .05) * SR)]).max() < .01
     assert rests(audio, "One, two. Three.", heard, 5)[0] is audio
+
+
+def test_the_voice_one_chooses_by_ear_is_the_one_that_tells_the_film(tmp_path, monkeypatch):
+    import soundfile as sf
+    from flick import cast, voice
+    monkeypatch.setattr(voice, "MODELS", tmp_path)
+    heard, sr = sf.read(voice.sample(cast.TELLER))
+    real, _ = sf.read(voice.person(cast.TELLER))
+    assert sr == voice.SR and len(heard) == len(real) and np.corrcoef(heard, real)[0, 1] > .99
+    assert (voice.PEOPLE / cast.TELLER / "calm.txt").read_text().strip()

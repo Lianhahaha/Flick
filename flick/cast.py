@@ -10,7 +10,7 @@ VOICES = {
     "af_bella": "bright and quick, twenties; excitable, a little too loud at parties",
     "af_nicole": "soft, close and breathy; secrets, night-time, tenderness",
     "af_sarah": "clear and grounded, forties; a nurse, a manager, a mother who has seen it all",
-    "af_sky": "light and young, late teens; eager, quick to laugh, quick to worry",
+    "af_sky": "a young American woman, about twenty; light, sincere and quick, tells it as if she cannot wait to get to the next bit; made for telling a story",
     "af_nova": "crisp and modern, late twenties; confident, a little sharp",
     "af_alloy": "even and level, thirties; calm under pressure, dry",
     "af_aoede": "smooth and musical; a storyteller, a singer, somebody charming",
@@ -37,6 +37,7 @@ VOICES = {
 }
 
 
+TELLER = "af_sky"  # the voice that was made for telling a story fast
 # Who somebody is to look at, and which voices that can be. The second letter of a voice says whose it is.
 SEXES = {"girl": "f", "woman": "f", "boy": "m", "man": "m"}
 KINDS = (*SEXES, "creature", "thing")
@@ -83,7 +84,7 @@ def menu() -> str:
     """The voice list as the writer reads it. The ones that were made as people, with five moods each, sound the most like one."""
     from flick.voice import person
     alive = [ref for ref in VOICES if person(ref)]
-    return "\n".join(f"- {ref}: {note}{' (sounds most like a real person: first choice for the teller and whoever talks the most)' if ref in alive else ''}" for ref, note in sorted(VOICES.items(), key=lambda x: x[0] not in alive))
+    return "\n".join(f"- {ref}: {note}{' (sounds most like a real person: ' + ('first choice for the teller, unless the brief or the story clearly wants a man, a child or somebody old)' if ref == TELLER else 'good for the teller and whoever talks the most)') if ref in alive else ''}" for ref, note in sorted(VOICES.items(), key=lambda x: (x[0] != TELLER, x[0] not in alive)))
 
 
 def name(ref: str) -> str:
