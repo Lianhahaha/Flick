@@ -685,6 +685,7 @@ def make(brief: str, options: dict, agent: Agent | None = None, log=print, show=
         usual, options["format"] = formats.get(options["format"]).seconds, tale.NAME
         options["seconds"] = formats.get(tale.NAME).seconds if options["seconds"] == usual else options["seconds"]
         log("  a line like that is a world story, so that is what this will be")
+    options["calm"] = bool(options.get("calm") or tale.CALMLY.search(brief or ""))  # a brief that asks for a calm teller gets one
     if options["format"] == tale.NAME and options["pace"] != "best":
         agent.effort = agent.effort or ("low" if agent.backend != "opencode" else None)  # five ideas at medium took Sonnet over six minutes, at low about one
     agent.effort = agent.effort or (pace.effort if agent.backend != "opencode" else None)

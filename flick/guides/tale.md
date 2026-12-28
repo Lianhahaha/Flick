@@ -14,7 +14,7 @@ There are two shapes. This page is about the first, a place with a rule. The sec
 - It is about something true underneath: being left out, a lie everybody agrees on, a parent working too hard, being afraid to ask. Never say what.
 - It is not a dream, a game, a simulation, a test or a metaphor, and nobody wakes up.
 
-## The shape (a minute is about 165 words; the shares hold for any length)
+## The shape (a minute is about 250 words; the shares hold for any length)
 1. **The rule** (the first sentence), said about something we can see happen: "In this town, ...", and in the same breath what happens if you break it. A viewer who has only heard the first ten seconds could play by the rule.
    No greeting, no question. Something dangerous is seen inside two seconds.
 2. **How we live with it, and me** (a fifth of the film): two or three absurd things that follow from it, told by somebody who has to put up with them, and in passing who I am: name, age, what I do, what the rule makes of me.
@@ -38,7 +38,10 @@ who explains himself. If the ending would work in a film with another rule, it i
 - **Exact things**: 47 refrigerators, eleven years, a left shoe, the blue bucket. Never "many", "strange", "some kind of", "everything changed".
 - Names for people: ordinary ones, from anywhere, all different. Jobs for people: ferry clerk, wig maker, the man who paints the lines.
 - **Join the steps.** Because, so, but, until, which is why. A listener hears it once and cannot go back. Say who "he" is, say why it matters. If a stranger would ask "wait, what?" and not get the answer in the next line, rewrite it.
-- It is told calmly, about 165 words a minute, with a breath where a person would take one. Commas and full stops are those breaths. Long names, abstract words and clauses inside clauses are lost.
+- It is told fast, about 250 words a minute, by somebody who cannot wait to get to the next bit: one sentence runs into the next on "and", "so", "but", "because", and nobody puts on a voice. So the words are the shortest there are.
+  Long names, abstract words and clauses inside clauses are lost. If the brief asks for a calm teller it is 165, and every full stop is a breath.
+- **Say what was done, then what it was like, plainly**: "He caught it, and he looked at it, and he put it in his pocket." The sad line and the funny line are said in the same plain way, and that is why they land.
+- **Every four to eight words there is something new to look at**: somebody does something, a thing arrives, a number, a face. If ten words go by and the picture could stay the same, they are the wrong words.
 - Vary how lines begin and how long they are. After a long run, one of three or four words, for what matters most. Three or four of those in the film, no more.
 - Never: "little did I know", "here's the thing", "but here's the catch", "what if I told you", "that's when I realised", "turns out" more than once, "it wasn't X, it was Y".
 

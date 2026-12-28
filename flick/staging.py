@@ -415,7 +415,7 @@ def lint_pictures(plan: dict, play: dict) -> list[Note]:
             still.append(sid)
         if shot.get("actors") and not any(c.get("mood") for c in cues):
             blank.append(sid)
-        if long.get(sid, 0) > 2.6 and len(cams) < 2:
+        if long.get(sid, 0) > LONG and len(cams) < 2:
             slow.append(sid)
     n = len(order) or 1
     air = [sid for sid in order if any(isinstance(c, dict) and isinstance(c.get("on"), list) and c["on"] and isinstance(c["on"][0], (int, float)) for c in items(shots[sid].get("camera")))]
@@ -433,7 +433,7 @@ def lint_pictures(plan: dict, play: dict) -> list[Note]:
     if len(every) >= 12:
         moves = [c.get("move") or "push" for c in every]
         usual = max(set(moves), key=moves.count)
-        if moves.count(usual) > len(moves) * .5:
+        if moves.count(usual) > len(moves) * (.7 if usual == "push" else .4):   # closer is how a fast film walks; anything else that often is a tic
             warn("camera", f"{moves.count(usual)} of {len(moves)} cameras do the same thing, a {usual}; choose the move by what the line should feel like: crash or jolt for a laugh, pull for alone, static for the worst news, rack when somebody notices, orbit for a decision")
         level = [c for c in every if c.get("height") in (None, "eye") and not c.get("past") and not c.get("behind")]
         if len(level) > len(every) * .5:
@@ -451,8 +451,27 @@ def lint_pictures(plan: dict, play: dict) -> list[Note]:
         warn("motion", f"nothing happens in {some(still)}; somebody does something, or a part of something moves")
     if blank:
         warn("faces", f"nobody was given a mood in {some(blank)}")
+    dolls, wrong = [], []
+    people = play.get("characters") or {}
+    for s in play["shots"]:
+        shot, line = shots.get(s["id"]), next((b["line"] for b in s["beats"] if "line" in b), None)
+        if not isinstance(shot, dict) or not line:
+            continue
+        close = {x for c in items(shot.get("camera")) if isinstance(c, dict) and c.get("size") in ("close", "face") for x in items(c.get("on")) if isinstance(x, str)}
+        for who, cues in (shot.get("actors") or {}).items():
+            moods = [c["mood"] for c in items(cues) if isinstance(c, dict) and c.get("mood")]
+            if who in close and moods and set(moods) == {"neutral"}:
+                dolls.append(s["id"])
+            if moods and line.get("over") and role_of(who, people) is people.get(line["speaker"]) and who in close:
+                told = line.get("emotion")
+                if (told in GRIM and set(moods) <= GLAD) or (told in GLAD and set(moods) <= GRIM):
+                    wrong.append(f"{s['id']} ({moods[0]}, while it is told with {told})")
+    if dolls:
+        warn("faces", f"a close face with no feeling in {some(dolls)}; what does this person feel at this word?")
+    if wrong:
+        warn("faces", f"the face and the voice of the teller do not fit in {some(wrong)}; keep it only where the difference is the point, because their lips are saying these words")
     if slow:
-        warn("camera", f"one picture for more than two and a half seconds in {some(slow)}; give it a second cue")
+        warn("camera", f"one picture for more than two seconds in {some(slow)}; give it a second cue")
     kinds = {p.get("kind") for s in sets.values() for p in items(s.get("props"))}
     if "model" not in kinds:
         warn("sets", "nothing was built for this film; the huge or odd thing the story is about is a \"model\"")
@@ -463,8 +482,10 @@ def lint_pictures(plan: dict, play: dict) -> list[Note]:
     return out
 
 
-LONG = 2.8     # seconds one picture may last in a told film
-PICTURE = 2.0  # what it is cut down to: a calm teller, and pictures one has time to look at
+GLAD = {"joy", "excited", "cheerful", "playful", "amused", "proud", "smug", "relief", "hope"}
+GRIM = {"fear", "panic", "grief", "sad", "shock", "anger", "longing", "nervous", "guilty"}
+LONG = 2.0     # seconds one picture may last in a told film
+PICTURE = 1.4  # what it is cut down to: a new picture for every new thing that is said
 JOIN = {"and", "but", "so", "because", "until", "when", "while", "then", "or", "with", "for", "in", "on", "to"}
 CLOSER = {"wide": "medium", "full": "medium", "medium": "close", "close": "medium", "face": "medium", "insert": "medium", "vast": "full", "aerial": "full"}
 
@@ -520,8 +541,8 @@ def keep_cutting(plan: dict, play: dict) -> dict:
             cue["angle"] = round((first.get("angle") if isinstance(first.get("angle"), (int, float)) else 0) + 26 * side)
             if shoulder:  # the one who listens, seen past the one who talks; the stage gives it up where there is no room
                 cue["past"] = on
-            elif made % 3 == 2 and "height" not in cue:
-                cue |= {"height": "low", "move": "drift"}
+            elif made % 2 and "height" not in cue:
+                cue |= {"height": "low", **({"move": "drift"} if made % 6 == 5 else {})}
             made += 1
             side, last = -side, t
             extra.append(cue)

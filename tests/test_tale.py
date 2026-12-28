@@ -24,7 +24,9 @@ def test_a_tale_becomes_a_screenplay_with_one_picture_for_every_line():
     clock = timeline.compile_timeline(play)
     gaps = [b["start"] - a["end"] for a, b in zip(clock["lines"], clock["lines"][1:])]
     assert max(gaps[:3]) <= tale.REST + .04 and gaps[4 - 0] > 0.55  # a breath, a rest where the story turns, and longer only where it was told to
-    assert all(x["pace"] == 2.75 for x in said)
+    assert all(x["pace"] == tale.PACE for x in said)
+    assert all(x["pace"] == tale.EASY for x in tale.told(tale.compile_play(a_tale(), {"calm": True})))   # unless the brief asks for somebody calm
+    assert tale.CALMLY.search("told slowly by an old man") and tale.CALMLY.search("a calm voice") and not tale.CALMLY.search("a slow turtle talks to the moon")
     moods = [s["mood"] for s in play["shots"]]
     assert sum(a != b for a, b in zip(moods, moods[1:])) <= 2  # the music does not change with every sentence
 
@@ -396,3 +398,14 @@ def test_a_given_line_beats_the_kind_that_was_set_for_the_last_film(monkeypatch)
         with pytest.raises(KeyboardInterrupt):
             director.make(brief, {"format": "explainer", "seconds": explainer, **extra}, director.Agent("claude"), log=lambda *_: None)
     assert seen == [("world", director.formats.get("world").seconds), ("world", 20), ("explainer", explainer), ("explainer", explainer)]
+
+
+def test_a_face_that_does_not_fit_what_its_lips_say_is_noticed():
+    from flick import staging
+    play = tale.compile_play(a_tale(), {"look": "toy3d"})
+    for s in play["shots"]:
+        s["beats"][0]["line"]["emotion"] = "grief"
+    shot = lambda mood: {"set": "town", "actors": {"ida": {"pos": [0, 0], "mood": mood}}, "camera": {"on": "ida", "size": "close"}}
+    notes = lambda mood: " ".join(map(str, staging.lint_pictures({"cast": {"ida": {"kind": "person"}}, "sets": {"town": {"kind": "hall"}}, "shots": {s["id"]: shot(mood) for s in play["shots"]}}, play)))
+    assert "do not fit" in notes("joy") and "do not fit" not in notes("sad")
+    assert "no feeling" in notes("neutral") and "no feeling" not in notes("fear")

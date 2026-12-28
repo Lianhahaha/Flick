@@ -13,9 +13,12 @@ from flick import cast, study, voice
 from flick.screenplay import CLICHES, EMOTIONS, MOODS, Note, content, sentences, spoken
 
 NAME = "world"
-PACE = 2.75      # words a second while somebody is telling: 165 a minute, a person talking to a friend and not racing
+PACE = 4.2       # words a second while somebody is telling: 250 a minute, somebody who cannot wait to tell you, as in the shorts people finish
+EASY = 2.75      # and 165 a minute, when the brief asks for a calm teller
+SLOW = r"(?:calm(?:ly)?|slow(?:ly|er)?|unhurried|relaxed|gent(?:le|ly)|soft(?:ly)?)"
+CALMLY = re.compile(rf"\b{SLOW}\b[^.\n]{{0,16}}\b(?:voice|narrat\w*|pace|telling|teller|storytell\w*)\b|\b(?:tell|told|speaks?|talks?|narrat\w*|read|voice|pace)\b[^.\n]{{0,16}}\b{SLOW}\b|\bbedtime\b", re.I)
 BREATH = 0.12    # seconds added between two lines, on top of the pause the teller makes
-REST = 0.4       # and before a new part of the story, or after a line that turns it: time to take it in
+REST = 0.3       # and before a new part of the story, or after a line that turns it: time to take it in
 PARTS = ("rule", "life", "me", "change", "look", "truth", "choice", "after")
 CLIMB = ("world", "want", "secret", "try", "low", "turn", "silence", "door")
 SHAPES = ("rule", "climb")
@@ -48,6 +51,13 @@ def beats(brief: str) -> str:
 - Then how people live with it, in three examples, the third one funny or mine; and why it is worst for me.
 - **Between 55 and 80 % of the film: the rule was never what everybody believed**, and the first line means something else now. The truth is as easy to say as the rule, somebody says it in plain words, and it explains everything that happened before it: go through the moments one by one, and none of them may break the rule. After it comes a choice that costs something, what it won, seen large, and a quiet last line of under 25 words.
 """ if line else ""
+
+
+def speed(options: dict) -> tuple[float, float | None]:
+    """Words a second, and seconds for a picture: what the brief asks for, or else what was studied, or else how these films are told."""
+    if options.get("calm"):
+        return EASY, 2.0
+    return study.told_like(options, PACE)
 
 
 def pitch_task(brief: str) -> str:
@@ -139,7 +149,7 @@ Return only this JSON:
   sentences, the second a question people will want to argue about in the comments. tags: 5 to 8 plain words somebody would search for, no names of games, brands or channels.
 - characters: the teller first, then everybody named or seen close (three to six people). "is" says what we see and hear: the voice, the looks and every "he" or "she" agree with it. A girl or a woman has a voice marked f, a boy or a man one
   marked m; a child is cast from the voices that are children or teenagers. "looks" says it so that nobody has to guess: the hair (how long, how it is worn), the clothes. Everybody who speaks has their own voice.
-- A line is one whole thought, one to four sentences, 8 to 40 words, said in one go. "{CUT}" inside it is where the picture changes while the voice goes on: every 4 to 12 words, where a person would half pause, never inside a name or between
+- A line is one whole thought, one to four sentences, 8 to 40 words, said in one go. "{CUT}" inside it is where the picture changes while the voice goes on: every 4 to 8 words, each time something new is said, where a person would half pause, never inside a name or between
   "the" and its word. A short line has none. Now and then a line is just three words, because something has to land; two of those in a row are a list.
 - "see": one picture for each piece between the "{CUT}", in order: who is there, what they do on these words, and anything the world counts (a price, how many are left). In every place one small joke that no line mentions: a sign, a list, a receipt.
 - "who": "<id>" on a line that somebody else, or the teller, says out loud in the scene. Every other line is told by the teller. Never put told words and spoken words in the same line. {talk if climb else 'Once, at the moment that matters most, the telling stops and two people talk to each other for six to ten lines; elsewhere somebody may say a line or two.'}
@@ -181,7 +191,7 @@ def compile_play(tale: dict, options: dict) -> dict:
     """A tale is a list of thoughts; a screenplay is shots with beats. Every piece of a thought is a shot of its own, and `of` ties them together: they are recorded in one breath."""
     if not isinstance(tale, dict) or not isinstance(tale.get("lines"), list) or not isinstance(tale.get("characters"), dict) or not tale["characters"]:
         return {}
-    pace, picture = study.told_like(options, PACE)
+    pace, picture = speed(options)
     chars = {k: dict(c) if isinstance(c, dict) else {"name": k} for k, c in tale["characters"].items()}
     teller = next((k for k, c in chars.items() if c.get("teller") or c.get("narrator")), next(iter(chars)))
     for k, c in chars.items():
@@ -336,7 +346,7 @@ def lint(play: dict) -> list[Note]:
     if sum("turns out" in t.lower() for t in texts.values()) > 1:
         warn("voice", "'turns out' more than once")
     for x in told(play):
-        if (n := len(spoken(x["text"]).split())) > 17:
+        if (n := len(spoken(x["text"]).split())) > 12:
             warn(x["id"], f"{n} words over one picture; put a \"{CUT}\" where the next thing is seen, and say in \"see\" what that is")
     starts = [t.split()[0].lower().strip(",.'\"") for t in texts.values()]
     for i in range(len(starts) - 2):
@@ -397,7 +407,7 @@ def lint(play: dict) -> list[Note]:
     if not turns:
         warn("turns", "no line turns the story; mark four to seven with \"twist\": true, and if there are none, that is what is wrong with it")
     elif max(wait)[0] > 95:
-        warn("turns", f"{max(wait)[0] / PACE:.0f} seconds without a turn before {max(wait)[1]}; something we believed stops being true at least every 20 seconds")
+        warn("turns", f"{max(wait)[0] / (told(play)[0].get('pace') or PACE):.0f} seconds without a turn before {max(wait)[1]}; something we believed stops being true at least every 20 seconds")
     blind = [s["id"] for s in play["shots"] if len(s.get("action", "").split()) < 5]
     if blind:
         warn("pictures", f"{len(blind)} lines have no picture ({', '.join(blind[:4])}); say in 'see' who is there and what happens")
@@ -554,7 +564,7 @@ def liven(play: dict, notes, reader=None) -> tuple[dict, int, int]:
 
 def write(s, answer, guide_text: str, rules: str, brief: str, options: dict, log, stage, reader=None, check=None, doctor=None) -> dict:
     """Idea, draft, a cold read and one mending, of which the better is kept. Then the doctor, who has not seen it before, goes for the dull lines."""
-    aim = round(options["seconds"] * study.told_like(options, PACE)[0] * .97)
+    aim = round(options["seconds"] * speed(options)[0] * .97)
 
     def built(raw):
         play = compile_play(raw, options)

@@ -637,7 +637,7 @@ CALM = 3.2  # words a second; from here down it is a person talking, not a perso
 
 
 def hurry(audio: np.ndarray, text: str, pace: float) -> np.ndarray:
-    """An even pace at the same pitch. Somebody racing through a story takes no pauses and can be made two fifths faster; somebody
+    """An even pace at the same pitch. Somebody racing through a story takes quick breaths and can be made two fifths faster; somebody
     telling it calmly keeps their pauses, and is hardly touched, because stretched speech is what sounds like a machine."""
     calm = pace <= CALM
     window = SR // 100
@@ -646,9 +646,9 @@ def hurry(audio: np.ndarray, text: str, pace: float) -> np.ndarray:
         return audio
     loud = np.sqrt((audio[:frames * window].reshape(frames, window) ** 2).mean(1))
     quiet, keep, run = loud < loud.max() * 0.03, np.ones(frames, bool), 0
-    for i in range(frames):  # a silence inside a line keeps its first 0.13 s, or 0.45 s from somebody calm
+    for i in range(frames):  # a silence inside a line keeps its first 0.24 s, a quick breath, or 0.45 s from somebody calm
         run = run + 1 if quiet[i] else 0
-        keep[i] = run <= (45 if calm else 13)
+        keep[i] = run <= (45 if calm else 24)
     audio = np.concatenate([audio[:frames * window].reshape(frames, window)[keep].ravel(), audio[frames * window:]])
     factor = np.clip(pace / max(0.5, len(normal(spoken(text))) / (len(audio) / SR)), *((0.88, 1.12) if calm else (0.88, 1.42)))
     if abs(factor - 1) < 0.04:

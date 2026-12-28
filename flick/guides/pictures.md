@@ -1,6 +1,6 @@
 ## This film is told: one shot is one line, or one piece of a line, and one picture
 
-A teller speaks over the pictures without a pause, and there is a cut at every line or piece of one ("l05", "l05b", "l05c" are one sentence said in one breath, so their pictures belong together), and another inside the long ones: **a new picture every 1.3 to 1.6 seconds**. That changes how you stage it:
+A teller speaks over the pictures without a pause, and there is a cut at every line or piece of one ("l05", "l05b", "l05c" are one sentence said in one breath, so their pictures belong together), and another inside the long ones: **a new picture every 1 to 1.6 seconds**, on the word that is new. A short that 1 million people watched was measured for this page: 122 pictures in 171 seconds, half of them shorter than 1.3; the camera moved in 116 of them and went closer in 86. That changes how you stage it:
 
 - **Show exactly what the line says, happening.** "see" in the script is the order. If it says 47 refrigerators, build one as a model with "repeat" and we see 47 of
   them. If a thing in the line is not in the picture, the shot is wrong. With the sound off, the pictures alone must tell the story.
@@ -14,8 +14,9 @@ A teller speaks over the pictures without a pause, and there is a cut at every l
 - **Cut on the word.** "at": "l12:river" is the moment the word "river" is said in l12, for a camera, an actor, a prop or a light. A line of more than six words gets a second camera cue on its
   most important word, and that cue shows that word. A list gets one picture for each thing in it: "red, blue, green" is three cues, each with "quick": true, on three different people.
   The thing that happens also starts on its word: he falls on "falls".
-- **Faces: set "mood" for everybody in every shot.** Told lines do not move the face of the teller on screen; you do. Play it large: shock, dread, grief, glee, terror. For
-  a flat joke, use deadpan and a still camera.
+- **Faces: set "mood" for everybody in every shot**, and let it be what they feel at that moment of the story, which is not always how the line is told: she tells it proudly, and on that day she was terrified. Play it large: shock,
+  fear, grief, joy, panic. Whoever tells the film moves their lips with the telling, by themselves, so give them a face the words could come from: nobody says "I ran" with a wide smile. When the line turns, the face turns on that word:
+  a second cue {"at": "l12:gone", "mood": "shock"}. Everybody who is close has a feeling of their own; "neutral" in a close picture is a doll. For a flat joke, use deadpan and a still camera.
 - People are big in the middle of the picture. A tall frame holds one or two of them from the knees up, or a face; four people side by side are four dots.
 - The teller is on screen in about half the shots, always in the same clothes. Townspeople who are named get their own cast entry, their own look, and a prop that tells their job.
 - Streets have people in them: a crowd that does what the line says. It changes its mind with the story ("mood", "doing").
