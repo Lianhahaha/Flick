@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import re
+
 from flick.screenplay import Note
 
 # Kokoro v1.0, English. a = American, b = British; f = female, m = male. The notes are what a casting director would write down.
@@ -59,7 +61,7 @@ def agree(people: dict, speak=None) -> list[Note]:
             fit = [v for v in VOICES if v[1] == SEXES[is_]]
             out.append(Note("error", f"characters.{who}", f"is a {is_} and has the voice of a {'woman' if sounds(ref) == 'f' else 'man'} ({ref}); cast one of {', '.join(YOUNG.get(is_, fit))}"))
         elif is_ in YOUNG and ref not in YOUNG[is_]:
-            out.append(Note("warn", f"characters.{who}", f"is a {is_} with a grown-up's voice ({ref}); cast one of {', '.join(YOUNG[is_])}"))
+            out.append(Note("error" if re.search(r"older|elder|grand|retired|sixties|seventies", VOICES[ref]) else "warn", f"characters.{who}", f"is a {is_} with a grown-up's voice ({ref}); cast one of {', '.join(YOUNG[is_])}"))
     return out
 
 

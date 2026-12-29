@@ -352,6 +352,13 @@ def lint(plan: dict, play: dict) -> list[Note]:
             warn(f"cast.{who}", "is an anomaly in the script; use kind \"anomaly\" with a form")
         if not any(who in (s.get("actors") or {}) for s in plan.get("shots", {}).values() if isinstance(s, dict)):
             warn(f"cast.{who}", "is never in a shot")
+    if any(isinstance(c, dict) and c.get("kind") == "anomaly" for c in (plan.get("cast") or {}).values()):
+        seen = [li.get("light") if isinstance(li, dict) else li for s in plan.get("shots", {}).values() if isinstance(s, dict) for li in items(s.get("light"))]
+        cues = [c for s in plan.get("shots", {}).values() if isinstance(s, dict) for who, cs in (s.get("actors") or {}).items() if (plan["cast"].get(who) or {}).get("kind") == "anomaly" for c in items(cs) if isinstance(c, dict)]
+        if "dread" not in seen:
+            warn("shots", "something frightening is in this film and the light never goes; when it stops pretending, use {\"light\": \"dread\", \"flicker\": true}, and keep it for two or three shots")
+        if not any((c.get("stretch") or 0) > .5 for c in cues):
+            warn("shots", "the anomaly never does what nobody can; let its neck go slowly over to somebody (\"stretch\" with \"lean\") at the worst moment, and hold the picture")
     for name, s in (plan.get("sets") or {}).items():
         for p in items(s.get("props")):
             if p.get("text") and p.get("kind") not in WRITTEN_ON:
