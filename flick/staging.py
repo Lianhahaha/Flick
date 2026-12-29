@@ -272,8 +272,8 @@ def check(plan: dict, play: dict) -> list[Note]:
             check_time(where, c.get("at"))
             check_time(where, c.get("until"))
             word(where, "powers", c.get("kind"))
-            if c.get("from") not in (shot.get("actors") or {}):
-                err(where, f"a power comes from an actor in the shot, not '{c.get('from')}'")
+            if not (c.get("from") is None and isinstance(c.get("to"), list)) and c.get("from") not in (shot.get("actors") or {}):
+                err(where, f"a power comes from an actor in the shot, not '{c.get('from')}'; magic that hangs over a place has no 'from', only 'to': [x, y, z]")
             if isinstance(c.get("to"), str) and c["to"] not in (shot.get("actors") or {}):
                 err(where, f"'{c['to']}' is not in the shot; aim at an actor in it, or at [x, y, z]")
         for g in items(shot.get("graphics")):
@@ -361,6 +361,9 @@ def lint(plan: dict, play: dict) -> list[Note]:
             warn("shots", "the anomaly never does what nobody can; let its neck go slowly over to somebody (\"stretch\" with \"lean\") at the worst moment, and hold the picture")
     for name, s in (plan.get("sets") or {}).items():
         for p in items(s.get("props")):
+            rings = [q for q in items(p.get("parts")) if isinstance(q, dict) and q.get("material") == "glow" and q.get("shape") in ("ring", "gear")]
+            if len(rings) > 1 and re.search(r"circle|rune|magic|spell|seal|sigil|portal", str(p.get("id")), re.I):
+                warn(f"sets.{name}.{p.get('id')}", "is magic built out of a model, and it looks like plastic; take it out and use \"powers\": sky for a circle over everything, circle for a small one, with \"to\": [x, 0, z] and \"already\": true to keep it there from shot to shot")
             if p.get("text") and p.get("kind") not in WRITTEN_ON:
                 warn(f"sets.{name}.{p.get('id')}", f"a {p.get('kind')} cannot show the text \"{p['text']}\"; put it on a sign, or use a label graphic")
             if p.get("kind") == "sign" and s.get("kind") == "studio" and len(items(p.get("at"))) == 3 and p["at"][1] > 0.6:

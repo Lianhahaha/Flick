@@ -43,3 +43,13 @@ def test_a_frightening_film_that_stays_bright_is_noticed():
 def test_a_boy_does_not_sound_like_a_grandfather():
     said = cast.agree({"marcus": {"is": "boy", "voice": {"ref": "am_santa"}}})
     assert said[0].level == "error" and cast.recast({"characters": {"marcus": {"is": "boy", "voice": {"ref": "am_santa"}}}})["characters"]["marcus"]["voice"]["ref"] == "am_puck"
+
+
+def test_magic_can_hang_over_a_place_and_is_never_a_model():
+    ring = {"shape": "ring", "size": [9, 9, .3], "material": "glow"}
+    plan = {"cast": {"mia": {}}, "sets": {"room": {"kind": "room", "props": [{"id": "sky_circle", "kind": "model", "at": [0, -9], "parts": [ring, ring]}]}},
+            "shots": {"s1": {"set": "room", "actors": {"mia": {}}, "camera": {"on": "mia"}, "powers": [{"kind": "sky", "to": [0, 0, -9], "already": True}]}}}
+    assert not [n for n in staging.validate(plan, PLAY) if n.level == "error"]
+    assert any("looks like plastic" in n.message for n in staging.lint(plan, PLAY))
+    plan["shots"]["s1"]["powers"] = [{"kind": "sky"}]
+    assert any("a power comes from an actor" in n.message for n in staging.validate(plan, PLAY))

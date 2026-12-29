@@ -14,6 +14,7 @@ A spell is drawn by hand, twelve pictures a second, and it has four parts. Give 
 3. **It lands.** "strike", "nova" or "slash" at power 1.4 to 2, in a wide or vast picture where people are small beside it. The picture turns into an ink drawing for a blink, all by itself; so at most two such blows in a shot and three in a film, or it
    means nothing. The one who takes it does hit, stagger or lie at the same moment.
 4. **It is over.** "cracks" that go on glowing, "embers" falling, light back to dusk or night, no camera shake. Then a close face: awe, shock, fear. Never go from one blow straight to the next.
+- **Never build magic out of a model.** Rings, gears and glowing balls made of parts look like plastic. Every circle, beam, crack and spark is a cue in "powers"; in a fight there is one in at least every second shot, also behind a face.
 - Everybody has their own two colours, "color" and "color2", one warm and one cold, and keeps them for the whole film: gold with pale blue, crimson with white, green with violet.
 - Magic needs a dark sky to shine: night, dusk, storm or spooky, and the light changes when the first circle opens.
 - Vary the size: a circle under a hand in a close picture ("circle", size 0.6), a fan of sixteen behind the back ("place": "behind", "count": 16), the whole sky. A film in which every spell is as big as the last has no biggest one.

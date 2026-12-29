@@ -64,6 +64,8 @@ Powers: {powers}. aura (flames of qi around the body), charge (energy gathers in
 from the floor to the sky, "size", "height"), wave (a shockwave on the ground), sword (a flying sword circles, then strikes), lightning, fire, burst (an impact).
 The great ones: sky (turning circles over the whole sky, "size"), strike (a thread of light from above, then a column; the blow comes 0.3 s after "at"), storm (lightning all round, "count"), nova (a shell of light bursts outwards), slash (a cut of light,
 "tilt" degrees), cracks (the ground splits and glows), rocks (stones lift off the ground, "count"), stars, embers (sparks and ash). "color2" is the second colour of a spell. "ink": false leaves out the drawn white picture of a hard blow (power over 1.2).
+A spell over a place needs no "from", only "to": [x, 0, z]; give it the same "to", "size", "height" and colours in every shot, and "already": true
+once it is open, and it stays where it is through all the cuts. "tilt" degrees tips a sky over.
 Each fighter has their own colour. Build a fight like a scene: a charge before a blast, a shield or a dodge against it, a burst where it lands, then a reaction.
 Play the strike in a wide or full shot and the reaction in a close one.
 Sitting: pos is the seat's own position and face its turn.
