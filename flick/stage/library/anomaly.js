@@ -25,7 +25,10 @@ const lipLine = (x, smile) => { const X = Math.abs(x), k = Math.min(1, X / WIDE)
 /** Where the head goes when the neck lets out `state.neck` metres: straight up, or over to `state.to` and down in front of it. */
 export function craned(here, state, r) {
   const out = here.clone(); if (state.neck <= .001) return out; out.y += state.neck;
-  if (state.to) { const flat = V(state.to[0] - here.x, 0, state.to[2] - here.z), d = flat.length(), go = Math.min(Math.max(0, d - r * 3.4), state.neck * 1.35), k = clamp(go / (state.neck * 1.35)), lean = state.lean ?? 1; out.addScaledVector(flat.normalize(), go * lean); out.y = lerp(here.y + state.neck, Math.max(state.to[1] - r * .55, here.y + state.neck * (1 - k) * .5), lean); }
+  if (state.to) {   // beside the face it wants to look into, as near as the neck allows; from a high chair that is downwards
+    const flat = V(state.to[0] - here.x, 0, state.to[2] - here.z), d = flat.length(), goal = here.clone().addScaledVector(flat.normalize(), Math.max(0, d - r * 3.4)); goal.y = state.to[1] - r * .1;
+    const way = goal.sub(here), far = way.length(), go = Math.min(far, state.neck * 1.35); out.lerp(here.clone().addScaledVector(way.normalize(), go), state.lean ?? 1);
+  }
   return out;
 }
 /** Real fingers, a joint too long. */
