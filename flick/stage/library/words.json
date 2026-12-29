@@ -1,4 +1,9 @@
 {
+ "forms": [
+  "smiler",
+  "hollow",
+  "blank"
+ ],
  "sets": [
   "room",
   "street",
@@ -22,6 +27,7 @@
   "spooky",
   "neon",
   "studio",
+  "dread",
   "storm",
   "grief"
  ],
@@ -191,7 +197,16 @@
   "fire",
   "burst",
   "circle",
-  "pillar"
+  "pillar",
+  "sky",
+  "strike",
+  "storm",
+  "nova",
+  "slash",
+  "cracks",
+  "rocks",
+  "stars",
+  "embers"
  ],
  "sizes": [
   "insert",

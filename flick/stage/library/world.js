@@ -117,6 +117,7 @@ export const LIGHT = {
   spooky: { key: [0x8fd0c0, 1.4, [2, 1.2, 4]], sky: [0x4a6a9a, 0x1c1c34, .6], rim: [0x70ffc8, 1.9], air: ['#07101f', '#1d3a44'], grade: { exposure: 1.22, sat: .95, lift: [.0, .016, .022], contrast: 1.12, vignette: .58, bloom: .7 } },
   neon: { key: [0xff62b8, 2.2, [-4, 3, 3]], sky: [0x5a6aff, 0x301a50, .85], rim: [0x40e0ff, 3.2], air: ['#120a34', '#4a1a70'], grade: { exposure: 1.1, sat: 1.22, bloom: .95, vignette: .45 } },
   studio: { key: [0xfff6ea, 2.9, [-3.5, 5, 5]], sky: [0xffffff, 0xd0c4ba, 1.35], rim: [0xffffff, 1.8], air: null, grade: { exposure: 1.0, sat: 1.12, vignette: .18, grain: .02 } },
+  dread: { key: [0xa8a0c4, 1.5, [2.4, 1.1, 3.4]], sky: [0x625a7c, 0x221e2a, .66], rim: [0xb8a8e0, 1.7], air: ['#17141f', '#2c2738'], grade: { exposure: 1.06, sat: .48, lift: [.004, .002, .010], contrast: 1.16, vignette: .72, bloom: .45 } },
   storm: { key: [0xb8c8dc, 1.5, [-3, 6, 2]], sky: [0x8a9ab4, 0x4a4a52, 1.0], rim: [0xdfe8ff, 1.4], air: ['#3a4658', '#8494a6'], grade: { exposure: 1.05, sat: .78, vignette: .42 } },
   grief: { key: [0xb4c4e4, 1.5, [3, 5, 3]], sky: [0x94a4cc, 0x45425a, .85], rim: [0xcad8ff, 1.5], air: ['#4a5878', '#a4b0c4'], grade: { exposure: 1.02, sat: .62, vignette: .48 } },
 };

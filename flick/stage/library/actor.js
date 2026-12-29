@@ -3,6 +3,7 @@
 import { THREE, sculpt, boxed, paint, put, eye, tube, slab, lerp, clamp, noise, blink, reach, TAU, look } from '../kit.js';
 import { toyActor } from './toy.js';
 import { arms, pulse } from './arms.js';
+import { uncanny, fingers } from './anomaly.js';
 
 const tint = (c, k) => new THREE.Color(c).multiplyScalar(k).getHex();
 const pick = (o, names) => Object.fromEntries(names.filter(n => o[n] !== undefined).map(n => [n, o[n]]));
@@ -65,7 +66,7 @@ export function feel(a, b = a, u = 1) {
 
 /**
  * actor({ kind, age, height, colors, hair, ... }) -> a rig that can act.
- *   kind    person | animal | creature | robot | thing
+ *   kind    person | animal | creature | robot | thing | anomaly (form: smiler | hollow | blank)
  *   age     child | teen | adult | elder (people)
  *   species cat | dog | bear | rabbit | fox | mouse | pig | frog | bird | panda | lion (animals)
  *   shape   ball | egg | drop | box | disc | capsule | star | heart | brain (things)
@@ -77,6 +78,7 @@ export function actor(o = {}) {
 }
 
 function body(o, kind) {
+  const odd = kind === 'anomaly'; if (odd) kind = 'person';   // it has a person's body; the head, the neck and the hands are its own
   const P = { ...PLANS[kind === 'person' ? (PLANS[o.age] ? o.age : 'adult') : kind] }, c = o.colors || {}, wide = o.build === 'round' ? 1.28 : o.build === 'thin' ? .86 : 1;
   P.torso *= wide; P.wide *= lerp(1, wide, .6);
   const skin = c.skin ?? c.body ?? { person: 0xf0b592, animal: 0xe39a55, creature: 0x5b52b8, robot: 0xd9dde6 }[kind], belly = c.belly ?? (kind === 'animal' ? 0xfbeedd : tint(skin, 1.35));
@@ -87,9 +89,9 @@ function body(o, kind) {
   const waist = lerp(hip, chest, .55), slim = kind === 'person' ? (o.build === 'round' ? .82 : .88) : 1, flat = kind === 'person' && o.build === 'round' ? .74 : .88;   // big people are broad, not swollen
   clay.push({ bone: 'hips', a: [0, hip + .006, 0], r: W * .97, color: low, squash: [1.05, .82, .88] }, { bone: 'hips', a: [0, hip + .02, 0], b: [0, waist, 0], r: W * .96, r2: W * slim, color: top, squash: [1.04, 1, flat] }, { bone: 'chest', a: [0, waist, 0], b: [0, sh - W * .62, 0], r: W * slim, r2: W * .98, color: top, squash: [1.05, 1, flat] });
   if (kind !== 'creature') clay.push({ bone: 'chest', a: [-S * .62, sh - L * .6, 0], b: [S * .62, sh - L * .6, 0], r: L * 1.35, color: top });
-  if (kind === 'person') clay.push({ bone: 'chest', a: [0, sh - .01, 0], b: [0, neck + .03, .004], r: .034, color: skin });
+  if (kind === 'person' && !odd) clay.push({ bone: 'chest', a: [0, sh - .01, 0], b: [0, neck + .03, .004], r: .034, color: skin });
   if (kind === 'animal' || kind === 'creature') clay.push({ bone: 'chest', a: [0, lerp(hip, chest, .6), W * .42], r: W * .72, color: belly });
-  if (!bot) {
+  if (!bot && !odd) {
     clay.push({ bone: 'head', a: [0, headY, 0], r: R, color: skin, squash: [1, kind === 'person' ? 1.03 : .95, .95] });
     if (kind === 'person') clay.push({ bone: 'head', a: [0, headY - R * .40, R * .12], r: R * .70, color: skin, squash: [1.05, 1, 1] });
   }
@@ -106,7 +108,7 @@ function body(o, kind) {
   const r = [R * (kind === 'person' ? 1 : 1.02), R * (kind === 'person' ? 1.03 : .95), R * .95], face = { bone: 'head', at: [0, headY - neck, 0], r, R };
   if (kind === 'animal') species(o.species || 'cat', { bones, clay, headY, neck, R, skin, belly, c, hip, W });
   if (kind === 'creature') for (const s of [-1, 1]) if (o.ears !== false) clay.push({ bone: 'head', a: [s * R * .55, headY + R * .72, 0], b: [s * R * .82, headY + R * 1.25, -.01], r: R * .22, r2: R * .09, color: skin });
-  if (kind === 'person') for (const s of [-1, 1]) clay.push({ bone: 'head', a: [s * R * .97, headY - R * .08, -R * .05], r: R * .19, color: tint(skin, .96), squash: [.6, 1.15, .9] });
+  if (kind === 'person' && !odd) for (const s of [-1, 1]) clay.push({ bone: 'head', a: [s * R * .97, headY - R * .08, -R * .05], r: R * .19, color: tint(skin, .96), squash: [.6, 1.15, .9] });
   const fur = o.fur && { length: R * (o.fur === 'long' ? .24 : .13), density: 46 / R, layers: 22, droop: .5, tip: c.tip ?? tint(skin, 1.5), root: .5 };
   const rig = sculpt({ bones, clay, detail: bot ? 110 : 120, blend: smooth, fur: fur || null, material: paint(0xffffff, { vertex: true, rough: bot ? .34 : kind === 'person' ? .62 : .85, metal: bot ? .25 : 0, wrap: kind === 'person' ? .28 : .12 }) });
   rig.plan = { ...P, A, sh, neck, headY, chest, kind }; rig.tall = o.height || P.tall; rig.scale.setScalar(rig.tall);
@@ -118,6 +120,7 @@ function body(o, kind) {
     for (const s of [-1, 1]) put(rig.bone.head, new THREE.CylinderGeometry(R * .26, R * .26, R * .16, 28), paint(c.trim ?? 0xff8a4c, { rough: .4 }), [s * R * 1.1, face.at[1], 0], [0, 0, Math.PI / 2]);
     put(rig.bone.chest, slab(W * .9, W * .62, W * .2, W * .08), paint(c.trim ?? 0xff8a4c, { rough: .4 }), [0, W * .25, W * .86]);
   }
+  if (odd) { for (const n of ['L', 'R']) fingers(rig, n, L, c.skin ?? { hollow: 0xb9bdb4, blank: 0xd8c9ba }[o.form] ?? 0xd9a27c); uncanny(rig, face, o, dress); finish(rig, o); return rig; }
   for (const n of ['L', 'R']) hand(rig, n, L, kind === 'person' ? skin : bot ? 0x3a4152 : c.hands ?? skin, kind, o);
   addFace(rig, face, { ...o, kind, skin }); dress(rig, face, { ...o, kind, skin, W, S, sh, chest }); finish(rig, o);
   return rig;
@@ -374,7 +377,7 @@ function finish(rig, o) {
       rig.bone['shin' + n].updateWorldMatrix(true, false); rig.bone['shin' + n].getWorldQuaternion(q1).invert(); rig.getWorldQuaternion(q2).multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(roll, s * .12, 0))); rig.bone['foot' + n].quaternion.copy(q1.multiply(q2));
     }
     if (rig.hands) arms(rig, { t, seed, life: L, w, gait, sit, speak, beats, carry, gestures: wants });
-    rig.updateMatrixWorld(true); return rig;
+    rig.updateMatrixWorld(true); rig.strange?.(t); return rig;
   };
   rig.traverse(m => { if (m.isMesh && m.material?.transparent) m.castShadow = false; });
 }

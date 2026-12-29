@@ -40,7 +40,7 @@ VOICES = {
 TELLER = "af_sky"  # the voice that was made for telling a story fast
 # Who somebody is to look at, and which voices that can be. The second letter of a voice says whose it is.
 SEXES = {"girl": "f", "woman": "f", "boy": "m", "man": "m"}
-KINDS = (*SEXES, "creature", "thing")
+KINDS = (*SEXES, "creature", "thing", "anomaly")
 YOUNG = {"girl": ("bf_lily", "af_sky", "af_bella"), "boy": ("am_puck", "am_liam")}
 
 

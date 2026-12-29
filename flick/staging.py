@@ -24,7 +24,8 @@ def items(x) -> list:
     return [] if x is None else x if isinstance(x, list) else [x]
 
 
-KINDS = ("person", "animal", "creature", "robot", "thing")
+KINDS = ("person", "animal", "creature", "robot", "thing", "anomaly")
+ODDLY = {"stretch": (0, 4), "jaw": (0, 1), "grin": (-1, 1), "bend": (0, 1)}  # what only an anomaly can do, and how far
 THING_DOES = ("shake", "spin", "pop", "float", "bounce", "fall", "drop", "launch", "glow")
 
 
@@ -113,6 +114,8 @@ def check(plan: dict, play: dict) -> list[Note]:
             err(f"cast.{who}", f"'is' says '{c['is']}'; it is one of {', '.join(SEXES)}")
         if isinstance(c, dict) and c.get("kind", "person") not in KINDS:
             err(f"cast.{who}", f"'{c['kind']}' is not a kind of actor: {', '.join(KINDS)}; a cat is kind \"animal\" with species \"cat\", a cup is kind \"thing\" with shape \"cup\"")
+        if isinstance(c, dict) and c.get("kind") == "anomaly":
+            word(f"cast.{who}", "forms", c.get("form"))
     for name, s in plan["sets"].items():
         word(f"sets.{name}", "sets", s.get("kind"))
         word(f"sets.{name}", "lights", s.get("light"))
@@ -204,6 +207,17 @@ def check(plan: dict, play: dict) -> list[Note]:
                 for key in ("until", "over"):
                     if isinstance(c.get(key), str):
                         check_time(where, c[key])
+                odd = [k for k in (*ODDLY, "lean") if c.get(k) is not None]
+                if odd and (plan["cast"].get(who) or {}).get("kind") != "anomaly":
+                    err(where, f"only an actor of kind \"anomaly\" can {', '.join(odd)}")
+                for key in odd:
+                    if key == "lean":
+                        if c["lean"] not in cast:
+                            err(where, f"'lean' is the id of an actor in this shot, not '{c['lean']}'")
+                        elif c.get("stretch") is None:
+                            err(where, "'lean' needs 'stretch' in the same cue: how many metres of neck")
+                    elif isinstance(c[key], bool) or not isinstance(c[key], (int, float)) or not ODDLY[key][0] <= c[key] <= ODDLY[key][1]:
+                        err(where, f"'{key}' is a number from {ODDLY[key][0]} to {ODDLY[key][1]}")
                 word(where, "poses", c.get("pose"))
                 word(where, "moods", c.get("mood"))
                 target(where, c.get("look"))
@@ -334,6 +348,8 @@ def lint(plan: dict, play: dict) -> list[Note]:
             warn(f"cast.{who}", f"the script says a person, but this is a {c.get('kind')}; use kind \"person\"")
         if isinstance(c, dict) and c.get("kind", "person") == "person" and c.get("is") in ("girl", "woman") and c.get("hair") in ("spiky", "mohawk", "bald") and not re.search(r"spik|mohawk|bald|shav", role, re.I):
             warn(f"cast.{who}", f"is a {c['is']} with {c['hair']} hair, which nobody asked for; long, bob, braids, ponytail, bun or pigtails are read at once")
+        if role_of(who, play.get("characters") or {}).get("is") == "anomaly" and isinstance(c, dict) and c.get("kind") != "anomaly":
+            warn(f"cast.{who}", "is an anomaly in the script; use kind \"anomaly\" with a form")
         if not any(who in (s.get("actors") or {}) for s in plan.get("shots", {}).values() if isinstance(s, dict)):
             warn(f"cast.{who}", "is never in a shot")
     for name, s in (plan.get("sets") or {}).items():
