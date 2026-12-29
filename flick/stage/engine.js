@@ -97,8 +97,8 @@ const shrink = pass({ image: null, px: new THREE.Vector2(), first: 0 }, `uniform
 const blur = pass({ image: null, dir: new THREE.Vector2() }, `uniform sampler2D image; uniform vec2 dir;
   void main(){ vec3 c = texture2D(image, uv_).rgb * .227; c += (texture2D(image, uv_ + dir * 1.385).rgb + texture2D(image, uv_ - dir * 1.385).rgb) * .316; c += (texture2D(image, uv_ + dir * 3.231).rgb + texture2D(image, uv_ - dir * 3.231).rgb) * .0703; gl_FragColor = vec4(c, 1.); }`);
 const add = pass({ prev: null, image: null, weight: 1 }, 'uniform sampler2D prev, image; uniform float weight; void main(){ gl_FragColor = vec4(texture2D(prev, uv_).rgb + texture2D(image, uv_).rgb * weight, 1.); }');
-const finish = pass({ image: null, b0: null, b1: null, b2: null, b3: null, b4: null, b5: null, words: null, split: 1, bloom: .5, exposure: 1, lift: new THREE.Vector3(), gain: new THREE.Vector3(1, 1, 1), sat: 1, contrast: 1, vignette: .35, grain: .03, fringe: .0012, black: 0, flash: 0, t: 0, ratio: W / H }, `
-  uniform sampler2D image, b0, b1, b2, b3, b4, b5, words; uniform float split, bloom, exposure, sat, contrast, vignette, grain, fringe, black, flash, t, ratio; uniform vec3 lift, gain;
+const finish = pass({ image: null, b0: null, b1: null, b2: null, b3: null, b4: null, b5: null, words: null, split: 1, ink: 0, px, bloom: .5, exposure: 1, lift: new THREE.Vector3(), gain: new THREE.Vector3(1, 1, 1), sat: 1, contrast: 1, vignette: .35, grain: .03, fringe: .0012, black: 0, flash: 0, t: 0, ratio: W / H }, `
+  uniform sampler2D image, b0, b1, b2, b3, b4, b5, words; uniform vec2 px; uniform float ink, split, bloom, exposure, sat, contrast, vignette, grain, fringe, black, flash, t, ratio; uniform vec3 lift, gain;
   vec3 film(vec3 x) { x *= .62; return clamp((x * (2.51 * x + .03)) / (x * (2.43 * x + .59) + .14), 0., 1.); }
   float rnd(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233)) + t * 7.13) * 43758.5453); }
   void main() {
@@ -110,6 +110,9 @@ const finish = pass({ image: null, b0: null, b1: null, b2: null, b3: null, b4: n
     c += split * vec3(.030, .004, -.030) * (dot(c, vec3(.2126, .7152, .0722)) - .42);   // light leans warm, shadow leans cool
     c = mix(vec3(dot(c, vec3(.2126, .7152, .0722))), c, sat); c = mix(vec3(.42), c, contrast);
     c += (rnd(gl_FragCoord.xy) - .5) * grain * (1. - .5 * c); c = mix(c, vec3(1.), flash) * (1. - black);
+    if (ink > 0.) { // the picture of a blow: outlines on white paper, for a frame or three
+      float e = 0., l0 = 0.; for (int i = 0; i < 4; i++) { vec2 d = i == 0 ? vec2(1., 0.) : i == 1 ? vec2(0., 1.) : i == 2 ? vec2(1., 1.) : vec2(1., -1.); vec3 a = texture2D(image, uv_ + d * px * 1.6).rgb, b = texture2D(image, uv_ - d * px * 1.6).rgb; a /= 1. + a; b /= 1. + b; e = max(e, length(a - b)); } l0 = dot(c, vec3(.3333));
+      vec3 paper = vec3(.985) - vec3(.55, .52, .46) * smoothstep(.05, .34, e) - vec3(.10, .09, .07) * smoothstep(.30, .05, l0); c = mix(c, paper, ink * .97); }
     vec4 w = texture2D(words, uv_); c = mix(c, w.rgb / max(w.a, 1e-4), w.a);
     gl_FragColor = vec4(c, 1.);
   }`);
@@ -157,7 +160,7 @@ const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(35, W / H,
 const grade = {};
 const cuts = [];   // a scene pushes the times of cuts it makes inside a shot
 const ctx = { scene, camera, T: clock, kit, THREE, renderer, grade, cuts };
-const DEFAULT = { exposure: 1, bloom: .5, sat: 1.05, contrast: 1.06, vignette: .4, grain: .035, fringe: .0012, black: 0, flash: 0, ao: 1, captionY: null, overlay: null, focus: null, aperture: 0, haze: 0, air: null, sky: null, lift: [0, 0, 0], gain: [1, 1, 1] };
+const DEFAULT = { exposure: 1, bloom: .5, sat: 1.05, contrast: 1.06, vignette: .4, grain: .035, fringe: .0012, black: 0, flash: 0, ink: 0, ao: 1, captionY: null, overlay: null, focus: null, aperture: 0, haze: 0, air: null, sky: null, lift: [0, 0, 0], gain: [1, 1, 1] };
 await document.fonts.ready;
 const update = await film.default(ctx), dress = dresser(scene, style);
 
@@ -219,7 +222,7 @@ function renderAt(t) {
   });
   caption(t);
   const f = finish.uniforms; f.image.value = sum[a].texture; f.words.value = paper ? blank : words; f.t.value = Math.round(t * T.fps) % 997;
-  for (const k of ['exposure', 'bloom', 'sat', 'contrast', 'vignette', 'grain', 'fringe', 'black', 'flash']) f[k].value = grade[k];
+  for (const k of ['exposure', 'bloom', 'sat', 'contrast', 'vignette', 'grain', 'fringe', 'black', 'flash', 'ink']) f[k].value = grade[k];
   f.lift.value.set(...grade.lift); f.gain.value.set(...grade.gain);
   f.split.value = kit.look.cel ? 0 : 1; draw(finish, paper ? graded : null);
   if (paper) { const p = paper.uniforms; p.image.value = graded.texture; p.depth.value = main.depthTexture; p.words.value = words; p.near.value = camera.near; p.far.value = camera.far; draw(paper, null); }
