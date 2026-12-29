@@ -8,7 +8,7 @@ speak and take the emotion of their own lines. You choose where, who, how close,
 
 {
  "accent": "#ffd66b",
- "cast": { "<character id from the screenplay>": { "kind": "person|animal|creature|robot|thing", ... } },
+ "cast": { "<character id from the screenplay>": { "kind": "person|animal|creature|robot|thing|anomaly", ... } },
  "sets": { "<name>": { "kind": "<set>", "light": "<light>", "colors": {...}, "props": [ ... ] } },
  "shots": { "<shot id from the screenplay>": { "set": "<name>", "light": "...", "camera": [...], "actors": {...}, "props": {...}, "graphics": [...] } }
 }
@@ -28,6 +28,7 @@ the recording decides those. A cue without "at" happens at the start of the shot
 - animal: species cat|dog|bear|panda|rabbit|fox|mouse|pig|lion|frog|bird (walks on two legs), fur true, colors {body belly ears tip eyes top}
 - creature: a big soft monster; fur "long"|true, eyes 1|2|3, colors {body belly tip eyes horns}
 - robot: colors {body trim glow}
+- anomaly: something that pretends to be a person, for frightening films only. form {forms}; hair, colors and build as for a person
 - thing: an object with a face. shape ball|egg|drop|box|disc|capsule|star|heart|brain|phone|cup|book|coin|cloud|germ|cell, legs, arms (true by
   default), metal, colors {body eyes limbs trim}
 - all: height in metres (defaults: child 1.05, teen 1.5, adult 1.68, animal 0.9, creature 1.9, robot 1.2, thing 0.9)
@@ -60,8 +61,10 @@ with hit or dodge at the same moment), with run and walk to close the distance a
 "powers": [ { "kind": "<power>", "from": "<actor in the shot>", "to": "<actor in the shot>" or [x, y, z], "at": "...", "until": "...", "color": "#..", "power": 0.5-2 } ]
 Powers: {powers}. aura (flames of qi around the body), charge (energy gathers in the hand), blast (a ball of qi flies and bursts), beam, shield
 (a bubble), circle (drawn rings of light: "place" ground | behind | over | front, "count" 1-24 of them open one after another in a fan, "size" metres), pillar (a column of light
-from the floor to the sky, "size", "height"), wave (a shockwave on the ground), sword (a flying sword circles, then strikes), lightning, fire, burst (an impact). Each fighter has
-their own colour. Build a fight like a scene: a charge before a blast, a shield or a dodge against it, a burst where it lands, then a reaction.
+from the floor to the sky, "size", "height"), wave (a shockwave on the ground), sword (a flying sword circles, then strikes), lightning, fire, burst (an impact).
+The great ones: sky (turning circles over the whole sky, "size"), strike (a thread of light from above, then a column; the blow comes 0.3 s after "at"), storm (lightning all round, "count"), nova (a shell of light bursts outwards), slash (a cut of light,
+"tilt" degrees), cracks (the ground splits and glows), rocks (stones lift off the ground, "count"), stars, embers (sparks and ash). "color2" is the second colour of a spell. "ink": false leaves out the drawn white picture of a hard blow (power over 1.2).
+Each fighter has their own colour. Build a fight like a scene: a charge before a blast, a shield or a dodge against it, a burst where it lands, then a reaction.
 Play the strike in a wide or full shot and the reaction in a close one.
 Sitting: pos is the seat's own position and face its turn.
 

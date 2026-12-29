@@ -70,6 +70,19 @@ def better(who: str) -> str:
     return "# Better films\n" + re.split(r"(?m)^## For the (?:writer|director)\n", (GUIDES / "better-films.md").read_text(encoding="utf-8"))[1 if who == "writer" else 2]
 
 
+SPECIAL = {
+    "magic": re.compile(r"\b(magic\w*|mages?|spells?|wizards?|witch(es)?|sorcer\w+|cultivat\w+|qi|superpowers?|powers|summon\w*|curses?|enchant\w*)\b", re.I),
+    "dread": re.compile(r"\b(horror|scary|scar(iest|ier)|creepy|spooky|terrifying|frightening|anomal(y|ies)|haunted|nightmares?|uncanny)\b", re.I),
+}
+
+
+def special(who: str, text: str, kind: str = "") -> str:
+    """What a film with magic or with something frightening in it needs to know as well. Other films are not told about it."""
+    found = [name for name, words in SPECIAL.items() if words.search(text) or (name == "dread" and kind == "horror")]
+    parts = {n: re.split(r"(?m)^## For the (?:writer|director)\n", (GUIDES / f"{n}.md").read_text(encoding="utf-8"))[1 if who == "writer" else 2] for n in found}
+    return "".join(f"\n\n# {'Magic and fights' if n == 'magic' else 'Something frightening'}\n{t.strip()}\n" for n, t in parts.items())
+
+
 def part_before(film: Path) -> Path | None:
     """The film this one goes on from, if it does and it is still there."""
     try:
@@ -86,7 +99,7 @@ def tale_guide() -> str:
 
 def staging_guide(play: dict) -> str:
     ready = assets.shelf(play)
-    return guide("blocking", play.get("look")) + "\n" + (GUIDES / "shots.md").read_text(encoding="utf-8") + ("\n" + (GUIDES / "pictures.md").read_text(encoding="utf-8") + "\n" + better("director") if play.get("format") == tale.NAME else "") + (f"\n### Ready-made models that fit this story (name, height in metres, parts that move)\n{ready}\nTo see what else there is, reply once with only {{\"find\": [\"a few words\", ...]}}, up to 8 searches; you are answered, and then send the plan.\n" if ready else "") + harness.wishes()
+    return guide("blocking", play.get("look")) + "\n" + (GUIDES / "shots.md").read_text(encoding="utf-8") + ("\n" + (GUIDES / "pictures.md").read_text(encoding="utf-8") + "\n" + better("director") if play.get("format") == tale.NAME else "") + special("director", json.dumps({k: play.get(k) for k in ("title", "logline", "characters", "shots")}, ensure_ascii=False), play.get("format") or "") + (f"\n### Ready-made models that fit this story (name, height in metres, parts that move)\n{ready}\nTo see what else there is, reply once with only {{\"find\": [\"a few words\", ...]}}, up to 8 searches; you are answered, and then send the plan.\n" if ready else "") + harness.wishes()
 
 
 def slug(title: str) -> str:
@@ -103,7 +116,7 @@ def write(agent: Agent, brief: str, options: dict, pace: Pace, log=print, stage=
 they are, their age and their mood; no two speakers share one. Use pitch and speed to age or size a voice.
 {cast.menu()}{cast.wish(options.get('voice'))}
 Effects: {', '.join(score.EFFECTS)}.
-Use aspect {options['aspect']!r}, look {options['look']!r} and format {kind.name!r}.{length}{harness.wishes()}"""
+Use aspect {options['aspect']!r}, look {options['look']!r} and format {kind.name!r}.{length}{special('writer', brief, kind.name) if not script else ''}{harness.wishes()}"""
     if script:
         log(f"  your script, word for word: {len(script.lines)} lines, {script.words} words")
     if kind.name == tale.NAME and not script:

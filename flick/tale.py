@@ -140,7 +140,7 @@ who has asked "wait, what happened?". A list of short facts is a summary, and a 
 Return only this JSON:
 {{"shape": "{'climb' if climb else 'rule'}", "title": "2 to 5 words", "logline": "one sentence", "turn": "what we believed, and what is so instead",
  "post": {{"title": "...", "about": "...", "tags": ["...", "..."]}},
- "characters": {{"<id>": {{"name": "...", "is": "girl|boy|woman|man|creature|thing", "role": "who they are, age, job", "looks": "body, hair, clothes, one colour, one thing nobody else has", "wants": "what they are after, in every scene they are in", "talks": "how their lines sound, and the one thing only they would say", "voice": {{"ref": "<a voice>", "pitch": 0}}, "teller": true}}, ...}},
+ "characters": {{"<id>": {{"name": "...", "is": "girl|boy|woman|man|creature|thing|anomaly", "role": "who they are, age, job", "looks": "body, hair, clothes, one colour, one thing nobody else has", "wants": "what they are after, in every scene they are in", "talks": "how their lines sound, and the one thing only they would say", "voice": {{"ref": "<a voice>", "pitch": 0}}, "teller": true}}, ...}},
  "places": {{"<id>": "what it looks like, its colours, its huge or odd thing with size and parts, who is there"}},
  "returns": "the small thing that comes back three times: where it is a passing joke, where it is in the way, where it matters",
  "still": "the one place where it stops being funny, and the thing we see there",

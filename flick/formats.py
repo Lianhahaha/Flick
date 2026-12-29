@@ -51,8 +51,8 @@ break it in the third. Escalate three times and then go somewhere sideways. The 
 on the laugh; never explain it. End on a look, not a joke. The rule comes from a real
 trade or a real place, and is exact enough that somebody who works there would send it to a colleague.""", 2.5),
     Format("horror", "Scary story", "quiet, specific, and wrong in one detail", 75, True, False, """
-Ordinary and safe, with one detail wrong. Let the viewer notice it before the character does. Never show the thing clearly; show
-what it does. Whispered or flat narration, long silences, almost no music. The last line changes who was in danger. No gore."""),
+Ordinary and safe, with one detail wrong. Let the viewer notice it before the character does. Show what the thing does long before
+you show the thing, and when we see it, we see it properly. Whispered or flat narration, long silences, almost no music. The last line changes who was in danger. No gore."""),
     Format("lesson", "How to", "teach one skill, with people who get it wrong", 60, False, True, """
 Promise one result the viewer can have today, and show it finished in the first 2 seconds. Three steps at most, each a verb and a
 picture, with the mistake people make at that step. A character does it wrong first, with great confidence, and it costs them something

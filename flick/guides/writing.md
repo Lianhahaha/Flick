@@ -123,7 +123,7 @@ Return one JSON object. Shots hold beats in playing order. Never write times exc
   "learn": [ { "line": "<line id>", "knows": "what they can repeat tomorrow" } ],
   "plain": "<id of the line that says the answer straight, in films that explain something>", "asked_for": {},
   "format": "<format>", "aspect": "9:16", "fps": 24, "look": "<look>", "key": "D",
-  "characters": { "id": { "name": "...", "kind": "human", "is": "girl|boy|woman|man|creature|thing", "narrator": true, "role": "who they are, how old, what they want, how they talk",
+  "characters": { "id": { "name": "...", "kind": "human", "is": "girl|boy|woman|man|creature|thing|anomaly", "narrator": true, "role": "who they are, how old, what they want, how they talk",
       "voice": { "ref": "<installed voice>", "pitch": 0, "speed": 1.0 } } },
   "shots": [ { "id": "snake_case", "place": "the laundrette on Mill Road", "outside": false, "mood": "silence|dread|mischief|action|tender|wonder|longing|grief|hope|triumph",
       "intensity": 0.0-1.0, "intent": "why this shot exists", "action": "what we see",

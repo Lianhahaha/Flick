@@ -16,6 +16,8 @@ All notable changes to Flick are documented here. The format follows
 
 ### Added
 
+- Magic that is worth waiting for: circles that fill the sky, a thread of light and then the blow, shells, cuts, branching lightning, glowing cracks, lifted stones and falling embers. Every line is drawn anew twelve times a second in the two colours of whoever casts it, and a hard blow is an ink drawing for a blink. [How to use it](flick/guides/magic.md)
+- Something that pretends to be a person: wet staring eyes, too many teeth, a jaw that drops, elbows that bend both ways and a neck that goes on. Three forms, a light called "dread", lamps that fail, and [how to frighten somebody without blood](flick/guides/dread.md). The writer and the director read these two pages only when the film needs them
 - Light with some air in it, after the [lighting](skills/lighting/SKILL.md), [compositing](skills/compositing/SKILL.md) and rendering skills: shadows that soften the further they fall, corners that darken, the sky mirrored in every surface, haze in the distance, sunbeams, and warm light against cool shadow. The drawn styles keep their flat colours
 - Lit windows have curtains, a frame and bars, and an open doorway is deeper at its edges, instead of a flat yellow rectangle
 - A voice made for telling a story: Sky, a young woman who tells it fast, lightly and without putting on a voice. She was designed from a description, like the other people Flick has; nobody was copied
